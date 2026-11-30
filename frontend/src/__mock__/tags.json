@@ -1,0 +1,170 @@
+{
+  "tags": [
+    {
+      "code": "RV-000000001",
+      "size": "small",
+      "status": "active",
+      "ownerId": "u1",
+      "batch": "B-2026-01",
+      "activatedAt": "2026-11-02",
+      "item": {
+        "name": "House keys",
+        "category": "Keys",
+        "note": "Reward for their return. Thank you!"
+      },
+      "events": [
+        {
+          "type": "message",
+          "at": "2026-11-18T19:48:00",
+          "place": "Connaught Place, New Delhi",
+          "finder": "Ankit",
+          "text": "Found these near Gate 3 of the metro. Left them at the help desk."
+        },
+        {
+          "type": "scan",
+          "at": "2026-11-18T19:42:00",
+          "place": "Connaught Place, New Delhi"
+        }
+      ]
+    },
+    {
+      "code": "RV-000000002",
+      "size": "large",
+      "status": "active",
+      "ownerId": "u1",
+      "batch": "B-2026-01",
+      "activatedAt": "2026-11-05",
+      "item": {
+        "name": "Black travel backpack",
+        "category": "Bag",
+        "note": "Has my work laptop inside. Please message me."
+      },
+      "events": []
+    },
+    {
+      "code": "RV-000000003",
+      "size": "small",
+      "status": "active",
+      "ownerId": "u1",
+      "batch": "B-2026-01",
+      "activatedAt": "2026-11-11",
+      "item": {
+        "name": "Bruno (beagle)",
+        "category": "Pet",
+        "note": "Friendly! He is microchipped."
+      },
+      "events": [
+        {
+          "type": "scan",
+          "at": "2026-11-21T08:15:00",
+          "place": "Lodhi Garden, New Delhi"
+        }
+      ]
+    },
+    {
+      "code": "RV-000000004",
+      "size": "large",
+      "status": "active",
+      "ownerId": "u2",
+      "batch": "B-2026-01",
+      "activatedAt": "2026-11-08",
+      "item": {
+        "name": "Grey suitcase",
+        "category": "Luggage",
+        "note": ""
+      },
+      "events": []
+    },
+    {
+      "code": "RV-000000005",
+      "size": "small",
+      "status": "unassigned",
+      "ownerId": null,
+      "batch": "B-2026-02",
+      "activatedAt": null,
+      "item": null,
+      "events": []
+    },
+    {
+      "code": "RV-000000006",
+      "size": "small",
+      "status": "unassigned",
+      "ownerId": null,
+      "batch": "B-2026-02",
+      "activatedAt": null,
+      "item": null,
+      "events": []
+    },
+    {
+      "code": "RV-000000007",
+      "size": "large",
+      "status": "unassigned",
+      "ownerId": null,
+      "batch": "B-2026-02",
+      "activatedAt": null,
+      "item": null,
+      "events": []
+    },
+    {
+      "code": "RV-000000008",
+      "size": "small",
+      "status": "active",
+      "ownerId": "u-new",
+      "batch": "B-2026-03",
+      "activatedAt": "2026-11-24",
+      "item": {
+        "name": "Car keys",
+        "category": "Keys",
+        "note": "Reward for their return. Thank you!"
+      },
+      "events": [
+        {
+          "type": "scan",
+          "at": "2026-11-27T10:15:00",
+          "place": "Sector 18, Noida"
+        }
+      ]
+    },
+    {
+      "code": "RV-000000009",
+      "size": "large",
+      "status": "active",
+      "ownerId": "u-new",
+      "batch": "B-2026-03",
+      "activatedAt": "2026-11-25",
+      "item": {
+        "name": "Laptop bag",
+        "category": "Laptop",
+        "note": "Has my work laptop. Please message me."
+      },
+      "events": []
+    },
+    {
+      "code": "RV-000000010",
+      "size": "small",
+      "status": "active",
+      "ownerId": "u-new",
+      "batch": "B-2026-03",
+      "activatedAt": "2026-11-26",
+      "item": {
+        "name": "Wallet",
+        "category": "Wallet",
+        "note": ""
+      },
+      "events": [
+        {
+          "type": "message",
+          "at": "2026-11-28T18:30:00",
+          "place": "Cyber Hub, Gurugram",
+          "finder": "Neha",
+          "text": "Found your wallet at the food court. I handed it to the security desk."
+        },
+        {
+          "type": "scan",
+          "at": "2026-11-28T18:22:00",
+          "place": "Cyber Hub, Gurugram"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+server:
+  port: 8080
+  # Behind a proxy / load balancer, trust X-Forwarded-* so rate limiting sees the real client address.
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: RVSESSION
+        http-only: true      # JavaScript can't read the session cookie
+        same-site: lax       # not sent on cross-site POSTs (CSRF protection)
+        secure: false        # set to true when the site is served over HTTPS
+
+spring:
+  application:
+    name: reunivo-backend
+
+rv:
+  # Loads the demo users and tags (same data as the frontend mock). Turn off when you connect a real database.
+  seed-demo-data: true
+  # Secret used to turn a finder's private id into the one-way thread id the owner sees.
+  # Set a long random value in production (RV_THREAD_SECRET). If empty, a random one is made at every start,
+  # which means thread ids change after a restart.
+  thread-secret: ${RV_THREAD_SECRET:}
+  # Origins allowed to call the API from a browser when the frontend is NOT behind the same-origin proxy.
+  allowed-origins: ${RV_ALLOWED_ORIGINS:http://localhost:5173}
+  rate-limit:
+    login-attempts: 10       # per email or mobile, per 15 minutes
+    chat-messages: 30        # per finder or owner, per minute
+    public-requests: 60      # per IP, per minute (events and location)

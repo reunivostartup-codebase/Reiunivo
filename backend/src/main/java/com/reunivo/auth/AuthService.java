@@ -1,0 +1,166 @@
+package com.reunivo.auth;
+
+import com.reunivo.common.ApiException;
+import com.reunivo.common.ErrorCode;
+import com.reunivo.common.RateLimiter;
+import com.reunivo.common.Validators;
+import com.reunivo.config.AppProperties;
+import com.reunivo.user.Role;
+import com.reunivo.user.User;
+import com.reunivo.user.UserRepository;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+/**
+ * Accounts and sessions. After login the server keeps the user id in the HTTP session and the browser holds only
+ * an opaque, HttpOnly session cookie. Nothing the browser sends (such as an x-user-id header) is trusted as identity.
+ */
+@Service
+public class AuthService {
+
+    private static final String SESSION_KEY = "RV_USER_ID";
+    private static final int NAME_MAX = 60;
+    private static final int PASSWORD_MIN = 6;
+    private static final int PASSWORD_MAX_BYTES = 72; // BCrypt only looks at the first 72 bytes
+    private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
+
+    private final UserRepository users;
+    private final PasswordEncoder encoder;
+    private final RateLimiter limiter;
+    private final AppProperties props;
+    /** A real BCrypt hash nobody can match. Checked when the account doesn't exist, so both failures take equally long. */
+    private final String dummyHash;
+
+    public AuthService(UserRepository users, PasswordEncoder encoder, RateLimiter limiter, AppProperties props) {
+        this.users = users;
+        this.encoder = encoder;
+        this.limiter = limiter;
+        this.props = props;
+        this.dummyHash = encoder.encode(UUID.randomUUID().toString());
+    }
+
+    // ---- who is calling -------------------------------------------------------------------------------------
+
+    public Optional<User> current(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return Optional.empty();
+        }
+        return users.findById((String) session.getAttribute(SESSION_KEY));
+    }
+
+    /** The logged-in user, or 401. */
+    public User require(HttpServletRequest request) {
+        return current(request).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+    }
+
+    /** The logged-in admin, or 401 / 403. */
+    public User requireAdmin(HttpServletRequest request) {
+        User user = require(request);
+        if (user.role() != Role.ADMIN) {
+            throw new ApiException(ErrorCode.FORBIDDEN);
+        }
+        return user;
+    }
+
+    /** Starts a fresh session for this user (a new session id every login, which prevents session fixation). */
+    public void signIn(HttpServletRequest request, User user) {
+        if (request.getSession(false) != null) {
+            request.changeSessionId();
+        }
+        request.getSession(true).setAttribute(SESSION_KEY, user.id());
+    }
+
+    public void signOut(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+    }
+
+    // ---- login ---------------------------------------------------------------------------------------------
+
+    /** Log in with an email OR a mobile number, plus the password. */
+    public User login(String email, String mobile, String password) {
+        Optional<User> found;
+        String key;
+        if (email != null) {
+            if (!Validators.isEmail(email)) {
+                throw new ApiException(ErrorCode.INVALID_USERNAME);
+            }
+            key = email.trim().toLowerCase(Locale.ROOT);
+            limit(key);
+            found = users.findByEmail(key);
+        } else if (mobile != null) {
+            if (!Validators.isMobile(mobile)) {
+                throw new ApiException(ErrorCode.INVALID_USERNAME);
+            }
+            key = mobile.trim();
+            limit(key);
+            found = users.findByMobile(key);
+        } else {
+            throw new ApiException(ErrorCode.INVALID_USERNAME);
+        }
+
+        if (password == null || password.isEmpty()) {
+            throw new ApiException(ErrorCode.INVALID_PASSWORD); // nothing was typed: a form mistake, says nothing about accounts
+        }
+        // From here on there is ONE answer for "no such account" and "wrong password": INVALID_CREDENTIALS.
+        // The hash is checked either way (against a dummy when the account is missing) so timing doesn't give it away.
+        boolean tooLong = tooLong(password);
+        String hash = found.map(User::passwordHash).orElse(dummyHash);
+        boolean matches = !tooLong && encoder.matches(password, hash);
+        if (found.isEmpty() || !matches) {
+            throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
+        }
+        return found.get();
+    }
+
+    /** Brute-force protection: only so many attempts per account per 15 minutes. */
+    private void limit(String key) {
+        limiter.check("login:" + key, props.rateLimit().loginAttempts(), LOGIN_WINDOW);
+    }
+
+    // ---- sign up -------------------------------------------------------------------------------------------
+
+    /** Creates a normal (non-admin) account. Both an email and a mobile number are required and must be unique. */
+    public synchronized User signup(String name, String email, String mobile, String password) {
+        String cleanName = Validators.clean(name);
+        if (cleanName.isEmpty() || cleanName.length() > NAME_MAX) {
+            throw new ApiException(ErrorCode.INVALID_NAME);
+        }
+        if (!Validators.isEmail(email)) {
+            throw new ApiException(ErrorCode.INVALID_EMAIL);
+        }
+        if (!Validators.isMobile(mobile)) {
+            throw new ApiException(ErrorCode.INVALID_MOBILE);
+        }
+        if (password == null || password.length() < PASSWORD_MIN) {
+            throw new ApiException(ErrorCode.WEAK_PASSWORD);
+        }
+        if (tooLong(password)) {
+            throw new ApiException(ErrorCode.PASSWORD_TOO_LONG);
+        }
+        String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
+        String cleanMobile = mobile.trim();
+        if (users.findByEmail(cleanEmail).isPresent()) {
+            throw new ApiException(ErrorCode.EMAIL_EXISTS);
+        }
+        if (users.findByMobile(cleanMobile).isPresent()) {
+            throw new ApiException(ErrorCode.MOBILE_EXISTS);
+        }
+        User user = new User("u-" + UUID.randomUUID(), cleanName, cleanEmail, cleanMobile, encoder.encode(password), Role.USER);
+        return users.save(user);
+    }
+
+    private static boolean tooLong(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length > PASSWORD_MAX_BYTES;
+    }
+}
