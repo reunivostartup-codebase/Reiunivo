@@ -1,15 +1,65 @@
 package com.reunivo.chat;
 
+import com.reunivo.common.Db;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
-/**
- * Where chat messages are stored. Today: InMemoryChatRepository. To use your database, implement this interface
- * (see backend/README.md, "Connect your database").
- */
-public interface ChatRepository {
+/** Reads and writes the "chat_messages" table. No business rules here, only SQL. */
+@Repository
+public class ChatRepository {
 
-    /** Every message for a tag (all its threads), oldest first. */
-    List<ChatMessage> findByCode(String code);
+    /** Turns one row into a ChatMessage. Both queries below return the same column names. */
+    private static final RowMapper<ChatMessage> TO_MESSAGE = (row, rowNumber) -> new ChatMessage(
+            row.getString("id"),
+            row.getString("tag_code"),
+            row.getString("finder_id"),
+            row.getString("sender"),
+            row.getString("name"),
+            row.getString("text"),
+            Db.instant(row, "created_at"));
 
-    ChatMessage save(ChatMessage message);
+    private final JdbcTemplate jdbc;
+
+    public ChatRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** One finder's own conversation, oldest message first. */
+    public List<ChatMessage> findForFinder(String code, String finderId) {
+        return jdbc.query(
+                "SELECT id, tag_code, finder_id, sender, name, text, created_at FROM chat_messages "
+                        + "WHERE tag_code = ? AND finder_id = ? ORDER BY seq",
+                TO_MESSAGE, code, finderId);
+    }
+
+    /**
+     * Every conversation on a tag, oldest first, for the owner.
+     * "thread_id AS finder_id" hands the owner the thread id, so the finder's private id never leaves the database.
+     */
+    public List<ChatMessage> findForOwner(String code) {
+        return jdbc.query(
+                "SELECT id, tag_code, thread_id AS finder_id, sender, name, text, created_at FROM chat_messages "
+                        + "WHERE tag_code = ? ORDER BY seq",
+                TO_MESSAGE, code);
+    }
+
+    /** Finds which finder a thread id belongs to, so the owner can reply to that finder. */
+    public Optional<String> findFinderIdByThread(String code, String threadId) {
+        return jdbc.query(
+                "SELECT finder_id FROM chat_messages WHERE tag_code = ? AND thread_id = ? LIMIT 1",
+                (row, rowNumber) -> row.getString("finder_id"), code, threadId)
+                .stream().findFirst();
+    }
+
+    /** Saves a message. message.finderId() must be the finder's real private id. */
+    public void insert(ChatMessage message, String threadId) {
+        jdbc.update(
+                "INSERT INTO chat_messages (id, tag_code, finder_id, thread_id, sender, name, text, created_at) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                message.id(), message.code(), message.finderId(), threadId, message.from(), message.name(), message.text(),
+                Db.time(message.at()));
+    }
 }

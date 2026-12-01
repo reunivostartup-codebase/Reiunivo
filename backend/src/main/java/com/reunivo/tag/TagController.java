@@ -27,8 +27,8 @@ public class TagController {
     public record TagResponse(Tag tag) {
     }
 
-    /** ownerId is accepted but ignored: the owner is always the logged-in user. */
-    public record ActivateRequest(String code, TagService.ItemInput item, String ownerId) {
+    /** The owner is always the logged-in user, so the browser does not send one. */
+    public record ActivateRequest(String code, TagService.ItemInput item) {
     }
 
     public record UpdateRequest(TagService.ItemInput item) {

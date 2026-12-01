@@ -16,49 +16,51 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Finder-owner chat. Rules enforced here (never trust the browser):
- * a finder reads and writes only their own thread; only the tag's owner can read every thread or reply;
- * the server sets id, time and sender; text is cleaned and limited; chatting is rate limited.
+ * The rules for finder-owner chat:
+ *  - a finder reads and writes only their own conversation
+ *  - only the owner of the tag can read every conversation or reply
+ *  - the server decides the message id, the time and who sent it
+ *  - messages are cleaned, limited in length, and rate limited
  */
 @Service
 public class ChatService {
 
-    static final int TEXT_MAX = 1000;
-    static final int NAME_MAX = 40;
-    private static final Duration MINUTE = Duration.ofMinutes(1);
+    private static final int TEXT_MAX = 1000;
+    private static final int NAME_MAX = 40;
+    private static final Duration ONE_MINUTE = Duration.ofMinutes(1);
 
-    /** What the browser sends. finderId is for a finder; "to" (a thread id) is for an owner's reply. */
+    /** What the browser sends. A finder sends finderId. An owner's reply sends "to" (a thread id). */
     public record SendInput(String from, String finderId, String to, String name, String text) {
     }
 
     private final ChatRepository messages;
     private final TagService tags;
-    private final ThreadIds threads;
+    private final ThreadIds threadIds;
     private final RateLimiter limiter;
     private final AppProperties props;
 
-    public ChatService(ChatRepository messages, TagService tags, ThreadIds threads, RateLimiter limiter, AppProperties props) {
+    public ChatService(ChatRepository messages, TagService tags, ThreadIds threadIds, RateLimiter limiter, AppProperties props) {
         this.messages = messages;
         this.tags = tags;
-        this.threads = threads;
+        this.threadIds = threadIds;
         this.limiter = limiter;
         this.props = props;
     }
 
-    /** Messages for a finder (their own thread) or, with no finderId, for the tag's owner (all threads). */
+    /** With a finderId: that finder's own conversation. Without one: all conversations, for the tag's owner. */
     public List<ChatMessage> list(String code, String finderId, Optional<User> user) {
-        Tag tag = activeTag(code);
+        Tag tag = linkedTag(code);
         if (finderId != null) {
-            String id = requireFinderId(finderId);
-            return messages.findByCode(tag.code()).stream().filter(m -> m.finderId().equals(id)).toList();
+            return messages.findForFinder(tag.code(), checkedFinderId(finderId));
         }
         requireOwner(tag, user);
-        return messages.findByCode(tag.code()).stream().map(m -> m.withFinderId(threads.of(m.finderId()))).toList();
+        return messages.findForOwner(tag.code());
     }
 
-    /** Saves a message and returns it in the form the sender should see (an owner sees thread ids, not finder ids). */
+    /** Saves a message and returns it the way the sender should see it. */
     public ChatMessage send(String code, SendInput input, Optional<User> user) {
-        Tag tag = activeTag(code);
+        Tag tag = linkedTag(code);
+
         String text = Validators.clean(input.text());
         if (text.isEmpty()) {
             throw new ApiException(ErrorCode.MESSAGE_EMPTY);
@@ -67,34 +69,46 @@ public class ChatService {
             throw new ApiException(ErrorCode.MESSAGE_TOO_LONG);
         }
 
-        String from = input.from();
-        String finderId;
-        String name = "";
-        if ("finder".equals(from)) {
-            finderId = requireFinderId(input.finderId());
-            name = Validators.truncate(Validators.clean(input.name()), NAME_MAX);
-            limit("finder:" + finderId);
-        } else if ("owner".equals(from)) {
-            User owner = requireOwner(tag, user);
-            finderId = messages.findByCode(tag.code()).stream()
-                    .map(ChatMessage::finderId)
-                    .filter(id -> threads.of(id).equals(input.to()))
-                    .findFirst()
-                    .orElseThrow(() -> new ApiException(ErrorCode.UNKNOWN_THREAD));
-            limit("owner:" + owner.id());
-        } else {
-            throw new ApiException(ErrorCode.INVALID_SENDER);
+        if ("finder".equals(input.from())) {
+            return sendAsFinder(tag, input, text);
         }
-
-        // The server decides the id and the time, whatever the browser claims.
-        ChatMessage saved = messages.save(new ChatMessage(UUID.randomUUID().toString(), tag.code(), finderId, from, name, text, Instant.now().toString()));
-        return "owner".equals(from) ? saved.withFinderId(threads.of(finderId)) : saved;
+        if ("owner".equals(input.from())) {
+            return sendAsOwner(tag, input, text, user);
+        }
+        throw new ApiException(ErrorCode.INVALID_SENDER);
     }
 
-    // ---- helpers -------------------------------------------------------------------------------------------
+    // ---- the two kinds of sender --------------------------------------------------------------------------
 
-    /** Chat only exists for linked tags: 404 TAG_NOT_FOUND otherwise. */
-    private Tag activeTag(String code) {
+    private ChatMessage sendAsFinder(Tag tag, SendInput input, String text) {
+        String finderId = checkedFinderId(input.finderId());
+        limit("finder:" + finderId);
+
+        String name = Validators.truncate(Validators.clean(input.name()), NAME_MAX);
+        ChatMessage message = new ChatMessage(newId(), tag.code(), finderId, "finder", name, text, Instant.now());
+        messages.insert(message, threadIds.of(finderId));
+        return message;
+    }
+
+    private ChatMessage sendAsOwner(Tag tag, SendInput input, String text, Optional<User> user) {
+        User owner = requireOwner(tag, user);
+        limit("owner:" + owner.id());
+
+        // The owner only knows the thread id. Find which finder it belongs to.
+        String finderId = messages.findFinderIdByThread(tag.code(), input.to())
+                .orElseThrow(() -> new ApiException(ErrorCode.UNKNOWN_THREAD));
+
+        String threadId = threadIds.of(finderId);
+        ChatMessage saved = new ChatMessage(newId(), tag.code(), finderId, "owner", "", text, Instant.now());
+        messages.insert(saved, threadId);
+        // Show the owner the thread id, never the finder's private id.
+        return new ChatMessage(saved.id(), saved.code(), threadId, saved.from(), saved.name(), saved.text(), saved.at());
+    }
+
+    // ---- small helpers ------------------------------------------------------------------------------------
+
+    /** Chat only exists for linked tags. Anything else is TAG_NOT_FOUND. */
+    private Tag linkedTag(String code) {
         Tag tag = tags.get(code);
         if (!tag.isActive()) {
             throw new ApiException(ErrorCode.TAG_NOT_FOUND);
@@ -102,23 +116,27 @@ public class ChatService {
         return tag;
     }
 
-    private static String requireFinderId(String finderId) {
+    private static String checkedFinderId(String finderId) {
         if (!Validators.isFinderId(finderId)) {
             throw new ApiException(ErrorCode.INVALID_FINDER);
         }
         return finderId;
     }
 
-    /** 401 when nobody is logged in, 403 when it is someone else's tag. */
+    /** 401 when nobody is logged in, 403 when the tag belongs to someone else. */
     private static User requireOwner(Tag tag, Optional<User> user) {
-        User u = user.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
-        if (!u.id().equals(tag.ownerId())) {
+        User loggedIn = user.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+        if (!loggedIn.id().equals(tag.ownerId())) {
             throw new ApiException(ErrorCode.FORBIDDEN);
         }
-        return u;
+        return loggedIn;
     }
 
-    private void limit(String key) {
-        limiter.check("chat:" + key, props.rateLimit().chatMessages(), MINUTE);
+    private void limit(String who) {
+        limiter.check("chat:" + who, props.rateLimit().chatMessages(), ONE_MINUTE);
+    }
+
+    private static String newId() {
+        return UUID.randomUUID().toString();
     }
 }

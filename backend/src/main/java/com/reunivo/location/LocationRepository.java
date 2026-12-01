@@ -1,12 +1,43 @@
 package com.reunivo.location;
 
+import com.reunivo.common.Db;
 import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
-/** Where finder locations are stored. Today: InMemoryLocationRepository. Implement this for your database. */
-public interface LocationRepository {
+/** Reads and writes the "finder_locations" table. */
+@Repository
+public class LocationRepository {
 
-    LocationRecord save(LocationRecord location);
+    private static final RowMapper<LocationRecord> TO_LOCATION = (row, rowNumber) -> new LocationRecord(
+            row.getString("id"),
+            row.getString("tag_code"),
+            row.getDouble("lat"),
+            row.getDouble("lng"),
+            Db.instant(row, "created_at"));
 
-    /** Everything stored, oldest first. */
-    List<LocationRecord> findAll();
+    private final JdbcTemplate jdbc;
+
+    public LocationRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void insert(LocationRecord location) {
+        jdbc.update(
+                "INSERT INTO finder_locations (id, tag_code, lat, lng, created_at) VALUES (?, ?, ?, ?, ?)",
+                location.id(), location.code(), location.lat(), location.lng(), Db.time(location.at()));
+    }
+
+    public long count() {
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM finder_locations", Long.class);
+        return total == null ? 0 : total;
+    }
+
+    /** The newest locations first. */
+    public List<LocationRecord> findLatest(int limit) {
+        return jdbc.query(
+                "SELECT id, tag_code, lat, lng, created_at FROM finder_locations ORDER BY created_at DESC LIMIT ?",
+                TO_LOCATION, limit);
+    }
 }

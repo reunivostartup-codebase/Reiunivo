@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,6 +38,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * State is shared inside one run, so each test makes its own users, tags and finder ids.
  */
 @SpringBootTest(properties = "rv.rate-limit.login-attempts=40")
+@ActiveProfiles("local") // in-memory H2 database with the demo data (see application-local.yml)
 @AutoConfigureMockMvc
 class ApiFlowTest {
 
@@ -459,7 +461,7 @@ class ApiFlowTest {
 
     @Test
     void sendLocationStoresOnlyAnApproximatePosition() throws Exception {
-        int before = locations.findAll().size();
+        long before = locations.count();
         postJson("/api/sendlocation", Map.of("code", "RV-000000001", "lat", 28.613939, "lng", 77.209021), null).andExpect(status().isCreated()).andExpect(jsonPath("$.ok").value(true));
         Map<String, Object> noTag = new java.util.HashMap<>();
         noTag.put("code", null);
@@ -467,17 +469,18 @@ class ApiFlowTest {
         noTag.put("lng", 151.21);
         postJson("/api/sendlocation", noTag, null).andExpect(status().isCreated());
 
-        List<LocationRecord> all = locations.findAll();
-        assertEquals(before + 2, all.size());
-        LocationRecord saved = all.get(before);
-        assertEquals("RV-000000001", saved.code());
-        assertEquals(28.61, saved.lat()); // rounded by the server, never the exact position
-        assertEquals(77.21, saved.lng());
-        assertNull(all.get(before + 1).code());
+        assertEquals(before + 2, locations.count());
+        List<LocationRecord> newest = locations.findLatest(2); // newest first
+        LocationRecord withTag = newest.get(1);
+        assertEquals("RV-000000001", withTag.code());
+        assertEquals(28.61, withTag.lat()); // rounded by the server, never the exact position
+        assertEquals(77.21, withTag.lng());
+        assertNull(newest.get(0).code());
     }
 
     @Test
     void sendLocationRejectsImpossibleValues() throws Exception {
+        long before = locations.count();
         for (Map<String, Object> bad : List.of(
                 Map.<String, Object>of("lat", 200, "lng", 10),
                 Map.<String, Object>of("lat", 10, "lng", -181),
@@ -486,6 +489,6 @@ class ApiFlowTest {
             postJson("/api/sendlocation", bad, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_LOCATION"));
         }
         postJson("/api/sendlocation", Map.of("lat", "x", "lng", 1), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        assertTrue(locations.findAll().stream().noneMatch(l -> l.lat() > 90));
+        assertEquals(before, locations.count()); // nothing bad was stored
     }
 }

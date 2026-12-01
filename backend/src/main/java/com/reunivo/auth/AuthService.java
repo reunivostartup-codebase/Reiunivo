@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -53,7 +54,8 @@ public class AuthService {
         if (session == null) {
             return Optional.empty();
         }
-        return users.findById((String) session.getAttribute(SESSION_KEY));
+        String userId = (String) session.getAttribute(SESSION_KEY);
+        return userId == null ? Optional.empty() : users.findById(userId);
     }
 
     /** The logged-in user, or 401. */
@@ -131,7 +133,7 @@ public class AuthService {
     // ---- sign up -------------------------------------------------------------------------------------------
 
     /** Creates a normal (non-admin) account. Both an email and a mobile number are required and must be unique. */
-    public synchronized User signup(String name, String email, String mobile, String password) {
+    public User signup(String name, String email, String mobile, String password) {
         String cleanName = Validators.clean(name);
         if (cleanName.isEmpty() || cleanName.length() > NAME_MAX) {
             throw new ApiException(ErrorCode.INVALID_NAME);
@@ -157,7 +159,13 @@ public class AuthService {
             throw new ApiException(ErrorCode.MOBILE_EXISTS);
         }
         User user = new User("u-" + UUID.randomUUID(), cleanName, cleanEmail, cleanMobile, encoder.encode(password), Role.USER);
-        return users.save(user);
+        try {
+            users.insert(user);
+        } catch (DuplicateKeyException e) {
+            // Two people signed up with the same email or mobile at the very same moment: the database stopped the second one.
+            throw new ApiException(users.findByEmail(cleanEmail).isPresent() ? ErrorCode.EMAIL_EXISTS : ErrorCode.MOBILE_EXISTS);
+        }
+        return user;
     }
 
     private static boolean tooLong(String password) {

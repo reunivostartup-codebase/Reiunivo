@@ -1,11 +1,12 @@
 package com.reunivo.tag;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.Instant;
 
 /**
- * Something that happened to a tag: a "scan" (a finder opened it) or a "message" (a finder wrote the first note).
- * Fields that don't apply (finder and text on a scan) are left out of the JSON.
+ * Something that happened to a tag: a "scan" (a finder opened the page) or a "message" (a finder left a note).
+ * A scan has no finder name or text, so those are left out of the JSON when they are null.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record TagEvent(String type, String at, String place, String finder, String text) {
+public record TagEvent(String type, Instant at, String place, String finder, String text) {
 }

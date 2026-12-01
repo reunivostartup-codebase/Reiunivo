@@ -34,23 +34,31 @@ public class LocationController {
     }
 
     /**
-     * POST /api/sendlocation { code | null, lat, lng } -> 201 { ok: true }.
-     * Public: sent by the finder's browser as soon as a finder page opens (and only if the finder allowed location).
-     * The server rounds to 2 decimals (about 1 km) itself, so an exact position is never kept even if one is sent.
+     * POST /api/sendlocation { code | null, lat, lng } gives 201 { ok: true }.
+     * Public: the finder's browser sends it as soon as a finder page opens, and only if the finder allowed location.
+     * The server rounds to 2 decimals (about 1 km) itself, so an exact position is never stored.
      */
     @PostMapping("/api/sendlocation")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Boolean> send(@RequestBody LocationRequest body, HttpServletRequest request) {
         limiter.check("public:" + request.getRemoteAddr(), props.rateLimit().publicRequests(), Duration.ofMinutes(1));
 
-        Double lat = body.lat();
-        Double lng = body.lng();
-        boolean valid = lat != null && lng != null && !lat.isNaN() && !lng.isNaN() && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-        if (!valid || (body.code() != null && !Validators.isTagCode(body.code()))) {
+        if (!isValid(body)) {
             throw new ApiException(ErrorCode.INVALID_LOCATION);
         }
-        locations.save(new LocationRecord(UUID.randomUUID().toString(), body.code(), round(lat), round(lng), Instant.now().toString()));
+        locations.insert(new LocationRecord(UUID.randomUUID().toString(), body.code(), round(body.lat()), round(body.lng()), Instant.now()));
         return Map.of("ok", true);
+    }
+
+    /** Latitude is -90 to 90, longitude is -180 to 180, and a tag code (if given) must look like RV-000000001. */
+    private static boolean isValid(LocationRequest body) {
+        Double lat = body.lat();
+        Double lng = body.lng();
+        if (lat == null || lng == null || lat.isNaN() || lng.isNaN()) {
+            return false;
+        }
+        boolean codeOk = body.code() == null || Validators.isTagCode(body.code());
+        return codeOk && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
     }
 
     private static double round(double value) {

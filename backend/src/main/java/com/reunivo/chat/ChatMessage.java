@@ -1,13 +1,12 @@
 package com.reunivo.chat;
 
-/**
- * One message in a finder-owner conversation. A conversation (thread) is one tag plus one finder.
- * from is "finder" or "owner". finderId is the finder's private id; the owner only ever sees a one-way
- * thread id in its place (see ThreadIds).
- */
-public record ChatMessage(String id, String code, String finderId, String from, String name, String text, String at) {
+import java.time.Instant;
 
-    public ChatMessage withFinderId(String newFinderId) {
-        return new ChatMessage(id, code, newFinderId, from, name, text, at);
-    }
+/**
+ * One message in a conversation between a finder and the owner of a tag.
+ * from: "finder" or "owner".
+ * finderId: for the finder it is their own private id. For the owner it holds the thread id instead,
+ *           because a finder's private id must never be shown to the owner.
+ */
+public record ChatMessage(String id, String code, String finderId, String from, String name, String text, Instant at) {
 }

@@ -1,12 +1,14 @@
 package com.reunivo.tag;
 
-import java.util.ArrayList;
+import java.time.Instant;
 import java.util.List;
 
 /**
- * A printed QR tag. code is "RV-" + 9 digits. size is "small" or "large".
- * status is "unassigned" (printed, not linked yet) or "active" (linked to an owner and an item).
- * Immutable: every change returns a new Tag, which the service then saves.
+ * A printed QR tag.
+ * code:   "RV-" plus 9 digits, for example RV-000000001
+ * size:   "small" or "large"
+ * status: "unassigned" (printed, nobody has linked it) or "active" (linked to an owner and an item)
+ * A record is a simple read-only data holder: to change a tag we run SQL, then load it again.
  */
 public record Tag(
         String code,
@@ -14,7 +16,7 @@ public record Tag(
         String status,
         String ownerId,
         String batch,
-        String activatedAt,
+        Instant activatedAt,
         TagItem item,
         List<TagEvent> events) {
 
@@ -25,32 +27,20 @@ public record Tag(
         return ACTIVE.equals(status);
     }
 
-    /** Links the tag to an owner and an item. Starts with a clean history. */
-    public Tag activated(String newOwnerId, TagItem newItem, String at) {
-        return new Tag(code, size, ACTIVE, newOwnerId, batch, at, newItem, List.of());
+    /** The same tag with its list of events filled in. */
+    public Tag withEvents(List<TagEvent> newEvents) {
+        return new Tag(code, size, status, ownerId, batch, activatedAt, item, newEvents);
     }
 
-    /** Same tag, different item (reuse). */
-    public Tag withItem(TagItem newItem) {
-        return new Tag(code, size, status, ownerId, batch, activatedAt, newItem, events);
-    }
-
-    /** Puts a new event at the top of the history, keeping at most max events. */
-    public Tag withEvent(TagEvent event, int max) {
-        List<TagEvent> next = new ArrayList<>(events.size() + 1);
-        next.add(event);
-        next.addAll(events);
-        return new Tag(code, size, status, ownerId, batch, activatedAt, item, List.copyOf(next.subList(0, Math.min(next.size(), max))));
-    }
-
-    /** For a logged-in user who is not the owner: just enough to see if the tag is free. */
+    /** What any logged-in person may see about a tag that is not theirs: just whether it is free. */
     public Tag summary() {
         return new Tag(code, size, status, null, null, null, null, List.of());
     }
 
     /**
-     * For the public finder page. Shows the item and note of an active tag, but never the history or the batch,
-     * and the owner id only to the owner themselves (so their own preview doesn't count as a scan).
+     * What a stranger sees on the public finder page: the item and note of an active tag.
+     * Never the history or the batch. The owner id is shown only to the owner, so that the owner
+     * previewing their own tag is not counted as a scan.
      */
     public Tag publicView(boolean viewerIsOwner) {
         return new Tag(code, size, status, viewerIsOwner ? ownerId : null, null, null, isActive() ? item : null, List.of());
