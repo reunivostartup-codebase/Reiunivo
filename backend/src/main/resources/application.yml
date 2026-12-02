@@ -2,7 +2,7 @@
 # To run on your laptop without Neon, use the "local" profile (see application-local.yml and the README).
 
 server:
-  port: 8080
+  port: ${PORT:8080}
   # Behind a proxy or load balancer, trust X-Forwarded-* so the rate limits see the real visitor address.
   forward-headers-strategy: framework
   servlet:
