@@ -59,12 +59,14 @@ export default function Login() {
         <Button type="submit" block>Log in</Button>
       </Card>
       <p className="center muted">New to Reunivo? <Link className="link" to={ROUTES.SIGNUP}>Create an account</Link></p>
-      <div className="demo">
-        <span className="muted small">Demo accounts:</span>
-        {demo.map(([label, email, password]) => (
-          <button key={email} type="button" className="chip" onClick={() => { setMethod('email'); setForm({ id: email, password }); setIdError(''); setError(''); }}>{label}</button>
-        ))}
-      </div>
+      {import.meta.env.DEV && (
+        <div className="demo">
+          <span className="muted small">Demo accounts:</span>
+          {demo.map(([label, email, password]) => (
+            <button key={email} type="button" className="chip" onClick={() => { setMethod('email'); setForm({ id: email, password }); setIdError(''); setError(''); }}>{label}</button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

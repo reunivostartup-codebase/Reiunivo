@@ -9,7 +9,7 @@ export default {
     const headers = new Headers(request.headers);
     headers.delete('host');
     headers.set('X-Forwarded-Host', url.host);
-    headers.set('X-Forwarded-Proto', 'https');
+    headers.set('X-Forwarded-Proto', url.protocol.slice(0, -1));
 
     return fetch(target, {
       method: request.method,
