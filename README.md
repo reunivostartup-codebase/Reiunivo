@@ -5,13 +5,13 @@ QR lost & found tags. Two parts, each in its own folder with its own README, so 
 | Folder | What | Stack |
 |---|---|---|
 | [`frontend/`](frontend/README.md) | The website | React, Vite. Has a built-in mock API so it runs on its own. |
-| [`backend/`](backend/README.md) | The API | Java 17, Spring Boot 3, Maven. PostgreSQL on Supabase (an in-memory H2 database for running on your laptop). |
+| [`backend/`](backend/README.md) | The API | Java 17, Spring Boot 3, Maven. PostgreSQL on Neon (an in-memory H2 database for running on your laptop). |
 
 ## Run everything
 
 ```bash
 # terminal 1: the API on http://localhost:8080  (needs Java 17+ and Maven)
-# the "local" profile uses a throw-away in-memory database with demo data. For Supabase see backend/README.md.
+# the "local" profile uses a throw-away in-memory database with demo data. For Neon see backend/README.md.
 cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=local
 
 # terminal 2: the website on http://localhost:5173, talking to the real API

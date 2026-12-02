@@ -1,0 +1,6 @@
+target/
+neon.env
+*.env
+.idea/
+.vscode/
+.DS_Store

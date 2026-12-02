@@ -1,7 +1,7 @@
 # Reunivo backend
 
 The Java API for Reunivo (QR lost & found tags).
-**Spring Boot 3 · Java 17 · Maven · PostgreSQL on Supabase.**
+**Spring Boot 3 · Java 17 · Maven · PostgreSQL on Neon.**
 
 The code is written to be read: small classes, plain SQL, comments in plain English.
 
@@ -14,7 +14,7 @@ You need **Java 17+** and **Maven 3.9+** (`brew install maven` on a Mac).
 ```bash
 cd backend
 
-# Try it on your laptop. Uses a throw-away in-memory database with demo data. No Supabase needed.
+# Try it on your laptop. Uses a throw-away in-memory database with demo data. No Neon account needed.
 mvn spring-boot:run -Dspring-boot.run.profiles=local
 
 # Run the tests (they use the same in-memory database)
@@ -37,7 +37,7 @@ cd frontend && npm install && npm run dev:api
 
 **Demo logins** (the `local` profile creates them): `priya@demo.com` / `demo123`, `rahul@demo.com` / `demo123`, admin `admin@reunivo.app` / `admin123`.
 
-**Run against Supabase:** set `DB_URL`, `DB_USER`, `DB_PASSWORD` and start without the `local` profile. The step-by-step setup is a separate guide (see section 7).
+**Run against Neon:** set `DB_URL`, `DB_USER`, `DB_PASSWORD` and start without the `local` profile. Step by step: section 7.
 
 ---
 
@@ -53,7 +53,7 @@ Service         the rules: who may do what, what is valid                (no SQL
    ▼
 Repository      the SQL: reads and writes the tables                     (no rules)
    ▼
-Database        PostgreSQL on Supabase  (H2 in memory when running "local")
+Database        PostgreSQL on Neon  (H2 in memory when running "local")
 ```
 
 Each layer has one job. If you want to change a rule, you only look in a Service. If you want to change a query, only in a Repository.
@@ -81,11 +81,11 @@ backend/
 └── src/
     ├── main/
     │   ├── resources/
-    │   │   ├── application.yml          settings for the real run (Supabase)
+    │   │   ├── application.yml          settings for the real run (Neon)
     │   │   ├── application-local.yml    settings for the laptop run (H2 + demo data)
     │   │   └── db/migration/
     │   │       ├── common/V1__create_tables.sql                the tables
-    │   │       └── postgresql/V2__enable_row_level_security.sql    Supabase only
+    │   │       └── postgresql/V2__enable_row_level_security.sql    PostgreSQL only
     │   └── java/com/reunivo/
     │       ├── ReunivoApplication.java  starts the app
     │       ├── config/                  AppProperties (the rv: settings), WebConfig (CORS, password hasher)
@@ -164,15 +164,15 @@ Wrong password and unknown account give the same `INVALID_CREDENTIALS` answer, a
 - The server sets message ids and times, so a forged `id` or `at` is ignored.
 - Unexpected errors are logged on the server, and the browser only gets `GENERIC_ERROR`.
 - Limits (in memory, per server): 10 login attempts per account per 15 minutes, 30 chat messages per person per minute, 60 public events or locations per visitor address per minute. Over the limit gives 429.
-- Supabase: Row Level Security is switched on for every table (migration `V2`), so Supabase's own public REST API can read nothing. Only this server, with the database password, can.
+- Row Level Security is switched on for every table (migration `V2`). On Neon it changes nothing today, and it keeps the tables private if you later move to a host like Supabase that publishes tables through its own API.
 
 **Before going live:** serve over HTTPS and set `server.servlet.session.cookie.secure: true`; set `RV_THREAD_SECRET` to a long random value; set `RV_ALLOWED_ORIGINS`; keep `rv.seed-demo-data: false`. If you run more than one server, move sessions (Spring Session JDBC) and the rate limiter (Redis) out of memory.
 
 ---
 
-## 7. The database (Supabase)
+## 7. The database (Neon)
 
-Supabase is a hosted **PostgreSQL** database. We only use it as a normal Postgres. We don't use Supabase's own login, storage or REST API.
+Neon is a hosted **PostgreSQL** database with a free plan. We use it as a normal Postgres, so moving to another PostgreSQL host later only means changing three environment variables.
 
 **Tables** (`db/migration/common/V1__create_tables.sql`):
 
@@ -185,20 +185,38 @@ Supabase is a hosted **PostgreSQL** database. We only use it as a normal Postgre
 | `chat_messages` | chat, with the finder's private id and the safe thread id |
 | `finder_locations` | approximate finder positions |
 
-**Migrations (Flyway).** The SQL files in `db/migration` create the tables. Flyway runs each file once at start-up and remembers it in the table `flyway_schema_history`. **Never edit a file that has already run.** To change the database later, add a new file such as `V3__add_something.sql`. The `postgresql` folder holds files that only run on Supabase (the security switch); the `common` folder runs everywhere.
+**Migrations (Flyway).** The SQL files in `db/migration` create the tables. Flyway runs each file once at start-up and remembers it in the table `flyway_schema_history`. **Never edit a file that has already run.** To change the database later, add a new file such as `V3__add_something.sql`.
 
-**Settings** (`application.yml`, filled from environment variables):
-
-| Variable | Meaning |
-|---|---|
-| `DB_URL` | the JDBC address of your Supabase database (`jdbc:postgresql://...`) |
-| `DB_USER` | the database user |
-| `DB_PASSWORD` | the database password |
-| `RV_THREAD_SECRET` | long random text for thread ids |
-| `RV_ALLOWED_ORIGINS` | websites allowed to call the API directly (optional) |
-
-**Why a counter table for tag numbers?** `reserveCodes` adds to one row inside a transaction. A transaction locks that row until it finishes, so two admins printing at once can never get the same numbers. It is plain SQL that works on every database.
+**Why a counter table for tag numbers?** `reserveCodes` adds to one row inside a transaction. A transaction locks that row until it finishes, so two admins printing at once can never get the same numbers.
 
 **Why `UPDATE ... WHERE status = 'unassigned'` for linking?** One statement, decided by the database, so two people can't both link the same tag. `TagRepositoryTest` proves it with eight threads racing.
 
-*The step-by-step guide to create the Supabase project and connect this backend comes next. It will be added here.*
+### Connect to Neon, step by step
+
+1. **Create the project.** Sign up at neon.com and create a project. Choose the region closest to where your backend will run.
+2. **Copy the DIRECT connection.** Click **Connect**. Pick the `main` branch, the default database and role, and **turn the "Connection pooling" switch OFF**. Neon's pooler is for apps that open many short connections. Our app has its own small pool, and Flyway's migrations need a normal connection, so use the direct one. The host must **not** contain `-pooler`. You get something like:
+   ```
+   postgresql://neondb_owner:PASSWORD@ep-cool-name-123456.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+   ```
+3. **Turn it into three environment variables.** Java wants a `jdbc:` address, and the user and password go separately. Leave out `channel_binding`.
+   ```bash
+   export DB_URL='jdbc:postgresql://ep-cool-name-123456.us-east-2.aws.neon.tech/neondb?sslmode=require'
+   export DB_USER='neondb_owner'
+   export DB_PASSWORD='PASSWORD'
+   ```
+4. **Start the backend:** `cd backend && mvn spring-boot:run`. The first start creates the tables (Flyway), so give it a few seconds. In the Neon dashboard, open **Tables** and you should see `users`, `tags`, `tag_events`, `tag_counter`, `chat_messages`, `finder_locations` and `flyway_schema_history`. Then `curl localhost:8080/api/health` answers `{"status":"ok"}`.
+5. **Create the first admin.** Open `neon.env`, remove the `# ` in front of the four `RV_ADMIN_...` lines and fill them in (email, a 10-digit mobile, a strong password). Then run `source neon.env && mvn spring-boot:run`. At start-up the backend creates that admin with a hashed password. If the email already exists, it does nothing. **After the first start, delete the `RV_ADMIN_PASSWORD` line.** (To try demo data instead, start once with `RV_SEED_DEMO_DATA=true` on a test branch only. The demo passwords are public.)
+6. **Check that you can log in:**
+   ```bash
+   curl -i -X POST localhost:8080/api/login -H 'Content-Type: application/json' \
+     -d '{"email":"you@example.com","password":"choose-a-strong-password"}'
+   ```
+   You should see `{"user":{...,"role":"admin"}}` and a `Set-Cookie: RVSESSION=...` line.
+
+### Getting the most out of the free plan
+
+- **Test on a branch, not on your real data.** Neon branches are free copies of the database (up to 10). Create a `dev` branch, point `DB_URL` at it while you build, and keep `main` for real users.
+- **Don't ping the database to "keep it awake".** The free compute sleeps after 5 quiet minutes and wakes in a fraction of a second. Pings use up the monthly compute hours. The first request after a quiet spell is slightly slower. That is normal.
+- **Watch the limits** on the Neon dashboard: 1 GB of storage and 100 compute hours a month per project, and 5 GB of data transfer. If you go over the hours or the transfer, the database stays off until next month (your data stays). If you go over the storage, writes are blocked.
+- **Make your own backups.** The free plan only keeps about 6 hours of history. Run a weekly `pg_dump "postgresql://...direct string..." > backup.sql` and keep the file somewhere safe.
+- **Keep it small:** the app already limits each tag to 200 events and each chat message to 1000 characters. If chats ever grow large, add a clean-up of old messages.

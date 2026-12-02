@@ -1,4 +1,4 @@
-# Profile "local": runs on your laptop with an in-memory H2 database and demo data. No Supabase needed.
+# Profile "local": runs on your laptop with an in-memory H2 database and demo data. No Neon account needed.
 # Start it with:  mvn spring-boot:run -Dspring-boot.run.profiles=local
 # Everything is lost when the app stops. The tests use this profile too.
 

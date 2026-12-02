@@ -41,7 +41,11 @@ export const nextCodes = (existing, count) => {
 };
 
 // The address printed inside the QR: <site>/?qrId=RV-000000001
-export const finderUrl = (code) => window.location.origin + qrLink(code);
+// Set VITE_PUBLIC_URL (e.g. https://reunivo.app) so printed QRs always carry your real domain,
+// even when they are generated while you run on localhost.
+const siteUrl = () => (import.meta.env.VITE_PUBLIC_URL || window.location.origin).replace(/\/$/, '');
+export const finderUrl = (code) => siteUrl() + qrLink(code);
 
 export const formatDate = (iso, withTime = false) =>
   new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', ...(withTime && { hour: 'numeric', minute: '2-digit' }) });
+ss

@@ -46,14 +46,14 @@
       <version>${flyway.version}</version>
     </dependency>
 
-    <!-- PostgreSQL driver: Supabase is PostgreSQL -->
+    <!-- PostgreSQL driver: Neon is PostgreSQL -->
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
 
-    <!-- H2: a tiny in-memory database for running locally without Supabase, and for the tests -->
+    <!-- H2: a tiny in-memory database for running locally without a hosted database, and for the tests -->
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>

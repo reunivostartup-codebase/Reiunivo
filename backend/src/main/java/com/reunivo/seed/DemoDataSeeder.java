@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.List;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Demo logins: priya@demo.com / demo123, rahul@demo.com / demo123, admin@reunivo.app / admin123
  */
 @Component
+@Order(1) // runs before AdminBootstrap
 public class DemoDataSeeder implements ApplicationRunner {
 
     private final AppProperties props;

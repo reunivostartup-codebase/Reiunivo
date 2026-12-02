@@ -1,6 +1,6 @@
 -- The tables. Flyway runs this file once, the first time the app starts, and remembers that it did.
 -- Never edit this file after it has run: add a new V2__..., V3__... file for every later change.
--- It uses only SQL that works on PostgreSQL (Supabase) and H2 (local runs and tests).
+-- It uses only SQL that works on PostgreSQL (Neon) and H2 (local runs and tests).
 
 -- People who can log in. Only the BCrypt hash of the password is stored.
 CREATE TABLE users (

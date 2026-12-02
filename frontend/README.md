@@ -272,7 +272,7 @@ reunivo-web/
 
 ## Not built yet
 
-- **The mock has no real backend or database.** It resets on reload (chat messages stay in the browser's `localStorage`). The Java backend in `../backend` is the real one, which stores data in PostgreSQL (Supabase), or in memory when run with the `local` profile.
+- **The mock has no real backend or database.** It resets on reload (chat messages stay in the browser's `localStorage`). The Java backend in `../backend` is the real one, which stores data in PostgreSQL (Neon), or in memory when run with the `local` profile.
 - **The mock doesn't check logins.** (The Java backend does.) The mock accepts any valid email or mobile with any password, and always returns Priya. The Admin demo button therefore also logs in as Priya. To test the admin pages, set `"role": "admin"` in `src/__mock__/login.json`.
 - **The mock has no real auth or sessions.** `x-user-id` on chat, update and generate calls is a stand-in the mock uses (the Java backend ignores it and uses a session cookie). There is no password reset, OTP or email/mobile verification.
 - **Errors from the server must carry a `code`.** Without one, only the HTTP status decides the message.
