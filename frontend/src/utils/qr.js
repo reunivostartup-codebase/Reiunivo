@@ -11,6 +11,31 @@ export const CODE_DIGITS = 9;
 
 const digitsOf = (value = '') => String(value).replace(/^\s*rv/i, '').replace(/\D/g, '');
 
+// The printed short code: RV- plus 7 characters (10 in total). No 0, 1, I, L or O, so it can't be misread.
+// The QR holds <site>/s/<7 characters>. Must match backend ShortCodes.ALPHABET.
+export const SHORT_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export const SHORT_LENGTH = 7;
+const SHORT_RE = new RegExp(`^[${SHORT_ALPHABET}]{${SHORT_LENGTH}}$`);
+
+// Letters and digits only, upper case, without the RV prefix. "RV" counts as the prefix only when the rest is a whole
+// code (7 or 9 characters), because a short code may itself start with R and V.
+const rawOf = (value = '') => {
+  const s = String(value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return s.startsWith('RV') && (s.length === 9 || s.length === 11) ? s.slice(2) : s;
+};
+
+// For typing in the code box: letters and digits, upper case, at most 9 (a pasted "RV-K7M2QXP" works too).
+export const cleanCodeInput = (value = '') => rawOf(value).slice(0, CODE_DIGITS);
+
+export const isShortCode = (value) => SHORT_RE.test(rawOf(value));
+
+// Either kind of code a person may type or scan: "RV-000000001" (old tags) or "RV-K7M2QXP" (printed short code).
+export const normalizeAny = (value = '') => {
+  const raw = rawOf(value);
+  if (/^\d{9}$/.test(raw) || SHORT_RE.test(raw)) return `${CODE_PREFIX}${raw}`;
+  return '';
+};
+
 // For typing: keep only digits (a pasted "RV-000000001" works too) and stop at 9.
 export const onlyCodeDigits = (value = '') => digitsOf(value).slice(0, CODE_DIGITS);
 
@@ -24,12 +49,15 @@ export const isValidCode = (code) => new RegExp(`^${CODE_PREFIX}\\d{${CODE_DIGIT
 
 // A scanned QR holds a link (<site>/?qrId=RV-000000001, /scanFoundQr/RV-000000001 or /qrId=RV-000000001)
 // or just the code. Returns the full valid code, or '' when the text isn't one of ours.
+// A short link (<site>/s/K7M2QXP) or a printed short code gives "RV-K7M2QXP": resolve it with resolveShortApi.
 export const codeFromScan = (text = '') => {
   let raw = String(text).trim();
   try {
     const url = new URL(raw);
-    raw = url.searchParams.get(QR_PARAM) ?? decodeURIComponent(url.pathname.split('/').pop()).replace(`${QR_PARAM}=`, '');
+    const short = url.pathname.match(/\/s\/([^/]+)\/?$/);
+    raw = short ? short[1] : url.searchParams.get(QR_PARAM) ?? decodeURIComponent(url.pathname.split('/').pop()).replace(`${QR_PARAM}=`, '');
   } catch { /* not a link: treat the text as the code itself */ }
+  if (isShortCode(raw)) return `${CODE_PREFIX}${rawOf(raw)}`;
   const code = normalize(raw);
   return isValidCode(code) ? code : '';
 };
@@ -45,6 +73,12 @@ export const nextCodes = (existing, count) => {
 // even when they are generated while you run on localhost.
 const siteUrl = () => (import.meta.env.VITE_PUBLIC_URL || window.location.origin).replace(/\/$/, '');
 export const finderUrl = (code) => siteUrl() + qrLink(code);
+
+// What a new QR holds: the tag's own short link. Tags without a short code keep the old ?qrId= link.
+export const shortLink = (shortCode) => `${siteUrl()}/s/${shortCode}`;
+export const qrValue = (tag) => (tag.shortCode ? shortLink(tag.shortCode) : finderUrl(tag.code));
+// The 10 characters printed under the QR, shown in the inventory and in every preview.
+export const printedCode = (tag) => (tag.shortCode ? `${CODE_PREFIX}${tag.shortCode}` : tag.code);
 
 export const formatDate = (iso, withTime = false) =>
   new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', ...(withTime && { hour: 'numeric', minute: '2-digit' }) });

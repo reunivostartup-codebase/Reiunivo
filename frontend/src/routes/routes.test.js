@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ADMIN, PRIYA, renderApp } from '../test/renderApp';
+import { getTagsApi } from '../services/apiCalls';
 
 const heading = (name) => screen.findByRole('heading', { level: 1, name });
 
@@ -18,12 +19,23 @@ describe('public routes', () => {
   it('/scanFoundQr/:code shows an active tag without login', async () => {
     renderApp('/scanFoundQr/RV-000000001');
     expect(await heading('House keys')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /send privately/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /send to owner/i })).toBeInTheDocument();
   });
   it.each(['/?qrId=RV-000000001', '/?qrId=000000001', '/scanFoundQr?qrId=rv-000000001', '/qrId=RV-000000001'])('a scanned link %s opens that tag', async (url) => {
     const { router } = renderApp(url);
     expect(await screen.findByRole('heading', { name: 'House keys' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/scanFoundQr/RV-000000001');
+  });
+
+  it('a printed short link /s/<code> opens that tag, and an unknown one says so', async () => {
+    const { tags } = await getTagsApi();
+    const { router, unmount } = renderApp(`/s/${tags.find((t) => t.code === 'RV-000000001').shortCode}`);
+    expect(await screen.findByRole('heading', { name: 'House keys' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/scanFoundQr/RV-000000001');
+    unmount();
+
+    renderApp('/s/AAAAAAA');
+    expect(await screen.findByRole('heading', { name: /couldn't find this tag/i })).toBeInTheDocument();
   });
 
   it('a malformed qrId falls back to the type-your-code page', async () => {
@@ -34,7 +46,7 @@ describe('public routes', () => {
 
   it('/scanFoundQr/:code opens any valid code, and only rejects a malformed one', async () => {
     const { unmount } = renderApp('/scanFoundQr/RV-123456789'); // not in the mock data, still accepted
-    expect(await screen.findByRole('button', { name: /send privately/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /send to owner/i })).toBeInTheDocument();
     expect(screen.queryByText(/isn't linked to anyone yet/i)).not.toBeInTheDocument();
     unmount();
 
@@ -66,7 +78,7 @@ describe('protected routes', () => {
   it('/allQRsListed/:code shows the tag detail', async () => {
     renderApp('/allQRsListed/RV-000000001', { user: PRIYA });
     expect(await heading('House keys')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /edit tag/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /rename or edit item/i })).toBeInTheDocument();
   });
   it("users can't open another user's tag", async () => {
     const { router } = renderApp('/allQRsListed/RV-000000004', { user: PRIYA });
@@ -80,7 +92,7 @@ describe('protected routes', () => {
   });
   it('admins can open /generateQR but not user pages', async () => {
     const { router } = renderApp('/allQRsListed', { user: ADMIN });
-    expect(await heading(/generate qr tags/i)).toBeInTheDocument();
+    expect(await heading(/from blank tag to printed sheet/i)).toBeInTheDocument(); // first visit opens the Setup Guide
     expect(router.state.location.pathname).toBe('/generateQR');
   });
 });

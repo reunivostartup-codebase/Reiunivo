@@ -3,6 +3,7 @@ package com.reunivo.tag;
 import com.reunivo.common.Db;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,22 +18,48 @@ public class TagRepository {
 
     private static final int MAX_EVENTS_PER_TAG = 200;
 
-    private static final String TAG_COLUMNS =
-            "code, size, status, owner_id, batch, activated_at, item_name, item_category, item_note";
+    private static final String TAG_COLUMNS = "code, short_code, size, product, status, ready, owner_id, batch, activated_at, "
+            + "item_name, item_category, item_note, assigned_item, assign_context";
     private static final String EVENT_COLUMNS = "tag_code, type, place, finder, text, created_at";
+
+    /** Tags made before sizes existed only have "small" or "large". */
+    static String productOf(String product, String legacySize) {
+        if (product != null) {
+            return product;
+        }
+        return "large".equals(legacySize) ? "sticker-square-3" : "sticker-square-2";
+    }
+
+    /** The old "size" column only allows small or large: small for up to 2.5 cm, large above. */
+    static String legacySizeOf(String product) {
+        String[] parts = product.split("-");
+        try {
+            return Double.parseDouble(parts[parts.length - 1]) <= 2.5 ? "small" : "large";
+        } catch (NumberFormatException e) {
+            return "large"; // bagtag-card
+        }
+    }
 
     /** Turns one "tags" row into a Tag (its events are added later). */
     private static final RowMapper<Tag> TO_TAG = (row, rowNumber) -> {
         String itemName = row.getString("item_name");
         TagItem item = itemName == null ? null : new TagItem(itemName, row.getString("item_category"), row.getString("item_note"));
+        String assignedItem = row.getString("assigned_item");
+        Tag.Assignment assignment = assignedItem == null ? null : new Tag.Assignment(assignedItem, row.getString("assign_context"));
+        String status = row.getString("status");
+        if (Tag.UNASSIGNED.equals(status) && !row.getBoolean("ready")) {
+            status = Tag.INACTIVE;
+        }
         return new Tag(
                 row.getString("code"),
-                row.getString("size"),
-                row.getString("status"),
+                row.getString("short_code"),
+                productOf(row.getString("product"), row.getString("size")),
+                status,
                 row.getString("owner_id"),
                 row.getString("batch"),
                 Db.instant(row, "activated_at"),
                 item,
+                assignment,
                 List.of());
     };
 
@@ -65,6 +92,21 @@ public class TagRepository {
         return find("WHERE code = ?", code).stream().findFirst();
     }
 
+    /** The record code behind a printed short code. */
+    public Optional<String> codeForShortCode(String shortCode) {
+        return jdbc.queryForList("SELECT code FROM tags WHERE short_code = ?", String.class, shortCode).stream().findFirst();
+    }
+
+    public boolean shortCodeExists(String shortCode) {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM tags WHERE short_code = ?", Integer.class, shortCode);
+        return count != null && count > 0;
+    }
+
+    /** Codes of tags made before short codes existed. */
+    public List<String> codesWithoutShortCode() {
+        return jdbc.queryForList("SELECT code FROM tags WHERE short_code IS NULL", String.class);
+    }
+
     /**
      * Loads tags, then loads their events with a second query, and joins them together in Java.
      * "where" is always one of the fixed texts above and never comes from a visitor, and the values go in
@@ -95,25 +137,49 @@ public class TagRepository {
     /** Adds a new tag. Events are added separately with addEvent. */
     public void insert(Tag tag) {
         TagItem item = tag.item();
+        Tag.Assignment assignment = tag.assignment();
+        boolean ready = !Tag.INACTIVE.equals(tag.status());
+        String status = ready ? tag.status() : Tag.UNASSIGNED;
         jdbc.update(
-                "INSERT INTO tags (" + TAG_COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                tag.code(), tag.size(), tag.status(), tag.ownerId(), tag.batch(), Db.time(tag.activatedAt()),
+                "INSERT INTO tags (" + TAG_COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                tag.code(), tag.shortCode(), legacySizeOf(tag.size()), tag.size(), status, ready, tag.ownerId(), tag.batch(),
+                Db.time(tag.activatedAt()),
                 item == null ? null : item.name(),
                 item == null ? null : item.category(),
-                item == null ? null : item.note());
+                item == null ? null : item.note(),
+                assignment == null ? null : assignment.item(),
+                assignment == null ? null : assignment.context());
+    }
+
+    public void setShortCode(String code, String shortCode) {
+        jdbc.update("UPDATE tags SET short_code = ? WHERE code = ? AND short_code IS NULL", shortCode, code);
     }
 
     /**
-     * Links an unassigned tag to an owner. Returns false if the tag was not "unassigned" any more.
-     * One UPDATE with "AND status = 'unassigned'" is atomic: if two people try at the same moment,
+     * Links a ready, unassigned tag to an owner. Returns false if it was not free any more.
+     * One UPDATE with the conditions in its WHERE is atomic: if two people try at the same moment,
      * the database lets exactly one of them win.
      */
     public boolean activate(String code, String ownerId, TagItem item, Instant at) {
         int changed = jdbc.update(
                 "UPDATE tags SET status = 'active', owner_id = ?, activated_at = ?, item_name = ?, item_category = ?, item_note = ? "
-                        + "WHERE code = ? AND status = 'unassigned'",
+                        + "WHERE code = ? AND status = 'unassigned' AND ready = TRUE",
                 ownerId, Db.time(at), item.name(), item.category(), item.note(), code);
         return changed == 1;
+    }
+
+    /** Admin "Activate": generated codes become claimable. Returns how many changed. */
+    public int markReady(List<String> codes) {
+        if (codes.isEmpty()) {
+            return 0;
+        }
+        String marks = String.join(", ", Collections.nCopies(codes.size(), "?"));
+        return jdbc.update("UPDATE tags SET ready = TRUE WHERE ready = FALSE AND code IN (" + marks + ")", codes.toArray());
+    }
+
+    /** Admin assignment. Both null clears it. */
+    public void assign(String code, String item, String context) {
+        jdbc.update("UPDATE tags SET assigned_item = ?, assign_context = ? WHERE code = ?", item, context, code);
     }
 
     /** Changes the item of an active tag, but only if this person owns it. Returns false if nothing matched. */

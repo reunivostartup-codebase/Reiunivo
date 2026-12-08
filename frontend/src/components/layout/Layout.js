@@ -3,10 +3,11 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
 import useAuth from '../../hooks/useAuth';
 import { Button, Logo, Modal, useError, useToast } from '../common';
+import AlertsBell from './AlertsBell';
 
 const links = {
   user: [[ROUTES.MY_TAGS, 'My tags'], [ROUTES.SCAN_QR, 'Activate a tag']],
-  admin: [[ROUTES.GENERATE, 'Generate QRs']],
+  admin: [[ROUTES.GENERATE, 'Print Studio']],
 };
 
 export default function Layout() {
@@ -34,6 +35,27 @@ export default function Layout() {
     toast('You’ve been logged out');
   };
 
+  const logoutDialog = (
+    <Modal open={confirmLogout} title="Log out of Reunivo?" onClose={closeLogout}>
+      <p className="muted">You’ll need to log in again to manage your tags. Finders can still reach you while you’re logged out.</p>
+      <div className="row-btns">
+        <Button variant="ghost" onClick={closeLogout}>Stay logged in</Button>
+        <Button onClick={doLogout}>Log out</Button>
+      </div>
+    </Modal>
+  );
+
+  // The admin Print Studio is a full-screen workspace with its own sidebar and top bar.
+  if (user?.role === 'admin' && pathname === ROUTES.GENERATE) {
+    return (
+      <>
+        <a className="skip" href="#main">Skip to content</a>
+        <main id="main" className="app-shell"><Outlet context={{ askLogout: () => setConfirmLogout(true) }} /></main>
+        {logoutDialog}
+      </>
+    );
+  }
+
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
@@ -45,6 +67,7 @@ export default function Layout() {
               {links[user.role].map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
             </nav>
           )}
+          {user?.role === 'user' && <AlertsBell />}
           {user ? (
             <Button variant="ghost" onClick={() => setConfirmLogout(true)}>Log out</Button>
           ) : (
@@ -59,13 +82,7 @@ export default function Layout() {
         <span className="hand">Every lost thing has a way home.</span>
         <span>© 2026 Reunivo</span>
       </footer>
-      <Modal open={confirmLogout} title="Log out of Reunivo?" onClose={closeLogout}>
-        <p className="muted">You’ll need to log in again to manage your tags. Finders can still reach you while you’re logged out.</p>
-        <div className="row-btns">
-          <Button variant="ghost" onClick={closeLogout}>Stay logged in</Button>
-          <Button onClick={doLogout}>Log out</Button>
-        </div>
-      </Modal>
+      {logoutDialog}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useError } from '../components/common/ErrorDialog';
 import { ApiError } from '../services/errors';
-import { activateTagApi, addTagEventApi, getTagsApi, loginApi, logoutApi, signupApi, updateTagApi, generateTagsApi } from '../services/apiCalls';
+import { activateTagApi, addTagEventApi, assignTagApi, getTagsApi, loginApi, logoutApi, markReadyApi, signupApi, updateTagApi, generateTagsApi } from '../services/apiCalls';
 import { normalize } from '../utils/qr';
 
 // In-memory app state. Everything resets on reload except the logged-in user (kept for this tab).
@@ -35,6 +35,9 @@ export function AppProvider({ children }) {
     user ? sessionStorage.setItem('rv-user', JSON.stringify(user)) : sessionStorage.removeItem('rv-user');
   }, [user]);
 
+  // Background refresh (owner alerts): no popup when it fails, the next try may work.
+  const pollTags = useCallback(() => getTagsApi().then(({ tags }) => { setCodes(tags); return tags; }).catch(() => null), []);
+
   const update = (code, fn) => setCodes((all) => all.map((c) => (c.code === code ? { ...c, ...fn(c) } : c)));
 
   const value = {
@@ -43,6 +46,7 @@ export function AppProvider({ children }) {
     codes,
     myTags: codes.filter((c) => user && c.ownerId === user.id),
     refreshTags,
+    pollTags,
     find: (code) => codes.find((c) => c.code === normalize(code)),
     clearLoggedOut,
     // Log in. Throws an ApiError (INVALID_PASSWORD, NETWORK_ERROR, …) that the page shows in the popup.
@@ -90,11 +94,23 @@ export function AppProvider({ children }) {
       update(code, (c) => ({ events: [full, ...c.events] }));
       addTagEventApi(code, full).catch(() => {});
     },
-    // Admin: the server makes the next codes in the sequence. Returns the new tags. Throws an ApiError on failure.
-    async generate(size, count) {
-      const { tags } = await generateTagsApi(size, count, user.id);
-      setCodes((all) => [...tags, ...all]);
+    // Admin: lines = [{ size, qty }]. Returns the new (inactive) tags. Throws an ApiError on failure.
+    async generate(lines) {
+      const { tags } = await generateTagsApi(lines, user.id);
+      setCodes((all) => [...[...tags].reverse(), ...all]);
       return tags;
+    },
+    // Admin "Activate". Returns the tags as they are now.
+    async markReady(list) {
+      const { tags } = await markReadyApi(list, user.id);
+      tags.forEach((t) => update(t.code, () => t));
+      return tags;
+    },
+    // Admin "Assign to Item". body = { assign: false } or { assign: true, item, context }.
+    async assign(code, body) {
+      const { tag } = await assignTagApi(code, body, user.id);
+      update(code, () => tag);
+      return tag;
     },
   };
 

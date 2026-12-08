@@ -1,14 +1,16 @@
-import { QRCodeSVG } from 'qrcode.react';
-import { finderUrl } from '../../utils/qr';
+import TagArt from '../studio/TagArt';
+import useSettings from '../../hooks/useSettings';
+import { PRODUCTS, designKey, parseSize, sizeLabel } from '../../constants/products';
 
-// The physical tag as it will be printed: QR + short code under it.
-export default function QrTag({ code, size = 'small', compact }) {
+// The tag's QR face as it is printed: black-and-white QR with the 10-character code under it.
+export default function QrTag({ tag, width = 180 }) {
+  const { value: design } = useSettings('design');
+  const faces = PRODUCTS[parseSize(tag.size).product].faces;
+  const face = faces.includes('back') ? 'back' : 'front';
   return (
-    <figure className={`qr-tag qr-tag--${size}${compact ? ' qr-tag--compact' : ''}`}>
-      <span className="qr-tag-hole" aria-hidden="true" />
-      <span className="qr-tag-brand">reunivo</span>
-      <QRCodeSVG value={finderUrl(code)} level="M" bgColor="#FFFFFF" fgColor="#2B1D3E" className="qr-tag-code" title={`QR code for ${code}`} />
-      <figcaption>{code}</figcaption>
+    <figure className="qr-tag-art">
+      <TagArt tag={tag} sizeKey={tag.size} face={face} saved={design[designKey(tag.size)]?.[face]} width={width} />
+      <figcaption className="muted small">{sizeLabel(tag.size)}</figcaption>
     </figure>
   );
 }

@@ -10,6 +10,7 @@ export { default as Field } from './Field';
 export { default as ItemCard } from './ItemCard';
 export { default as Logo } from './Logo';
 export { default as Modal } from './Modal';
+export { default as NumberSlider } from './NumberSlider';
 export { default as PageHeader } from './PageHeader';
 export { default as PasswordField } from './PasswordField';
 export { default as QrTag } from './QrTag';

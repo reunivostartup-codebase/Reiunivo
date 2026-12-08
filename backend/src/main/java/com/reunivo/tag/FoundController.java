@@ -1,7 +1,11 @@
 package com.reunivo.tag;
 
 import com.reunivo.auth.AuthService;
+import com.reunivo.common.RateLimiter;
+import com.reunivo.config.AppProperties;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Duration;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,10 +16,21 @@ public class FoundController {
 
     private final TagService tags;
     private final AuthService auth;
+    private final RateLimiter limiter;
+    private final AppProperties props;
 
-    public FoundController(TagService tags, AuthService auth) {
+    public FoundController(TagService tags, AuthService auth, RateLimiter limiter, AppProperties props) {
         this.tags = tags;
         this.auth = auth;
+        this.limiter = limiter;
+        this.props = props;
+    }
+
+    /** GET /api/s/{shortCode} -> { code }: the short link inside a printed QR. 404 TAG_NOT_FOUND when unknown. */
+    @GetMapping("/api/s/{shortCode}")
+    public Map<String, String> resolve(@PathVariable String shortCode, HttpServletRequest request) {
+        limiter.check("public:" + request.getRemoteAddr(), props.rateLimit().publicRequests(), Duration.ofMinutes(1));
+        return Map.of("code", tags.resolveShortCode(shortCode));
     }
 
     /**

@@ -2,8 +2,11 @@ package com.reunivo.tag;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.reunivo.common.ApiException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +33,7 @@ class TagRepositoryTest {
     /** Makes a brand-new unassigned tag and returns its code. */
     private String newFreeTag() {
         String code = tags.reserveCodes(1).get(0);
-        tags.insert(new Tag(code, "small", Tag.UNASSIGNED, null, "B-TEST", null, null, List.of()));
+        tags.insert(new Tag(code, null, "sticker-square-2", Tag.UNASSIGNED, null, "B-TEST", null, null, null, List.of()));
         return code;
     }
 
@@ -89,7 +92,7 @@ class TagRepositoryTest {
         tags.activate(code, "u1", new TagItem("Old", "Other", ""), Instant.now());
 
         assertFalse(tags.updateItem(code, "u2", new TagItem("Hacked", "Other", ""))); // not the owner
-        assertTrue(tags.updateItem(code, "u1", new TagItem("New", "Bag", "note")));
+        assertTrue(tags.updateItem(code, "u1", new TagItem("New", "Backpacks", "note")));
         assertEquals("New", tags.findByCode(code).orElseThrow().item().name());
     }
 
@@ -108,14 +111,53 @@ class TagRepositoryTest {
     }
 
     @Test
-    void generatingABatchCreatesAllTheTags() {
-        List<Tag> created = tagService.generate("large", 2);
+    void aBatchCanMixSizesAndEveryCodeStartsInactiveWithItsOwnShortCode() {
+        List<Tag> created = tagService.generate(List.of(
+                new TagService.BatchLine("sticker-circle-2.5", 2), new TagService.BatchLine("bagtag-card", 1)));
 
-        assertEquals(2, created.size());
-        for (Tag tag : created) {
-            Tag saved = tags.findByCode(tag.code()).orElseThrow();
-            assertEquals("unassigned", saved.status());
-            assertEquals("large", saved.size());
-        }
+        assertEquals(3, created.size());
+        assertEquals(3, created.stream().map(Tag::shortCode).distinct().count());
+        Tag saved = tags.findByCode(created.get(0).code()).orElseThrow();
+        assertEquals("inactive", saved.status());
+        assertEquals("sticker-circle-2.5", saved.size());
+        assertTrue(ShortCodes.isValid(saved.shortCode()));
+        assertEquals("bagtag-card", tags.findByCode(created.get(2).code()).orElseThrow().size());
+    }
+
+    @Test
+    void anInactiveCodeCanOnlyBeClaimedAfterAnAdminActivatesIt() {
+        String code = tagService.generate(List.of(new TagService.BatchLine("keychain-3", 1))).get(0).code();
+        TagItem item = new TagItem("Keys", "Keys", "");
+
+        assertFalse(tags.activate(code, "u1", item, Instant.now()));
+        assertEquals("unassigned", tagService.markReady(List.of(code)).get(0).status());
+        assertTrue(tags.activate(code, "u1", item, Instant.now()));
+    }
+
+    @Test
+    void aShortCodeLeadsBackToItsTagWithOrWithoutThePrintedPrefix() {
+        Tag tag = tagService.generate(List.of(new TagService.BatchLine("sticker-square-1", 1))).get(0);
+
+        assertEquals(tag.code(), tagService.resolveShortCode(tag.shortCode()));
+        assertEquals(tag.code(), tagService.resolveShortCode("rv-" + tag.shortCode().toLowerCase()));
+        assertThrows(ApiException.class, () -> tagService.resolveShortCode("RV-0000000"));
+    }
+
+    @Test
+    void anAdminCanAssignAnItemAndClearItAgain() {
+        String code = newFreeTag();
+
+        Tag assigned = tagService.assign(code, true, "Keys", "admin_test");
+        assertEquals("Keys", assigned.assignment().item());
+        assertEquals("admin_test", assigned.assignment().context());
+        assertThrows(ApiException.class, () -> tagService.assign(code, true, "Keys", "someone"));
+        assertNull(tagService.assign(code, false, null, null).assignment());
+    }
+
+    @Test
+    void badBatchesAreRefused() {
+        assertThrows(ApiException.class, () -> tagService.generate(List.of(new TagService.BatchLine("sticker-square-5", 1))));
+        assertThrows(ApiException.class, () -> tagService.generate(List.of(new TagService.BatchLine("bagtag-card", 501))));
+        assertThrows(ApiException.class, () -> tagService.generate(List.of()));
     }
 }

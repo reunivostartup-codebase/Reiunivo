@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -103,16 +104,22 @@ class ApiFlowTest {
         return new Account((MockHttpSession) result.getRequest().getSession(false), id, email, mobile);
     }
 
-    /** The admin prints one new, unassigned tag and its code is returned. */
+    private static Map<String, Object> batch(String size, int qty) {
+        return Map.of("lines", List.of(Map.of("size", size, "qty", qty)));
+    }
+
+    /** The admin generates one tag and activates it, so a user can claim it. Its code is returned. */
     private String newUnassignedTag() throws Exception {
-        JsonNode created = body(postJson("/api/tags/generate", Map.of("size", "small", "count", 1), admin()).andExpect(status().isCreated()));
-        return created.at("/tags/0/code").asText();
+        JsonNode created = body(postJson("/api/tags/generate", batch("sticker-square-2", 1), admin()).andExpect(status().isCreated()));
+        String code = created.at("/tags/0/code").asText();
+        postJson("/api/tags/ready", Map.of("codes", List.of(code)), admin()).andExpect(status().isOk());
+        return code;
     }
 
     /** A tag that is active and owned by this user. */
     private String activeTagFor(Account owner) throws Exception {
         String code = newUnassignedTag();
-        postJson("/api/tags/activate", Map.of("code", code, "item", Map.of("name", "Test item", "category", "Bag", "note", "hello")), owner.session())
+        postJson("/api/tags/activate", Map.of("code", code, "item", Map.of("name", "Test item", "category", "Backpacks", "note", "hello")), owner.session())
                 .andExpect(status().isOk());
         return code;
     }
@@ -243,7 +250,7 @@ class ApiFlowTest {
     void anIdentityHeaderFromTheBrowserIsNeverTrusted() throws Exception {
         // The frontend mock uses an x-user-id header. The real server ignores it completely.
         mvc.perform(get("/api/me").header("x-user-id", "a1")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/tags/generate").header("x-user-id", "a1").contentType(MediaType.APPLICATION_JSON).content("{\"size\":\"small\",\"count\":1}"))
+        mvc.perform(post("/api/tags/generate").header("x-user-id", "a1").contentType(MediaType.APPLICATION_JSON).content("{\"lines\":[{\"size\":\"sticker-square-2\",\"qty\":1}]}"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -259,20 +266,73 @@ class ApiFlowTest {
 
     @Test
     void onlyAnAdminCanGenerateTagsAndTheyContinueTheSequence() throws Exception {
-        postJson("/api/tags/generate", Map.of("size", "small", "count", 1), null).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
-        postJson("/api/tags/generate", Map.of("size", "small", "count", 1), newUser().session()).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        postJson("/api/tags/generate", Map.of("size", "huge", "count", 1), admin()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        postJson("/api/tags/generate", Map.of("size", "small", "count", 0), admin()).andExpect(status().isBadRequest());
-        postJson("/api/tags/generate", Map.of("size", "small", "count", 49), admin()).andExpect(status().isBadRequest());
+        postJson("/api/tags/generate", batch("sticker-square-2", 1), null).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        postJson("/api/tags/generate", batch("sticker-square-2", 1), newUser().session()).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        postJson("/api/tags/generate", batch("huge", 1), admin()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        postJson("/api/tags/generate", batch("sticker-square-2", 0), admin()).andExpect(status().isBadRequest());
+        postJson("/api/tags/generate", batch("sticker-square-2", 501), admin()).andExpect(status().isBadRequest());
 
-        JsonNode tags = body(postJson("/api/tags/generate", Map.of("size", "large", "count", 3), admin()).andExpect(status().isCreated())).get("tags");
+        Map<String, Object> mixed = Map.of("lines", List.of(Map.of("size", "keychain-3", "qty", 2), Map.of("size", "bagtag-card", "qty", 1)));
+        JsonNode tags = body(postJson("/api/tags/generate", mixed, admin()).andExpect(status().isCreated())).get("tags");
         assertEquals(3, tags.size());
         long first = Long.parseLong(tags.get(0).get("code").asText().substring(3));
         assertEquals(first + 1, Long.parseLong(tags.get(1).get("code").asText().substring(3)));
         assertEquals(first + 2, Long.parseLong(tags.get(2).get("code").asText().substring(3)));
-        assertEquals("unassigned", tags.get(0).get("status").asText());
-        assertEquals("large", tags.get(0).get("size").asText());
+        assertEquals("inactive", tags.get(0).get("status").asText());
+        assertEquals("keychain-3", tags.get(0).get("size").asText());
+        assertEquals("bagtag-card", tags.get(2).get("size").asText());
         assertTrue(tags.get(0).get("code").asText().matches("RV-\\d{9}"));
+        assertTrue(tags.get(0).get("shortCode").asText().matches("[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{7}"));
+    }
+
+    @Test
+    void anInactiveTagCantBeClaimedUntilAnAdminActivatesIt() throws Exception {
+        Account owner = newUser();
+        JsonNode tag = body(postJson("/api/tags/generate", batch("keychain-2", 1), admin())).at("/tags/0");
+        String code = tag.get("code").asText();
+        Map<String, Object> item = Map.of("name", "Keys", "category", "Keys");
+
+        postJson("/api/tags/activate", Map.of("code", code, "item", item), owner.session()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TAG_INACTIVE"));
+        getJson("/api/found/" + code, null).andExpect(jsonPath("$.tag.status").value("inactive"));
+        postJson("/api/tags/ready", Map.of("codes", List.of(code)), owner.session()).andExpect(status().isForbidden());
+        postJson("/api/tags/ready", Map.of("codes", List.of(code)), admin()).andExpect(status().isOk()).andExpect(jsonPath("$.tags[0].status").value("unassigned"));
+        postJson("/api/tags/activate", Map.of("code", code, "item", item), owner.session()).andExpect(status().isOk());
+    }
+
+    @Test
+    void thePrintedShortCodeLeadsToTheTag() throws Exception {
+        JsonNode tag = body(postJson("/api/tags/generate", batch("sticker-circle-3", 1), admin())).at("/tags/0");
+
+        getJson("/api/s/" + tag.get("shortCode").asText(), null).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(tag.get("code").asText()));
+        getJson("/api/s/RV-" + tag.get("shortCode").asText(), null).andExpect(jsonPath("$.code").value(tag.get("code").asText()));
+        getJson("/api/s/AAAAAAA", null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("TAG_NOT_FOUND"));
+        getJson("/api/s/bad", null).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void onlyAnAdminAssignsACodeToAnItem() throws Exception {
+        String code = newUnassignedTag();
+        Map<String, Object> yes = Map.of("assign", true, "item", "Keys", "context", "end_user");
+
+        postJson("/api/tags/" + code + "/assign", yes, newUser().session()).andExpect(status().isForbidden());
+        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", " ", "context", "end_user"), admin()).andExpect(status().isBadRequest());
+        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", "Keys", "context", "boss"), admin()).andExpect(status().isBadRequest());
+        postJson("/api/tags/" + code + "/assign", yes, admin()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.tag.assignment.item").value("Keys")).andExpect(jsonPath("$.tag.assignment.context").value("end_user"));
+        postJson("/api/tags/" + code + "/assign", Map.of("assign", false), admin()).andExpect(jsonPath("$.tag.assignment").doesNotExist());
+    }
+
+    @Test
+    void studioSettingsAreReadableByAnyoneAndSavedOnlyByAdmins() throws Exception {
+        getJson("/api/settings/nope", null).andExpect(status().isNotFound());
+        Map<String, Object> value = Map.of("value", Map.of("thankTitle", "Thank you!"));
+        mvc.perform(put("/api/settings/lostfound").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(value)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/settings/lostfound").session(admin()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(value)))
+                .andExpect(status().isOk());
+        mvc.perform(put("/api/settings/lostfound").session(admin()).contentType(MediaType.APPLICATION_JSON).content("{\"value\":[1]}"))
+                .andExpect(status().isBadRequest());
+        getJson("/api/settings/lostfound", null).andExpect(jsonPath("$.value.thankTitle").value("Thank you!"));
     }
 
     @Test

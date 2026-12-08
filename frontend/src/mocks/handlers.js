@@ -4,27 +4,38 @@ import tags from '../__mock__/tags.json';
 import signup from '../__mock__/signup.json';
 import chatReplies from '../__mock__/chatReplies.json';
 import logout from '../__mock__/logout.json';
-import { categories, users } from '../data/mock';
+import { users } from '../data/mock';
+import { ITEM_CATEGORIES, OLD_CATEGORY_ICONS } from '../constants/products';
 import { isEmail, isMobile, normalizeMobile } from '../utils/validators';
-import { ITEM_NAME_MAX, NOTE_MAX, isValidCode, nextCodes } from '../utils/qr';
+import { ITEM_NAME_MAX, NOTE_MAX, SHORT_ALPHABET, SHORT_LENGTH, isShortCode, isValidCode, nextCodes } from '../utils/qr';
 
 // The mock "database" for tags. It lives in memory, so activate / update / events survive a re-fetch
 // (My tags loads fresh data every visit) and reset when the page is reloaded.
-let db = structuredClone(tags.tags);
+// Every tag gets a short code. The demo ones are derived from their record code, so they never change.
+const shortFor = (code) => {
+  let h = 2166136261;
+  for (const c of code) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  let out = '';
+  for (let i = 0; i < SHORT_LENGTH; i++) { out += SHORT_ALPHABET[h % SHORT_ALPHABET.length]; h = Math.floor(h / SHORT_ALPHABET.length) || (h + 7919) * 31; }
+  return out;
+};
+const seed = () => structuredClone(tags.tags).map((t) => ({ shortCode: shortFor(t.code), assignment: null, ...t }));
+let db = seed();
+let settings = {}; // what admins saved in the studio: lostfound, design, print
 let locations = []; // positions finders sent to /api/sendlocation
 export const getMockLocations = () => locations;
-export const resetMockDb = () => { db = structuredClone(tags.tags); locations = []; try { localStorage.removeItem(CHAT_KEY); } catch { /* ignore */ } };
+export const resetMockDb = () => { db = seed(); settings = {}; locations = []; try { localStorage.removeItem(CHAT_KEY); } catch { /* ignore */ } };
 
 // Known codes come from the db. Any other valid code (RV- + 9 digits) is treated as a new, unassigned tag.
 const findTag = (code) =>
   db.find((t) => t.code === code) ??
-  (isValidCode(code) ? { code, size: 'small', status: 'unassigned', ownerId: null, batch: 'B-NEW', activatedAt: null, item: null, events: [] } : null);
+  (isValidCode(code) ? { code, shortCode: shortFor(code), size: 'sticker-square-2', status: 'unassigned', ownerId: null, batch: 'B-NEW', activatedAt: null, item: null, assignment: null, events: [] } : null);
 
 // What a finder sees. The mock accepts every valid code: a code that isn't linked yet (or isn't known) opens
 // as a generic item owned by Priya (u1), so the finder page and chat always work.
 const foundTag = (code) => {
   const tag = findTag(code);
-  if (!tag || tag.status === 'active') return tag;
+  if (!tag || tag.status === 'active' || tag.status === 'inactive') return tag;
   return { ...tag, status: 'active', ownerId: 'u1', item: { name: `Item ${tag.code}`, category: 'Other', note: 'Thank you for helping me find my way home!' }, events: [] };
 };
 
@@ -56,6 +67,14 @@ const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ')
 // One handler per API. Each returns a JSON file from src/__mock__ (tags come from the db above).
 // Every error answer is { code }. The code's wording lives in src/constants/error.json.
 const fail = (code, status) => HttpResponse.json({ code }, { status });
+const SIZE_RE = /^(sticker-(square|circle)-(1|1\.5|2|2\.5|3|3\.5|4)|bagtag-card|keychain-(1|1\.5|2|2\.5|3|3\.5|4))$/;
+const SETTINGS = ['lostfound', 'design', 'print'];
+const uniqueShort = () => {
+  for (;;) {
+    const code = Array.from({ length: SHORT_LENGTH }, () => SHORT_ALPHABET[Math.floor(Math.random() * SHORT_ALPHABET.length)]).join('');
+    if (!db.some((t) => t.shortCode === code)) return code;
+  }
+};
 
 export const handlers = [
   http.post('/api/login', async ({ request }) => {
@@ -80,19 +99,46 @@ export const handlers = [
   // Tags: list, look one up, activate, update, add event. Wrong-length code -> 404, already linked -> 409.
   http.get('/api/tags', () => HttpResponse.json({ tags: db }, { status: 200 })),
   // ('activate' is registered before ':code' so it isn't read as a code)
-  // Admin prints a batch: size 'small' | 'large', count 1 to 48. 401 without a login header, 400 for bad values.
+  // Admin generates a batch: { lines: [{ size, qty }] }, up to 500 codes. Every code starts inactive with its own short code.
+  // 401 without a login, 400 for an unknown size or a bad quantity.
   http.post('/api/tags/generate', async ({ request }) => {
     if (!request.headers.get('x-user-id')) return fail('UNAUTHORIZED', 401);
-    const { size, count } = await request.json();
-    if (!['small', 'large'].includes(size) || !Number.isInteger(count) || count < 1 || count > 48) return fail('INVALID_REQUEST', 400);
+    const { lines } = await request.json();
+    const ok = Array.isArray(lines) && lines.length > 0 && lines.every((l) => SIZE_RE.test(l?.size) && Number.isInteger(l.qty) && l.qty >= 1);
+    const total = ok ? lines.reduce((n, l) => n + l.qty, 0) : 0;
+    if (!ok || total > 500) return fail('INVALID_REQUEST', 400);
     const batch = `B-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
-    const created = nextCodes(db, count).map((code) => saveTag({ code, size, status: 'unassigned', ownerId: null, batch, activatedAt: null, item: null, events: [] }));
+    const codes = nextCodes(db, total);
+    const sizes = lines.flatMap((l) => Array(l.qty).fill(l.size));
+    const created = codes.map((code, i) => saveTag({ code, shortCode: uniqueShort(), size: sizes[i], status: 'inactive', ownerId: null, batch, activatedAt: null, item: null, assignment: null, events: [] }));
     return HttpResponse.json({ tags: created }, { status: 201 });
+  }),
+  // Admin "Activate": inactive codes become claimable.
+  http.post('/api/tags/ready', async ({ request }) => {
+    if (!request.headers.get('x-user-id')) return fail('UNAUTHORIZED', 401);
+    const { codes } = await request.json();
+    if (!Array.isArray(codes) || !codes.length || !codes.every(isValidCode)) return fail('INVALID_REQUEST', 400);
+    const changed = codes.map((code) => db.find((t) => t.code === code)).filter(Boolean)
+      .map((t) => saveTag(t.status === 'inactive' ? { ...t, status: 'unassigned' } : t));
+    return HttpResponse.json({ tags: changed }, { status: 200 });
+  }),
+  // Admin "Assign to Item": { assign: false } clears, else item + context (admin_test | end_user).
+  http.post('/api/tags/:code/assign', async ({ params, request }) => {
+    if (!request.headers.get('x-user-id')) return fail('UNAUTHORIZED', 401);
+    const tag = db.find((t) => t.code === params.code);
+    if (!tag) return fail('TAG_NOT_FOUND', 404);
+    const { assign, item, context } = await request.json();
+    if (!assign) return HttpResponse.json({ tag: saveTag({ ...tag, assignment: null }) });
+    const name = clean(item, ITEM_NAME_MAX);
+    if (!name) return fail('INVALID_ITEM_NAME', 400);
+    if (!['admin_test', 'end_user'].includes(context)) return fail('INVALID_REQUEST', 400);
+    return HttpResponse.json({ tag: saveTag({ ...tag, assignment: { item: name, context } }) });
   }),
   http.post('/api/tags/activate', async ({ request }) => {
     const { code, item, ownerId } = await request.json();
     const tag = findTag(code);
     if (!tag) return fail('TAG_NOT_FOUND', 404);
+    if (tag.status === 'inactive') return fail('TAG_INACTIVE', 409);
     if (tag.status !== 'unassigned') return fail('TAG_ALREADY_LINKED', 409);
     return HttpResponse.json({ tag: saveTag({ ...tag, status: 'active', ownerId, item, activatedAt: new Date().toISOString() }) }, { status: 200 });
   }),
@@ -106,13 +152,29 @@ export const handlers = [
     const { item = {} } = await request.json();
     const name = clean(item.name, ITEM_NAME_MAX);
     if (!name) return fail('INVALID_ITEM_NAME', 400);
-    const category = categories[item.category] ? item.category : 'Other';
+    const category = ITEM_CATEGORIES[item.category] || OLD_CATEGORY_ICONS[item.category] ? item.category : 'Other';
     return HttpResponse.json({ tag: saveTag({ ...tag, item: { name, category, note: clean(item.note, NOTE_MAX) } }) }, { status: 200 });
   }),
   // Public page a QR leads to: any valid code returns a tag the finder can message.
   http.get('/api/found/:code', ({ params }) => {
     const tag = foundTag(params.code);
     return tag ? HttpResponse.json({ tag }, { status: 200 }) : fail('TAG_NOT_FOUND', 404);
+  }),
+  // The short link inside a printed QR: /api/s/K7M2QXP (or RV-K7M2QXP) -> { code }.
+  http.get('/api/s/:short', ({ params }) => {
+    const short = String(params.short).toUpperCase().replace(/^RV-?/, '');
+    const tag = isShortCode(short) && db.find((t) => t.shortCode === short);
+    return tag ? HttpResponse.json({ code: tag.code }) : fail('TAG_NOT_FOUND', 404);
+  }),
+  http.get('/api/settings/:name', ({ params }) =>
+    (SETTINGS.includes(params.name) ? HttpResponse.json({ value: settings[params.name] ?? null }) : fail('NOT_FOUND', 404))),
+  http.put('/api/settings/:name', async ({ params, request }) => {
+    if (!SETTINGS.includes(params.name)) return fail('NOT_FOUND', 404);
+    if (!request.headers.get('x-user-id')) return fail('UNAUTHORIZED', 401);
+    const { value } = await request.json();
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return fail('INVALID_REQUEST', 400);
+    settings[params.name] = value;
+    return HttpResponse.json({ value });
   }),
   http.get('/api/tags/:code', ({ params }) => {
     const tag = findTag(params.code);

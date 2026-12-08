@@ -19,10 +19,11 @@
   "MOBILE_EXISTS": "This mobile number is already registered. Try logging in instead.",
   "LOGOUT_FAILED": "We couldn't end your session safely, so you're still logged in. Please try again.",
 
-  "TAG_NOT_FOUND": "We couldn't find that code. Check the digits printed under the QR.",
+  "TAG_NOT_FOUND": "We couldn't find that code. Check the code printed under the QR.",
   "TAG_NOT_ACTIVE": "This tag isn't active yet, so it can't be edited. Activate it first.",
   "INVALID_ITEM_NAME": "Give the item a name, like \"House keys\".",
   "TAG_ALREADY_LINKED": "This tag is already linked to an item. Try a different tag.",
+  "TAG_INACTIVE": "This tag hasn't been activated by Reunivo yet. Please try again later, or contact support.",
   "INVALID_LOCATION": "We couldn't read that location. Please try again.",
   "CAMERA_UNAVAILABLE": "The camera isn't available. Allow camera access in your browser, or type the code printed under the QR instead.",
 

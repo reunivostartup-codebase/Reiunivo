@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { categories } from '../data/mock';
 import { useApp } from '../context/AppContext';
 import { Button, Card, CodeField, Field, QrScanner, QrTag, StepIndicator, useError, useToast } from '../components/common';
+import { ITEM_CATEGORIES } from '../constants/products';
 import { ROUTES } from '../constants/routes';
-import { CODE_DIGITS, NOTE_MAX, isValidCode, normalize, onlyCodeDigits } from '../utils/qr';
-import { getTagApi } from '../services/apiCalls';
+import { NOTE_MAX, cleanCodeInput, isShortCode, isValidCode, normalize, normalizeAny, printedCode } from '../utils/qr';
+import { getTagApi, resolveShortApi } from '../services/apiCalls';
 
 const STEPS = ['Scan tag', 'Describe item', 'Done'];
 
@@ -24,10 +24,14 @@ export default function ScanQR() {
   // Look the code up through the API. A missing or already-used tag, or a failed call, opens the error popup.
   const check = async (e) => {
     e.preventDefault();
-    if (!isValidCode(code)) return setError(`Enter the ${CODE_DIGITS} digits printed under the QR.`);
+    if (!isShortCode(code) && !isValidCode(code)) return setError('Enter the 7 characters printed under the QR, after RV-.');
     try {
-      const { tag: found } = await getTagApi(normalize(code));
+      const recordCode = isShortCode(code) ? (await resolveShortApi(normalizeAny(code))).code : normalize(code);
+      const { tag: found } = await getTagApi(recordCode);
+      if (found.status === 'inactive') return showError('TAG_INACTIVE');
       if (found.status !== 'unassigned') return showError('TAG_ALREADY_LINKED');
+      // An admin may have set the item already: start from it, the owner can rename it.
+      if (found.assignment && ITEM_CATEGORIES[found.assignment.item]) setItem((it) => ({ ...it, category: found.assignment.item }));
       setTag(found);
       setStep(1);
     } catch (err) {
@@ -53,8 +57,8 @@ export default function ScanQR() {
 
       {step === 0 && (
         <Card as="form" className="stack" onSubmit={check} noValidate>
-          <QrScanner onCode={(c) => { setCode(onlyCodeDigits(c)); setError(''); }} />
-          <CodeField value={code} error={error} hint="Scan the QR with your camera, or type the 9 digits printed under it."
+          <QrScanner onCode={(c) => { setCode(cleanCodeInput(c)); setError(''); }} />
+          <CodeField value={code} error={error} hint="Scan the QR with your camera, or type the 7 characters printed under it."
             onChange={(v) => { setCode(v); setError(''); }} />
           <Button type="submit" block>Continue</Button>
         </Card>
@@ -63,12 +67,12 @@ export default function ScanQR() {
       {step === 1 && (
         <Card as="form" className="stack" onSubmit={save}>
           <div className="split">
-            <QrTag code={tag.code} size={tag.size} compact />
-            <p className="muted">Tag <b>{tag.code}</b> found. Tell finders what it's on.</p>
+            <QrTag tag={tag} width={110} />
+            <p className="muted">Tag <b>{printedCode(tag)}</b> found. Tell finders what it's on. You can rename it later.</p>
           </div>
           <Field label="What is it?" placeholder="e.g. House keys" value={item.name} onChange={(e) => setItem({ ...item, name: e.target.value })} required />
           <Field as="select" label="Category" value={item.category} onChange={(e) => setItem({ ...item, category: e.target.value })}>
-            {Object.entries(categories).map(([k, icon]) => <option key={k} value={k}>{icon} {k}</option>)}
+            {Object.entries(ITEM_CATEGORIES).map(([k, icon]) => <option key={k} value={k}>{icon} {k}</option>)}
           </Field>
           <Field as="textarea" rows={6} maxLength={NOTE_MAX} label="Note for the finder (optional)" placeholder="e.g. Reward for its return!"
             value={item.note} onChange={(e) => setItem({ ...item, note: e.target.value })} hint={`Shown to anyone who scans it. Don't add your number. (${item.note.length}/${NOTE_MAX})`} />
@@ -83,7 +87,7 @@ export default function ScanQR() {
         <Card className="stack center">
           <span className="big-check" aria-hidden="true">✓</span>
           <h2>Registration successful</h2>
-          <p className="muted"><b>{item.name}</b> is now protected by {tag.code}.</p>
+          <p className="muted"><b>{item.name}</b> is now protected by {printedCode(tag)}.</p>
           <div className="row-btns">
             <Button variant="ghost" onClick={() => { setStep(0); setCode(''); setItem({ name: '', category: 'Keys', note: '' }); }}>Activate another</Button>
             <Button onClick={() => { toast('Tag activated'); navigate(ROUTES.MY_TAGS); }}>Go to my tags</Button>

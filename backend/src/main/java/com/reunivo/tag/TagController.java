@@ -37,7 +37,14 @@ public class TagController {
     public record EventRequest(TagService.EventInput event) {
     }
 
-    public record GenerateRequest(String size, int count) {
+    public record GenerateRequest(List<TagService.BatchLine> lines) {
+    }
+
+    public record CodesRequest(List<String> codes) {
+    }
+
+    /** assign=false clears the assignment. context is admin_test or end_user. */
+    public record AssignRequest(boolean assign, String item, String context) {
     }
 
     private final TagService tags;
@@ -58,12 +65,26 @@ public class TagController {
         return new TagsResponse(tags.visibleTo(auth.current(request)));
     }
 
-    /** POST /api/tags/generate (admin) { size, count } -> { tags } the new, unassigned tags. */
+    /** POST /api/tags/generate (admin) { lines: [{ size, qty }] } -> { tags } the new, inactive tags. */
     @PostMapping("/generate")
     @ResponseStatus(HttpStatus.CREATED)
     public TagsResponse generate(@RequestBody GenerateRequest body, HttpServletRequest request) {
         auth.requireAdmin(request);
-        return new TagsResponse(tags.generate(body.size(), body.count()));
+        return new TagsResponse(tags.generate(body.lines()));
+    }
+
+    /** POST /api/tags/ready (admin) { codes } -> { tags }: generated codes become claimable and scannable. */
+    @PostMapping("/ready")
+    public TagsResponse ready(@RequestBody CodesRequest body, HttpServletRequest request) {
+        auth.requireAdmin(request);
+        return new TagsResponse(tags.markReady(body.codes()));
+    }
+
+    /** POST /api/tags/{code}/assign (admin) { assign, item, context } -> { tag }. */
+    @PostMapping("/{code}/assign")
+    public TagResponse assign(@PathVariable String code, @RequestBody AssignRequest body, HttpServletRequest request) {
+        auth.requireAdmin(request);
+        return new TagResponse(tags.assign(code, body.assign(), body.item(), body.context()));
     }
 
     /** POST /api/tags/activate { code, item } -> { tag }: links an unassigned tag to the logged-in user. */

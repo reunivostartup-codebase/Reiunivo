@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { categories } from '../data/mock';
 import { useApp } from '../context/AppContext';
-import { Badge, Button, Card, ChatPanel, EmptyState, Field, Modal, QrTag, Timeline, useError, useToast } from '../components/common';
+import { Button, Card, ChatPanel, EmptyState, Field, Modal, QrTag, Timeline, useError, useToast } from '../components/common';
+import { ITEM_CATEGORIES, categoryIcon, sizeLabel } from '../constants/products';
 import { ROUTES, foundPath } from '../constants/routes';
-import { ITEM_NAME_MAX, NOTE_MAX, formatDate } from '../utils/qr';
+import { ITEM_NAME_MAX, NOTE_MAX, formatDate, printedCode } from '../utils/qr';
 
 // One of the user's tags: its QR, the item it protects, messages and activity.
-// "Edit tag" changes what the tag protects (name, category, note), so a tag can be reused for something else.
+// "Rename or edit item" changes what the tag protects (name, category, note). One tag protects one item.
 export default function TagDetail() {
   const { code } = useParams();
   const { find, user, updateTag } = useApp();
@@ -41,22 +41,22 @@ export default function TagDetail() {
       <Link to={ROUTES.MY_TAGS} className="back">← My tags</Link>
       <div className="detail">
         <Card className="stack center">
-          <QrTag code={tag.code} size={tag.size} />
+          <QrTag tag={tag} />
           <p className="muted small">Scanning this opens the finder page for this item.</p>
         </Card>
         <div className="stack">
           <Card className="stack">
             <div className="split">
-              <span className="item-icon item-icon--lg" aria-hidden="true">{categories[tag.item.category] ?? '📦'}</span>
+              <span className="item-icon item-icon--lg" aria-hidden="true">{categoryIcon(tag.item.category)}</span>
               <div>
                 <h1 className="h2">{tag.item.name}</h1>
-                <p className="muted">{tag.item.category} · <Badge value={tag.size} /> · Active since {formatDate(tag.activatedAt)}</p>
+                <p className="muted">{tag.item.category} · {sizeLabel(tag.size)} · Active since {formatDate(tag.activatedAt)}</p>
               </div>
             </div>
             {tag.item.note && <p className="note">“{tag.item.note}”</p>}
             <div className="row-btns">
               <Button to={foundPath(tag.code)} variant="ghost">Preview finder page</Button>
-              <Button variant="ghost" onClick={openEdit}>Edit tag</Button>
+              <Button variant="ghost" onClick={openEdit}>Rename or edit item</Button>
             </div>
           </Card>
           <Card className="stack">
@@ -69,13 +69,14 @@ export default function TagDetail() {
           </Card>
         </div>
       </div>
-      <Modal open={editing} title="Edit tag" onClose={closeEdit}>
+      <Modal open={editing} title="Rename or edit item" onClose={closeEdit}>
         {draft && (
           <form className="stack" onSubmit={save} noValidate>
-            <p className="muted">Changing this updates what finders see when they scan {tag.code}. Use it to reuse the tag for something else.</p>
+            <p className="muted">One tag protects one item. Rename it any time, for example if you bought a keychain tag but use it on something else. Finders scanning {printedCode(tag)} see the new name.</p>
             <Field label="What is it?" maxLength={ITEM_NAME_MAX} value={draft.name} error={nameError} onChange={change('name')} required />
             <Field as="select" label="Category" value={draft.category} onChange={change('category')}>
-              {Object.entries(categories).map(([k, icon]) => <option key={k} value={k}>{icon} {k}</option>)}
+              {!ITEM_CATEGORIES[draft.category] && <option value={draft.category}>{categoryIcon(draft.category)} {draft.category}</option>}
+              {Object.entries(ITEM_CATEGORIES).map(([k, icon]) => <option key={k} value={k}>{icon} {k}</option>)}
             </Field>
             <Field as="textarea" rows={4} maxLength={NOTE_MAX} label="Note for the finder (optional)" value={draft.note} onChange={change('note')}
               hint={`Shown to anyone who scans it. Don't add your number. (${draft.note.length}/${NOTE_MAX})`} />

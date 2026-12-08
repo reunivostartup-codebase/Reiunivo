@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeFromScan, finderUrl, isValidCode, nextCodes, normalize, onlyCodeDigits } from './qr';
+import { cleanCodeInput, codeFromScan, finderUrl, isShortCode, isValidCode, nextCodes, normalize, normalizeAny, onlyCodeDigits, printedCode, qrValue } from './qr';
 
 describe('normalize', () => {
   it.each([
@@ -46,8 +46,34 @@ describe('codeFromScan', () => {
     ['RV-000000002', 'RV-000000002'],
     ['000000002', 'RV-000000002'],
     ['https://example.com/?qrId=RV-12', ''],
+    ['https://reunivo.app/s/K7M2QXP', 'RV-K7M2QXP'],
+    ['RV-K7M2QXP', 'RV-K7M2QXP'],
+    ['https://reunivo.app/s/K7M2QX0', ''],
     ['https://example.com/hello', ''],
     ['hello', ''],
     ['', ''],
   ])('%s → "%s"', (text, out) => expect(codeFromScan(text)).toBe(out));
+});
+
+describe('short codes', () => {
+  it('are RV- plus 7 characters with no 0, 1, I, L or O: 10 characters printed', () => {
+    expect(printedCode({ code: 'RV-000000001', shortCode: 'K7M2QXP' })).toHaveLength(10);
+    expect(isShortCode('K7M2QXP')).toBe(true);
+    expect(isShortCode('rv-k7m2qxp')).toBe(true);
+    expect(isShortCode('RV3ABCD')).toBe(true); // a code may itself start with R and V
+    expect(isShortCode('K7M2QX0')).toBe(false);
+    expect(isShortCode('K7M2QX')).toBe(false);
+  });
+
+  it('normalises either kind of code a person types', () => {
+    expect(normalizeAny('k7m2qxp')).toBe('RV-K7M2QXP');
+    expect(normalizeAny('000000001')).toBe('RV-000000001');
+    expect(normalizeAny('12')).toBe('');
+    expect(cleanCodeInput('RV-K7M2QXP')).toBe('K7M2QXP');
+  });
+
+  it('a new QR holds the short link; a tag without one keeps the old link', () => {
+    expect(qrValue({ code: 'RV-000000001', shortCode: 'K7M2QXP' })).toBe(`${window.location.origin}/s/K7M2QXP`);
+    expect(qrValue({ code: 'RV-000000001' })).toBe(finderUrl('RV-000000001'));
+  });
 });

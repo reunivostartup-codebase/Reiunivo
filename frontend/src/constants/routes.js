@@ -7,6 +7,7 @@ export const ROUTES = {
   SCAN_QR: '/scanQR',
   MY_TAGS: '/allQRsListed',
   GENERATE: '/generateQR',
+  SHORT: '/s',
 };
 
 // A scanned QR code opens  /?qrId=RV-000000001  (see routes/QrRedirect.js).

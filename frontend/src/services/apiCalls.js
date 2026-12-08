@@ -32,6 +32,14 @@ export const getFoundTagApi = (code) => invokeAPI({ url: `${endpoints.found}/${e
 // The finder's approximate position. code is the tag being viewed, or null on the lookup page.
 export const sendLocationApi = ({ code, lat, lng }) => invokeAPI({ url: endpoints.sendLocation, method: 'POST', body: { code, lat, lng } });
 
-// Admin: print a batch of new, unassigned tags. size is 'small' or 'large', count is 1 to 48.
-export const generateTagsApi = (size, count, userId) =>
-  invokeAPI({ url: endpoints.generate, method: 'POST', body: { size, count }, headers: { 'x-user-id': userId } });
+// Admin: generate a batch. lines = [{ size: 'sticker-square-2.5', qty: 10 }, ...]. Every new code starts inactive.
+export const generateTagsApi = (lines, userId) => invokeAPI({ url: endpoints.generate, method: 'POST', body: { lines }, headers: who(userId) });
+// Admin "Activate": generated codes become claimable and scannable.
+export const markReadyApi = (codes, userId) => invokeAPI({ url: endpoints.ready, method: 'POST', body: { codes }, headers: who(userId) });
+// Admin "Assign to Item": { assign: false } or { assign: true, item, context: 'admin_test' | 'end_user' }.
+export const assignTagApi = (code, body, userId) => invokeAPI({ url: `${endpoints.tags}/${encodeURIComponent(code)}/assign`, method: 'POST', body, headers: who(userId) });
+// The printed short code (K7M2QXP or RV-K7M2QXP) -> { code } of the tag.
+export const resolveShortApi = (shortCode) => invokeAPI({ url: `${endpoints.short}/${encodeURIComponent(shortCode)}` });
+// Studio settings: 'lostfound' | 'design' | 'print'. { value } is null until an admin saves them.
+export const getSettingsApi = (name) => invokeAPI({ url: `${endpoints.settings}/${name}` });
+export const saveSettingsApi = (name, value, userId) => invokeAPI({ url: `${endpoints.settings}/${name}`, method: 'PUT', body: { value }, headers: who(userId) });
