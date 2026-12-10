@@ -50,6 +50,7 @@ function ErrorDialog({ info, onClose, onRetry }) {
         <div className="err-body">
           <h2 id={titleId}>{TITLE}</h2>
           <p id={textId}>{info.message}</p>
+          {info.detail && <p className="err-detail">{info.detail}</p>}
           <div className="err-actions">
             <Button variant={onRetry ? 'ghost' : 'primary'} onClick={onClose}>Close</Button>
             {onRetry && <Button onClick={onRetry}>Try again</Button>}

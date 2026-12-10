@@ -30,6 +30,9 @@ class TagRepositoryTest {
     @Autowired
     TagService tagService;
 
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     /** Makes a brand-new unassigned tag and returns its code. */
     private String newFreeTag() {
         String code = tags.reserveCodes(1).get(0);
@@ -159,5 +162,16 @@ class TagRepositoryTest {
         assertThrows(ApiException.class, () -> tagService.generate(List.of(new TagService.BatchLine("sticker-square-5", 1))));
         assertThrows(ApiException.class, () -> tagService.generate(List.of(new TagService.BatchLine("bagtag-card", 501))));
         assertThrows(ApiException.class, () -> tagService.generate(List.of()));
+    }
+
+    @Test
+    void generatingStillWorksWhenTheCounterRowIsMissing() {
+        String existing = newFreeTag();
+        jdbc.update("DELETE FROM tag_counter");
+
+        String next = tagService.generate(List.of(new TagService.BatchLine("sticker-square-1", 2))).get(0).code();
+
+        assertTrue(Long.parseLong(next.substring(3)) > Long.parseLong(existing.substring(3))); // continues after the highest code
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM tag_counter", Integer.class));
     }
 }

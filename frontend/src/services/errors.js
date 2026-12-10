@@ -14,14 +14,22 @@ export const getError = (code) => {
 };
 
 // What the API layer throws: a known code, the HTTP status (0 = never reached the server) and the matching text.
+// ref is the server's reference for an unexpected error, matching a line in the backend log.
 export class ApiError extends Error {
-  constructor(code, status = 0) {
+  constructor(code, status = 0, ref) {
     const info = getError(code);
     super(info.message);
     this.code = info.code;
     this.status = status;
+    this.ref = ref;
   }
 }
 
-// Anything caught anywhere -> { code, message }. Unknown things become GENERIC_ERROR.
-export const toError = (err) => getError(typeof err === 'string' ? err : err?.code);
+// Anything caught anywhere -> { code, message, detail }. Unknown things become GENERIC_ERROR.
+// detail (reference and HTTP status) is only set for unexpected errors, so a report can be traced.
+export const toError = (err) => {
+  const info = getError(typeof err === 'string' ? err : err?.code);
+  if (info.code !== 'GENERIC_ERROR' || typeof err !== 'object' || !err) return info;
+  const parts = [err.ref && `Reference ${err.ref}`, err.status > 0 && `HTTP ${err.status}`, !err.status && !err.ref && err.message].filter(Boolean);
+  return parts.length ? { ...info, detail: parts.join(' · ') } : info;
+};

@@ -18,6 +18,6 @@ export default async function invokeAPI({ url, body, method = 'GET', headers }) 
     throw new ApiError('NETWORK_ERROR');
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data.code ?? codeForStatus(res.status), res.status);
+  if (!res.ok) throw new ApiError(data.code ?? codeForStatus(res.status), res.status, data.ref);
   return data;
 }

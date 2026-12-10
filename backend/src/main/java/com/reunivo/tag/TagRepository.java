@@ -202,7 +202,13 @@ public class TagRepository {
      * so nobody else can get the same numbers.
      */
     public List<String> reserveCodes(int count) {
-        jdbc.update("UPDATE tag_counter SET last_number = last_number + ? WHERE id = 1", count);
+        int changed = jdbc.update("UPDATE tag_counter SET last_number = last_number + ? WHERE id = 1", count);
+        if (changed == 0) {
+            // The counter row is missing (a database not created by V1): start after the highest code that exists.
+            Long highest = jdbc.queryForObject(
+                    "SELECT COALESCE(MAX(CAST(SUBSTRING(code, 4) AS BIGINT)), 0) FROM tags WHERE code LIKE 'RV-%'", Long.class);
+            jdbc.update("INSERT INTO tag_counter (id, last_number) VALUES (1, ?)", highest + count);
+        }
         Long last = jdbc.queryForObject("SELECT last_number FROM tag_counter WHERE id = 1", Long.class);
         List<String> codes = new ArrayList<>();
         for (long number = last - count + 1; number <= last; number++) {

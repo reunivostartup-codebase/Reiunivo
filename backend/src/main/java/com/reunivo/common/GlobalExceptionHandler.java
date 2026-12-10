@@ -1,6 +1,7 @@
 package com.reunivo.common;
 
 import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -46,11 +47,12 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
     }
 
-    /** Anything unexpected: logged here, but the client only learns "something went wrong". */
+    /** Anything unexpected: logged with a short reference the user also sees, so a report can be matched to the log line. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> unexpected(Exception e) {
-        log.error("Unexpected error", e);
-        return body(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.GENERIC_ERROR);
+        String ref = UUID.randomUUID().toString().substring(0, 8);
+        log.error("Unexpected error ref={}", ref, e);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("code", ErrorCode.GENERIC_ERROR.name(), "ref", ref));
     }
 
     private static ResponseEntity<Map<String, String>> body(HttpStatus status, ErrorCode code) {

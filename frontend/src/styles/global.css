@@ -563,3 +563,4 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 @keyframes float { 50% { transform: translateY(-6px) rotate(12deg); opacity: .6; } }
 .chat-log--starters { height: auto; overflow: visible; }
 .chat-typing { padding: 4px 8px; }
+.err-detail { font: 500 .8rem var(--sans); color: var(--ink-soft); user-select: all; margin: 0; }
