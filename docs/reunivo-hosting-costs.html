@@ -1,0 +1,302 @@
+<title>Reunivo Hosting Costs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Fraunces:opsz,wght@9..144,600..700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column for prose, wide scrollable tables; Reunivo brand palette. */
+:root {
+  --bg: #FBF5EF; --surface: #FFFFFF; --ink: #302039; --muted: #756B7C; --line: #EADFE3;
+  --plum: #302039; --coral: #E85A4D; --lavender: #EFE8F8; --teal: #1F8F8F; --teal-soft: #DDF5F5; --warn-soft: #FFF1E3; --warn: #8A4B00;
+  --display: 'Fraunces', Georgia, serif; --body: 'Bricolage Grotesque', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1C1722; --surface: #26202E; --ink: #F1EAF6; --muted: #B3A8BD; --line: #3B3245;
+  --plum: #D8C8EE; --coral: #FF8A7E; --lavender: #352A44; --teal: #6FD6D6; --teal-soft: #1F3A3B; --warn-soft: #3A2A18; --warn: #FFC98A; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #1C1722; --surface: #26202E; --ink: #F1EAF6; --muted: #B3A8BD; --line: #3B3245;
+  --plum: #D8C8EE; --coral: #FF8A7E; --lavender: #352A44; --teal: #6FD6D6; --teal-soft: #1F3A3B; --warn-soft: #3A2A18; --warn: #FFC98A; color-scheme: dark; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 44px; }
+h1, h2 { font-family: var(--display); color: var(--plum); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; }
+h2 { font-size: 1.55rem; }
+h3 { margin: 0; font-size: 1.05rem; }
+p { margin: 0; max-width: 68ch; }
+section { display: grid; gap: 14px; min-width: 0; }
+.eyebrow { font: 600 .78rem var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--coral); }
+.lede { color: var(--muted); font-size: 1.08rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag { font-size: .82rem; padding: 4px 10px; border-radius: 999px; background: var(--lavender); color: var(--ink); }
+.muted { color: var(--muted); }
+.small { font-size: .88rem; }
+a { color: var(--teal); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 650; white-space: nowrap; background: var(--surface); }
+tbody tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mono { font-family: var(--mono); font-size: .85em; }
+tr.total td { font-weight: 700; background: var(--lavender); }
+tr.sub td { color: var(--muted); font-size: .85rem; }
+.summary td.num.big { font-family: var(--display); font-size: 1.2rem; color: var(--plum); }
+.pill { display: inline-block; font-size: .76rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pill--free { background: var(--teal-soft); color: var(--teal); }
+.pill--paid { background: var(--lavender); color: var(--plum); }
+.note { padding: 14px 16px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: .93rem; }
+.grid2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 8px; min-width: 0; }
+ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: 600 .9rem var(--body); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--plum); color: var(--bg); border-color: var(--plum); }
+footer { color: var(--muted); font-size: .85rem; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:12px">
+    <span class="eyebrow">Reunivo · Infrastructure budget</span>
+    <h1>What it costs to run Reunivo, from 100 to 1 million users</h1>
+    <p class="lede">Monthly hosting costs for the current stack: website on Cloudflare Workers, Java backend on Render, Postgres on Neon. Every price links to the provider's own pricing page.</p>
+    <div class="meta">
+      <span class="tag">Prices checked 9 Dec 2026</span>
+      <span class="tag">All amounts in USD, before tax</span>
+      <span class="tag">Users = monthly active registered users</span>
+    </div>
+  </header>
+
+  <section aria-labelledby="s-summary">
+    <h2 id="s-summary">Monthly cost at a glance</h2>
+    <p class="muted">“Recommended” is what we suggest paying at each size. At 100 users everything can run on free plans, but the free backend sleeps after 15 minutes and takes about a minute to wake up.</p>
+    <div class="table-wrap">
+      <table class="summary">
+        <thead><tr><th>Users</th><th class="num">Website<br>Cloudflare</th><th class="num">Backend<br>Render</th><th class="num">Database<br>Neon</th><th class="num">Total / month</th><th class="num">Per user</th><th class="num">Optimised*</th></tr></thead>
+        <tbody>
+          <tr><td>100</td><td class="num">$0.00</td><td class="num">$7.00</td><td class="num">$0.00</td><td class="num big">$7.00</td><td class="num">$0.070</td><td class="num">$7.00</td></tr>
+          <tr><td>1,000</td><td class="num">$0.00</td><td class="num">$7.00</td><td class="num">$19.40</td><td class="num big">$26.40</td><td class="num">$0.026</td><td class="num">$26.40</td></tr>
+          <tr><td>10,000</td><td class="num">$5.00</td><td class="num">$27.25</td><td class="num">$38.73</td><td class="num big">$70.98</td><td class="num">$0.0071</td><td class="num">$49.69</td></tr>
+          <tr><td>100,000</td><td class="num">$33.40</td><td class="num">$199.25</td><td class="num">$116.42</td><td class="num big">$349.07</td><td class="num">$0.0035</td><td class="num">$145.35</td></tr>
+          <tr><td>1,000,000</td><td class="num">$321.40</td><td class="num">$809.25</td><td class="num">$512.78</td><td class="num big">$1,643.43</td><td class="num">$0.0016</td><td class="num">$535.57</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">* Optimised: owners' alert check runs every 60 seconds instead of 20, and only while the Reunivo tab is visible. That cuts API traffic by about two thirds. Details in “Ways to spend less”. A <span class="mono">.com</span> domain adds $10.46 a year at any size.</p>
+  </section>
+
+  <section aria-labelledby="s-free">
+    <h2 id="s-free">Can it stay free?</h2>
+    <div class="grid2">
+      <div class="box"><h3>Up to about 100 users: yes, $0</h3><p class="small">Cloudflare Free (100,000 requests a day), Render Free (750 hours a month) and Neon Free (100 compute-hours, 1 GB) cover it. The cost is a slow first load: Render's free backend sleeps after 15 minutes without traffic and needs about a minute to wake.</p></div>
+      <div class="box"><h3>From about 1,000 users: no</h3><p class="small">Logged-in owners keep the database awake, so Neon's 100 free compute-hours run out (a small always-on database uses about 183 a month). Around 3,000 users, website traffic also passes Cloudflare's 100,000 free requests a day.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-model">
+    <h2 id="s-model">How usage was estimated</h2>
+    <p class="muted">Costs depend on traffic, so these are the assumptions behind every number. Change them and the totals move in proportion.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>Assumption per active user per month</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>API requests</td><td class="mono">1,000</td><td>The owner app checks for new scans every 20 s while open (about 10 min a day ≈ 900 checks), plus about 100 page loads, chats and edits.</td></tr>
+          <tr><td>Website files (HTML, JS, images)</td><td class="mono">not counted</td><td>Cloudflare serves static files free and without limit.</td></tr>
+          <tr><td>Data sent by the backend</td><td class="mono">2 MB</td><td>About 2 KB per API answer (a user's tags with recent activity).</td></tr>
+          <tr><td>Database storage</td><td class="mono">10 KB</td><td>Account, tags, scan events, chat messages and finder locations, including indexes.</td></tr>
+          <tr><td>Worker CPU time</td><td class="mono">1 ms per request</td><td>The Worker only forwards <span class="mono">/api</span> calls; waiting for the backend does not count as CPU time.</td></tr>
+          <tr><td>Peak traffic</td><td class="mono">3× the average</td><td>Used to size backend servers and database compute.</td></tr>
+          <tr><td>Finders (people who scan)</td><td class="mono">included</td><td>A scan is a few requests with no login; far smaller than owner traffic.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-detail">
+    <h2 id="s-detail">Line-by-line cost at each size</h2>
+    <div class="tabs" role="group" aria-label="Choose number of users">
+      <button type="button" data-tier="t100" aria-pressed="false">100</button>
+      <button type="button" data-tier="t1k" aria-pressed="false">1,000</button>
+      <button type="button" data-tier="t10k" aria-pressed="false">10,000</button>
+      <button type="button" data-tier="t100k" aria-pressed="false">100,000</button>
+      <button type="button" data-tier="t1m" aria-pressed="true">1,000,000</button>
+    </div>
+
+    <div class="table-wrap" data-panel="t100" hidden>
+      <table>
+        <thead><tr><th>Service</th><th>What is charged</th><th>Usage</th><th>Price</th><th class="num">Cost</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare Workers</td><td>Requests</td><td>100,000 / month (≈3,300 a day)</td><td>Free up to 100,000 a day</td><td class="num">$0.00</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com</a></td></tr>
+          <tr><td>Render</td><td>Backend server</td><td>1 × Starter 0.5 CPU, 512 MB</td><td>$7 / month (Free $0 if sleeping is OK)</td><td class="num">$7.00</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Outbound data</td><td>0.2 GB</td><td>5 GB included (Hobby)</td><td class="num">$0.00</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Neon</td><td>Compute</td><td>≈60 CU-hours (sleeps when idle)</td><td>100 CU-hours free</td><td class="num">$0.00</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon</td><td>Storage</td><td>1 MB</td><td>1 GB free</td><td class="num">$0.00</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr class="total"><td colspan="4">Total per month</td><td class="num">$7.00</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap" data-panel="t1k" hidden>
+      <table>
+        <thead><tr><th>Service</th><th>What is charged</th><th>Usage</th><th>Price</th><th class="num">Cost</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare Workers</td><td>Requests</td><td>1 M / month (≈33,000 a day)</td><td>Free up to 100,000 a day</td><td class="num">$0.00</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com</a></td></tr>
+          <tr><td>Render</td><td>Backend server</td><td>1 × Starter 0.5 CPU, 512 MB</td><td>$7 / month</td><td class="num">$7.00</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Outbound data</td><td>2 GB</td><td>5 GB included</td><td class="num">$0.00</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Compute</td><td>183 CU-hours (0.25 CU, always on)</td><td>$0.106 / CU-hour</td><td class="num">$19.40</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Storage</td><td>0.01 GB</td><td>$0.35 / GB-month</td><td class="num">$0.00</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr class="total"><td colspan="4">Total per month</td><td class="num">$26.40</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap" data-panel="t10k" hidden>
+      <table>
+        <thead><tr><th>Service</th><th>What is charged</th><th>Usage</th><th>Price</th><th class="num">Cost</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare Workers Paid</td><td>Base plan</td><td>10 M requests, 10 M CPU-ms (both within included)</td><td>$5 / month, includes 10 M requests and 30 M CPU-ms</td><td class="num">$5.00</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com</a></td></tr>
+          <tr><td>Render</td><td>Backend server</td><td>1 × 1 CPU, 2 GB</td><td>$25 / month</td><td class="num">$25.00</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Outbound data</td><td>20 GB (15 GB over)</td><td>$0.15 / GB over 5 GB</td><td class="num">$2.25</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Compute</td><td>365 CU-hours (0.5 CU average)</td><td>$0.106 / CU-hour</td><td class="num">$38.69</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Storage</td><td>0.1 GB</td><td>$0.35 / GB-month</td><td class="num">$0.04</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr class="total"><td colspan="4">Total per month</td><td class="num">$70.98</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap" data-panel="t100k" hidden>
+      <table>
+        <thead><tr><th>Service</th><th>What is charged</th><th>Usage</th><th>Price</th><th class="num">Cost</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare Workers Paid</td><td>Base plan</td><td></td><td>$5 / month</td><td class="num">$5.00</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com</a></td></tr>
+          <tr><td>Cloudflare Workers Paid</td><td>Extra requests</td><td>100 M (90 M over)</td><td>$0.30 / million</td><td class="num">$27.00</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com</a></td></tr>
+          <tr><td>Cloudflare Workers Paid</td><td>Extra CPU time</td><td>100 M CPU-ms (70 M over)</td><td>$0.02 / million CPU-ms</td><td class="num">$1.40</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com</a></td></tr>
+          <tr><td>Render</td><td>Backend servers</td><td>2 × 2 CPU, 4 GB (≈120 requests/s at peak)</td><td>$85 / month each</td><td class="num">$170.00</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Outbound data</td><td>200 GB (195 GB over)</td><td>$0.15 / GB over 5 GB</td><td class="num">$29.25</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Compute</td><td>1,095 CU-hours (1.5 CU average)</td><td>$0.106 / CU-hour</td><td class="num">$116.07</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Storage</td><td>1 GB</td><td>$0.35 / GB-month</td><td class="num">$0.35</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Data out of the database</td><td>100 GB</td><td>500 GB included</td><td class="num">$0.00</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr class="total"><td colspan="4">Total per month</td><td class="num">$349.07</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap" data-panel="t1m">
+      <table>
+        <thead><tr><th>Service</th><th>What is charged</th><th>Usage</th><th>Price</th><th class="num">Cost</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare Workers Paid</td><td>Base plan</td><td></td><td>$5 / month</td><td class="num">$5.00</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com</a></td></tr>
+          <tr><td>Cloudflare Workers Paid</td><td>Extra requests</td><td>1,000 M (990 M over)</td><td>$0.30 / million</td><td class="num">$297.00</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com</a></td></tr>
+          <tr><td>Cloudflare Workers Paid</td><td>Extra CPU time</td><td>1,000 M CPU-ms (970 M over)</td><td>$0.02 / million CPU-ms</td><td class="num">$19.40</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com</a></td></tr>
+          <tr><td>Render</td><td>Backend servers</td><td>6 × 2 CPU, 4 GB (≈1,150 requests/s at peak)</td><td>$85 / month each</td><td class="num">$510.00</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Outbound data</td><td>2,000 GB (1,995 GB over)</td><td>$0.15 / GB over 5 GB</td><td class="num">$299.25</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Compute</td><td>4,380 CU-hours (6 CU average, up to 16)</td><td>$0.106 / CU-hour</td><td class="num">$464.28</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Storage</td><td>10 GB</td><td>$0.35 / GB-month</td><td class="num">$3.50</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon (Launch)</td><td>Data out of the database</td><td>1,000 GB (500 GB over)</td><td>$0.09 / GB over 500 GB</td><td class="num">$45.00</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr class="total"><td colspan="4">Total per month</td><td class="num">$1,643.43</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-prices">
+    <h2 id="s-prices">Every price used, with its source</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Provider</th><th>Item</th><th>Price</th><th>Plan</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare Workers</td><td>Requests</td><td>100,000 / day, 10 ms CPU per request</td><td><span class="pill pill--free">Free</span></td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com/workers/platform/pricing</a></td></tr>
+          <tr><td>Cloudflare Workers</td><td>Base plan</td><td>$5 / month incl. 10 M requests + 30 M CPU-ms</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com/workers/platform/pricing</a></td></tr>
+          <tr><td>Cloudflare Workers</td><td>Extra requests</td><td>$0.30 per million</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com/workers/platform/pricing</a></td></tr>
+          <tr><td>Cloudflare Workers</td><td>Extra CPU time</td><td>$0.02 per million CPU-ms</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com/workers/platform/pricing</a></td></tr>
+          <tr><td>Cloudflare Workers</td><td>Static files (the website itself)</td><td>Free and unlimited</td><td>All plans</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">developers.cloudflare.com/workers/platform/pricing</a></td></tr>
+          <tr><td>Cloudflare Registrar</td><td><span class="mono">.com</span> domain</td><td>$10.46 / year (registration and renewal), sold at cost</td><td>Optional</td><td><a href="https://www.cloudflare.com/products/registrar/" target="_blank" rel="noopener">cloudflare.com/products/registrar</a> · price from <a href="https://cfdomainpricing.com/" target="_blank" rel="noopener">cfdomainpricing.com</a> (third-party tracker)</td></tr>
+          <tr><td>Render</td><td>Hobby workspace</td><td>$0 + compute, 5 GB data included</td><td><span class="pill pill--free">Free</span></td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Pro workspace</td><td>$25 / month + compute, 25 GB included, needed for autoscaling</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a> · <a href="https://render.com/docs/scaling" target="_blank" rel="noopener">render.com/docs/scaling</a></td></tr>
+          <tr><td>Render</td><td>Scale workspace</td><td>$499 / month + compute, 1 TB included</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Free web service</td><td>$0, 512 MB, 750 hours/month, sleeps after 15 min idle, ~1 min to wake, 1 instance only</td><td><span class="pill pill--free">Free</span></td><td><a href="https://render.com/docs/free" target="_blank" rel="noopener">render.com/docs/free</a></td></tr>
+          <tr><td>Render</td><td>Web service 0.5 CPU, 512 MB</td><td>$7 / month</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Web service 1 CPU, 2 GB</td><td>$25 / month</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Web service 2 CPU, 4 GB</td><td>$85 / month</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Web service 4 CPU, 8 GB</td><td>$175 / month</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Web service 8 CPU, 16 GB</td><td>$300 / month</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Render</td><td>Data over the included amount</td><td>$0.15 / GB</td><td>All plans</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Neon</td><td>Free plan</td><td>$0, 100 CU-hours/project, 1 GB/project, 5 GB data out, up to 2 CU</td><td><span class="pill pill--free">Free</span></td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon</td><td>Launch compute</td><td>$0.106 / CU-hour, up to 16 CU, no minimum spend</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon</td><td>Scale compute</td><td>$0.222 / CU-hour, fixed sizes up to 56 CU</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon</td><td>Storage</td><td>$0.35 / GB-month</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>Neon</td><td>Data out of the database</td><td>500 GB included, then $0.09 / GB</td><td><span class="pill pill--paid">Paid</span></td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+          <tr><td>GitHub</td><td>Code hosting</td><td>$0, unlimited private repos, 2,000 Actions minutes/month</td><td><span class="pill pill--free">Free</span></td><td><a href="https://github.com/pricing" target="_blank" rel="noopener">github.com/pricing</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">1 CU is about 4 GB of RAM with matching CPU on Neon. A CU-hour is one CU running for one hour.</p>
+  </section>
+
+  <section aria-labelledby="s-zero">
+    <h2 id="s-zero">Things that cost nothing</h2>
+    <p class="muted">Reunivo uses no paid third-party APIs. These features run on the services above or in the user's browser.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Feature</th><th>How it works</th><th class="num">Extra cost</th></tr></thead>
+        <tbody>
+          <tr><td>Finder ↔ owner chat</td><td>Our own API and database</td><td class="num">$0</td></tr>
+          <tr><td>Owner scan alerts</td><td>The app checks the API; browser notifications use the browser's built-in Notification API, no push service</td><td class="num">$0</td></tr>
+          <tr><td>Finder location</td><td>The browser's own location prompt; coordinates stored as text, no maps API</td><td class="num">$0</td></tr>
+          <tr><td>QR codes and print sheets</td><td>Drawn in the browser (qrcode.react, open source)</td><td class="num">$0</td></tr>
+          <tr><td>Short links (<span class="mono">/s/XXXXXXX</span>)</td><td>Our own backend, no link-shortener service</td><td class="num">$0</td></tr>
+          <tr><td>Fonts</td><td>Google Fonts</td><td class="num">$0</td></tr>
+          <tr><td>Email, SMS, WhatsApp, AI</td><td>Not used</td><td class="num">$0</td></tr>
+          <tr><td>HTTPS certificates</td><td>Included by Cloudflare and Render</td><td class="num">$0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">If you later add sign-up emails, SMS one-time codes, WhatsApp messages or push through a provider, each of those is a new monthly cost that is not in this document.</p>
+  </section>
+
+  <section aria-labelledby="s-alt">
+    <h2 id="s-alt">Other options we compared</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Option</th><th>Price</th><th>At 1 M users</th><th>When to choose it</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Supabase Pro instead of Neon</td><td>$25 / month + compute ($10 Micro … $110 Large 2 vCPU / 8 GB … $210 XL); 8 GB disk then $0.125/GB; 250 GB data out then $0.09/GB</td><td class="mono">≈ $203 / month<br><span class="muted">$25 + $110 + $67.50 + $0.25</span></td><td>Cheaper at high, steady load because compute is a fixed size. Neon is cheaper while small because it sleeps when idle. Supabase Free pauses after 1 week without activity.</td><td><a href="https://supabase.com/pricing" target="_blank" rel="noopener">supabase.com/pricing</a></td></tr>
+          <tr><td>Render Pro workspace</td><td>$25 / month, 25 GB data included</td><td class="mono">+ $22 / month</td><td>Only if you want Render to add servers automatically. Adding them by hand works on the free Hobby workspace.</td><td><a href="https://render.com/docs/scaling" target="_blank" rel="noopener">render.com/docs/scaling</a></td></tr>
+          <tr><td>Render Scale workspace</td><td>$499 / month, 1 TB data included</td><td class="mono">$649 vs $299 on Hobby</td><td>Not worth it for data alone at this size.</td><td><a href="https://render.com/pricing" target="_blank" rel="noopener">render.com/pricing</a></td></tr>
+          <tr><td>Upstash Redis</td><td>Free: 250 MB, 500K commands/month; then $0.20 per 100K commands, $0.25/GB</td><td class="mono">≈ $100 / month<br><span class="muted">~50 M commands</span></td><td>For shared login sessions and rate limits across several backend servers. Storing sessions in Postgres instead adds no new service.</td><td><a href="https://upstash.com/pricing/redis" target="_blank" rel="noopener">upstash.com/pricing/redis</a></td></tr>
+          <tr><td>Neon Scale plan</td><td>$0.222 / CU-hour</td><td class="mono">≈ $1,021 / month</td><td>Only if you need fixed sizes above 16 CU or its extra guarantees.</td><td><a href="https://neon.com/pricing" target="_blank" rel="noopener">neon.com/pricing</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-save">
+    <h2 id="s-save">Ways to spend less</h2>
+    <div class="grid2">
+      <div class="box"><h3>Check for alerts less often</h3><p class="small">Owner alert checks are about 90% of all traffic. Checking every 60 seconds, and only while the Reunivo tab is visible, cuts requests by about two thirds. At 1 M users that brings the month from $1,643 to about $536, and at 100,000 users from $349 to about $145.</p></div>
+      <div class="box"><h3>Send only what changed</h3><p class="small">Answering alert checks with “nothing new” instead of the full tag list shrinks backend data, Render's largest variable cost at scale.</p></div>
+      <div class="box"><h3>Stay on Render Hobby</h3><p class="small">Scale by adding servers by hand. Pro ($25) only adds automatic scaling and 20 GB more data.</p></div>
+      <div class="box"><h3>Watch Neon compute</h3><p class="small">Set a maximum CU in Neon so a traffic spike can't run up the bill, and keep the database sleeping while traffic is low.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-before">
+    <h2 id="s-before">Before running more than one backend server</h2>
+    <p>From about 100,000 users the backend needs two or more servers. Today the backend keeps login sessions and rate-limit counters in each server's memory, so a user would be logged out when their request lands on another server. Before scaling out, move sessions into Postgres (Spring Session JDBC, no extra cost) or into Redis (see Upstash above). The backend README notes the same.</p>
+  </section>
+
+  <footer>
+    <p>These are estimates from the usage assumptions above, using prices published on 9 Dec 2026. Providers change prices, so check the source links before budgeting. Taxes such as GST are not included and depend on your billing country.</p>
+    <p>Not included: printing and materials for physical tags, payment fees, support tools, and staff time.</p>
+  </footer>
+</div>
+
+<script>
+  const buttons = document.querySelectorAll('[data-tier]');
+  const show = (tier) => {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tier === tier)));
+    document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tier; });
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.tier)));
+</script>
