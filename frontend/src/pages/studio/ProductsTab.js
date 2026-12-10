@@ -53,6 +53,7 @@ export default function ProductsTab({ go, onGenerated }) {
       setLines([]);
       onGenerated(tags);
     } catch (err) {
+      if (err.status === 401) return; // the login ended: the app is already taking them to the login page
       showError(err, { onRetry: run });
     } finally {
       setBusy(false);

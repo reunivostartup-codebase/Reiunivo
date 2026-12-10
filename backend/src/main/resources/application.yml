@@ -27,6 +27,10 @@ spring:
       minimum-idle: 0        # keep no idle connections open when nobody is using the site
       idle-timeout: 60000    # close a connection after 1 idle minute
       max-lifetime: 240000   # replace connections every 4 minutes, before the database's 5-minute sleep
+  session:
+    jdbc:
+      initialize-schema: never         # Flyway creates the tables (V5__login_sessions.sql)
+      cleanup-cron: "0 0 */6 * * *"    # remove expired logins every 6 hours, so the database can sleep in between
   flyway:
     # common: tables that work on every database. {vendor}: extras only for PostgreSQL.
     locations: classpath:db/migration/common,classpath:db/migration/{vendor}

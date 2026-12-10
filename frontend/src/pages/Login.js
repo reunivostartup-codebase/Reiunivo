@@ -12,7 +12,7 @@ export default function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const showError = useError();
-  const from = useLocation().state?.from;
+  const { from, sessionEnded } = useLocation().state ?? {};
   const [method, setMethod] = useState('email'); // 'email' | 'mobile'
   const [form, setForm] = useState({ id: '', password: '' });
   const [idError, setIdError] = useState('');
@@ -43,6 +43,7 @@ export default function Login() {
 
   return (
     <section className="narrow">
+      {sessionEnded && <p className="notice" role="status">Your session has ended. Log in again and you'll go straight back to where you were.</p>}
       <p className="eyebrow">Welcome back</p>
       <h1>Log in to Reunivo</h1>
       <p className="lede">Activate new tags and see who's found your things.</p>

@@ -520,6 +520,8 @@ describe('QR Print Studio (/generateQR)', () => {
     await ui.click(screen.getByRole('button', { name: /generate 3 qr codes/i }));
 
     expect(await screen.findByRole('heading', { name: 'QR Inventory' })).toBeInTheDocument();
+    expect(screen.getByText(/3 QR codes generated · Batch B-/)).toBeInTheDocument(); // a clear confirmation
+    expect(screen.getByRole('button', { name: /activate all 3/i })).toBeInTheDocument();
     expect(screen.getByRole('toolbar')).toHaveTextContent(/3 selected/);
     const table = screen.getByRole('table');
     expect(within(table).getAllByText('Inactive')).toHaveLength(3);
@@ -616,6 +618,23 @@ describe('QR Print Studio (/generateQR)', () => {
     renderApp('/scanFoundQr/RV-000000002');
     expect(await screen.findByRole('heading', { name: 'You are a hero!' })).toBeInTheDocument();
     await scanSaved();
+  });
+
+  it('sends the admin to log in again when the server has ended the session, then back to the same tab', async () => {
+    server.use(http.post('/api/tags/generate', () => HttpResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 }), { once: true }));
+    server.use(http.post('/api/login', () => HttpResponse.json({ user: { id: 'a1', name: 'Reunivo Team', email: 'admin@reunivo.app', role: 'admin' } })));
+    const { ui, router } = studio('products');
+    await ui.click(within(await screen.findByRole('region', { name: 'QR Code Sticker' })).getByRole('button', { name: 'Add to batch' }));
+    await ui.click(screen.getByRole('button', { name: /generate 100 qr codes/i }));
+
+    expect(await screen.findByText(/your session has ended/i)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await ui.type(screen.getByLabelText('Email'), 'admin@reunivo.app');
+    await ui.type(screen.getByLabelText('Password'), 'admin123');
+    await ui.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByRole('heading', { name: /select products & configure batch/i })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?tab=products');
   });
 
   it('shows the error popup when the server refuses to generate', async () => {

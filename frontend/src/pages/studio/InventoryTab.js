@@ -14,7 +14,7 @@ const qrFaceOf = (t) => (PRODUCTS[parseSize(t.size).product].faces.includes('bac
 const assignedText = (t) => (t.item ? `${t.item.name} (owner)` : t.assignment ? `${t.assignment.item} · ${ASSIGN_CONTEXTS[t.assignment.context]}` : null);
 
 // Every generated code. Select one or many, then Preview, Activate, Print or Assign to Item.
-export default function InventoryTab({ go, selected, setSelected, onPrint }) {
+export default function InventoryTab({ go, lastBatch, clearBatch, selected, setSelected, onPrint }) {
   const { codes, markReady, assign } = useApp();
   const toast = useToast();
   const showError = useError();
@@ -77,6 +77,8 @@ export default function InventoryTab({ go, selected, setSelected, onPrint }) {
       <StudioHeader icon="inventory" tone="lavender" title="QR Inventory" sub="Manage, preview, activate, print and assign your Reunivo QR codes.">
         <Button variant="gold" onClick={() => go('products')}>+ Generate QR Batch</Button>
       </StudioHeader>
+
+      {lastBatch && <BatchBanner batch={lastBatch} codes={codes} onActivate={activate} onPrint={onPrint} onDismiss={clearBatch} />}
 
       <div className="stat-row">
         <Stat icon="inventory" tone="lavender" value={count('all')} label="Total QR Codes" />
@@ -181,6 +183,27 @@ export default function InventoryTab({ go, selected, setSelected, onPrint }) {
         report(body.assign ? `${printedCode(assigning)} assigned to ${body.item} (${ASSIGN_CONTEXTS[body.context]}).` : `${printedCode(assigning)} is no longer assigned.`);
         setAssigning(null);
       }} />
+    </div>
+  );
+}
+
+// Confirms a generated batch and offers the next steps.
+function BatchBanner({ batch, codes, onActivate, onPrint, onDismiss }) {
+  const ids = batch.map((t) => t.code);
+  const now = codes.filter((t) => ids.includes(t.code));
+  const inactive = now.filter((t) => t.status === 'inactive');
+  const bySize = Object.entries(batch.reduce((m, t) => ({ ...m, [t.size]: (m[t.size] ?? 0) + 1 }), {}))
+    .map(([size, n]) => `${n} × ${shortSizeLabel(size)}`).join(', ');
+  return (
+    <div className="success-banner" role="status">
+      <span className="success-icon" aria-hidden="true"><Icon name="check" size={22} /></span>
+      <div className="success-text">
+        <b>{batch.length} QR {batch.length === 1 ? 'code' : 'codes'} generated · Batch {batch[0]?.batch}</b>
+        <small>{bySize}. {inactive.length ? `${inactive.length} still Inactive: activate them before they ship.` : 'All of them are active.'}</small>
+      </div>
+      {inactive.length > 0 && <button type="button" className="act act--turquoise" onClick={() => onActivate(inactive)}><Icon name="power" size={18} /> Activate all {inactive.length}</button>}
+      <button type="button" className="act act--lavender" onClick={() => onPrint(ids)}><Icon name="print" size={18} /> Print these</button>
+      <button type="button" className="link-btn" onClick={onDismiss}>Dismiss</button>
     </div>
   );
 }

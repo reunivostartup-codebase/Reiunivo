@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -19,6 +20,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.reunivo.location.LocationRecord;
 import com.reunivo.location.LocationRepository;
+import jakarta.servlet.http.Cookie;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
@@ -54,13 +58,27 @@ class ApiFlowTest {
 
     private static final AtomicLong COUNTER = new AtomicLong(8_000_000_000L);
     private static MockHttpSession adminSession;
+    /** Logins live in the database (Spring Session), so a test "session" stands for the login cookie the server set. */
+    private static final Map<MockHttpSession, Cookie> LOGIN_COOKIES = Collections.synchronizedMap(new IdentityHashMap<>());
+
+    private static MockHttpSession loggedIn(MvcResult result) {
+        Cookie cookie = result.getResponse().getCookie("RVSESSION");
+        assertNotNull(cookie, "the server should set the RVSESSION login cookie");
+        MockHttpSession handle = new MockHttpSession();
+        LOGIN_COOKIES.put(handle, cookie);
+        return handle;
+    }
+
+    private static Cookie cookieOf(MockHttpSession session) {
+        return LOGIN_COOKIES.get(session);
+    }
 
     // ---- helpers -------------------------------------------------------------------------------------------
 
     private ResultActions postJson(String url, Object body, MockHttpSession session) throws Exception {
         MockHttpServletRequestBuilder request = post(url).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
         if (session != null) {
-            request.session(session);
+            request.cookie(cookieOf(session));
         }
         return mvc.perform(request);
     }
@@ -68,7 +86,7 @@ class ApiFlowTest {
     private ResultActions getJson(String url, MockHttpSession session) throws Exception {
         MockHttpServletRequestBuilder request = get(url);
         if (session != null) {
-            request.session(session);
+            request.cookie(cookieOf(session));
         }
         return mvc.perform(request);
     }
@@ -79,7 +97,7 @@ class ApiFlowTest {
 
     private MockHttpSession login(String email, String password) throws Exception {
         MvcResult result = postJson("/api/login", Map.of("email", email, "password", password), null).andExpect(status().isOk()).andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return loggedIn(result);
     }
 
     private synchronized MockHttpSession admin() throws Exception {
@@ -101,7 +119,7 @@ class ApiFlowTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         String id = json.readTree(result.getResponse().getContentAsString()).at("/user/id").asText();
-        return new Account((MockHttpSession) result.getRequest().getSession(false), id, email, mobile);
+        return new Account(loggedIn(result), id, email, mobile);
     }
 
     private static Map<String, Object> batch(String size, int qty) {
@@ -189,7 +207,7 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.user.password").doesNotExist())
                 .andExpect(jsonPath("$.user.passwordHash").doesNotExist())
                 .andReturn();
-        MockHttpSession session = (MockHttpSession) byEmail.getRequest().getSession(false);
+        MockHttpSession session = loggedIn(byEmail);
         getJson("/api/me", session).andExpect(status().isOk()).andExpect(jsonPath("$.user.email").value("priya@demo.com"));
 
         postJson("/api/login", Map.of("mobile", "9876543210", "password", "demo123"), null).andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value("u1"));
@@ -328,9 +346,9 @@ class ApiFlowTest {
         Map<String, Object> value = Map.of("value", Map.of("thankTitle", "Thank you!"));
         mvc.perform(put("/api/settings/lostfound").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(value)))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(put("/api/settings/lostfound").session(admin()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(value)))
+        mvc.perform(put("/api/settings/lostfound").cookie(cookieOf(admin())).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(value)))
                 .andExpect(status().isOk());
-        mvc.perform(put("/api/settings/lostfound").session(admin()).contentType(MediaType.APPLICATION_JSON).content("{\"value\":[1]}"))
+        mvc.perform(put("/api/settings/lostfound").cookie(cookieOf(admin())).contentType(MediaType.APPLICATION_JSON).content("{\"value\":[1]}"))
                 .andExpect(status().isBadRequest());
         getJson("/api/settings/lostfound", null).andExpect(jsonPath("$.value.thankTitle").value("Thank you!"));
     }

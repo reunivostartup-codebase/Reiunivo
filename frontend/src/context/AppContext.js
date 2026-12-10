@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useError } from '../components/common/ErrorDialog';
 import { ApiError } from '../services/errors';
 import { activateTagApi, addTagEventApi, assignTagApi, getTagsApi, loginApi, logoutApi, markReadyApi, signupApi, updateTagApi, generateTagsApi } from '../services/apiCalls';
 import { normalize } from '../utils/qr';
+import { SESSION_ENDED_EVENT } from '../services/invokeAPI';
 
 // In-memory app state. Everything resets on reload except the logged-in user (kept for this tab).
 const AppContext = createContext(null);
@@ -16,6 +17,20 @@ export function AppProvider({ children }) {
   // True right after the user chose to log out, so guards send them home instead of to /login.
   const [justLoggedOut, setJustLoggedOut] = useState(false);
   const clearLoggedOut = useCallback(() => setJustLoggedOut(false), []);
+  // True when the server ended the login (not the user): the login page explains it and returns them where they were.
+  const [sessionEnded, setSessionEnded] = useState(false);
+  const userRef = useRef(user);
+  userRef.current = user;
+  useEffect(() => {
+    const ended = () => {
+      if (!userRef.current) return;
+      setUser(null);
+      setCodes([]);
+      setSessionEnded(true);
+    };
+    globalThis.addEventListener?.(SESSION_ENDED_EVENT, ended);
+    return () => globalThis.removeEventListener?.(SESSION_ENDED_EVENT, ended);
+  }, []);
 
   // Fetch the latest tags from the API. Called on app start and again every time My tags opens.
   // If the call fails, the error popup appears (with Try again) and the list stays as it was.
@@ -43,6 +58,7 @@ export function AppProvider({ children }) {
   const value = {
     user,
     justLoggedOut,
+    sessionEnded,
     codes,
     myTags: codes.filter((c) => user && c.ownerId === user.id),
     refreshTags,
@@ -54,6 +70,7 @@ export function AppProvider({ children }) {
       const { user: safe } = await loginApi(credentials);
       setUser(safe);
       setJustLoggedOut(false);
+      setSessionEnded(false);
       await refreshTags(); // the server only sends a person their own tags, so load them now that we know who this is
       return safe;
     },

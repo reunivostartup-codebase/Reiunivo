@@ -31,6 +31,7 @@ export default function Studio() {
   const tab = TABS.some(([key]) => key === asked) ? asked : guideSeen() ? 'inventory' : 'guide';
   const [selected, setSelected] = useState([]); // QR Inventory selection (record codes)
   const [printCodes, setPrintCodes] = useState([]); // codes sent to Print Setup
+  const [lastBatch, setLastBatch] = useState(null); // the batch just generated, for the confirmation banner
 
   useEffect(() => { refreshTags(); }, [refreshTags]);
   const go = useCallback((key) => setParams({ tab: key }), [setParams]);
@@ -66,12 +67,12 @@ export default function Studio() {
         </div>
         <section className="studio-main" aria-label={TABS.find(([key]) => key === tab)[1]}>
           {tab === 'guide' && <SetupGuide go={go} />}
-          {tab === 'products' && <ProductsTab go={go} onGenerated={(tags) => { setSelected(tags.map((t) => t.code)); go('inventory'); }} />}
+          {tab === 'products' && <ProductsTab go={go} onGenerated={(tags) => { setSelected(tags.map((t) => t.code)); setLastBatch(tags); go('inventory'); }} />}
           {tab === 'lostfound' && <LostFoundTab go={go} />}
           {tab === 'design' && <DesignStudioTab go={go} />}
           {tab === 'print' && <PrintSetupTab codes={printCodes} setCodes={setPrintCodes} go={go} />}
           {tab === 'inventory' && (
-            <InventoryTab go={go} selected={selected} setSelected={setSelected} onPrint={(codes) => { setPrintCodes(codes); go('print'); }} />
+            <InventoryTab go={go} lastBatch={lastBatch} clearBatch={() => setLastBatch(null)} selected={selected} setSelected={setSelected} onPrint={(codes) => { setPrintCodes(codes); go('print'); }} />
           )}
         </section>
       </div>
