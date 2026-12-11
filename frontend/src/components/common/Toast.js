@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useRef, useState } from 'react'
 
 const ToastContext = createContext(() => {});
 
+// Shows short messages ("Copied") at the bottom of the screen for 2.6 s. Wrap the app in it once.
 export function ToastProvider({ children }) {
   const [msg, setMsg] = useState(null);
   const timer = useRef();
@@ -18,4 +19,5 @@ export function ToastProvider({ children }) {
   );
 }
 
+// toast(text) from any component under ToastProvider.
 export const useToast = () => useContext(ToastContext);

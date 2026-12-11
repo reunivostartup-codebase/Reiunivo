@@ -1,6 +1,8 @@
 package com.reunivo.chat;
 
 import com.reunivo.common.Db;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,6 +46,20 @@ public class ChatRepository {
                 "SELECT id, tag_code, thread_id AS finder_id, sender, name, text, created_at FROM chat_messages "
                         + "WHERE tag_code = ? ORDER BY seq",
                 TO_MESSAGE, code);
+    }
+
+    /**
+     * The owner's inbox: every conversation on every tag they own, oldest first. Like findForOwner, the owner
+     * gets thread ids, never a finder's private id. Capped at the newest 2000 messages.
+     */
+    public List<ChatMessage> findForOwnerInbox(String ownerId) {
+        List<ChatMessage> messages = new ArrayList<>(jdbc.query(
+                "SELECT m.id, m.tag_code, m.thread_id AS finder_id, m.sender, m.name, m.text, m.created_at "
+                        + "FROM chat_messages m JOIN tags t ON t.code = m.tag_code "
+                        + "WHERE t.owner_id = ? AND t.status = 'active' ORDER BY m.seq DESC LIMIT 2000",
+                TO_MESSAGE, ownerId));
+        Collections.reverse(messages); // newest 2000, then oldest first
+        return messages;
     }
 
     /** Finds which finder a thread id belongs to, so the owner can reply to that finder. */

@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import useAuth from '../hooks/useAuth';
 import { useError } from '../components/common/ErrorDialog';
 import { Button, Card, Field, PasswordField } from '../components/common';
 import { ROUTES, homeFor } from '../constants/routes';
 import { isEmail, isMobile, normalizeMobile, onlyDigits } from '../utils/validators';
 
-const demo = [['Priya (user)', 'priya@demo.com', 'demo123'], ['Admin', 'admin@reunivo.app', 'admin123']];
+// texts: app.login.* and app.form.*
+const demo = [['demoUser', 'priya@demo.com', 'demo123'], ['demoAdmin', 'admin@reunivo.app', 'admin123']]; // label key, email, password
 
+// Log in with email or mobile. Sends a logged-in person on to where they were going (or their home page).
 export default function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const showError = useError();
   const { from, sessionEnded } = useLocation().state ?? {};
   const [method, setMethod] = useState('email'); // 'email' | 'mobile'
@@ -29,9 +33,9 @@ export default function Login() {
   const submit = async (e) => {
     e.preventDefault();
     if (!(isMail ? isEmail(form.id) : isMobile(form.id))) {
-      return setIdError(isMail ? 'Enter a valid email, like name@example.com' : 'Enter a valid 10-digit mobile number');
+      return setIdError(isMail ? t('app.form.invalidEmail') : t('app.form.invalidMobile'));
     }
-    if (!form.password) return setError('Enter your password');
+    if (!form.password) return setError(t('app.login.enterPassword'));
     const credentials = isMail ? { email: form.id.trim().toLowerCase() } : { mobile: normalizeMobile(form.id) };
     try {
       const u = await login({ ...credentials, password: form.password });
@@ -43,28 +47,29 @@ export default function Login() {
 
   return (
     <section className="narrow">
-      {sessionEnded && <p className="notice" role="status">Your session has ended. Log in again and you'll go straight back to where you were.</p>}
-      <p className="eyebrow">Welcome back</p>
-      <h1>Log in to Reunivo</h1>
-      <p className="lede">Activate new tags and see who's found your things.</p>
+      {sessionEnded && <p className="notice" role="status">{t('app.login.sessionEnded')}</p>}
+      <p className="eyebrow">{t('app.login.eyebrow')}</p>
+      <h1>{t('app.login.title')}</h1>
+      <p className="lede">{t('app.login.lede')}</p>
       <Card as="form" className="stack" onSubmit={submit} noValidate>
-        <div className="demo" role="group" aria-label="Log in with">
-          <button type="button" className="chip" aria-pressed={isMail} onClick={() => switchMethod('email')}>Email</button>
-          <button type="button" className="chip" aria-pressed={!isMail} onClick={() => switchMethod('mobile')}>Mobile number</button>
+        <div className="demo" role="group" aria-label={t('app.login.method')}>
+          <button type="button" className="chip" aria-pressed={isMail} onClick={() => switchMethod('email')}>{t('app.form.email')}</button>
+          <button type="button" className="chip" aria-pressed={!isMail} onClick={() => switchMethod('mobile')}>{t('app.form.mobile')}</button>
         </div>
-        <Field label={isMail ? 'Email' : 'Mobile number'} type={isMail ? 'email' : 'tel'} inputMode={isMail ? 'email' : 'numeric'} autoComplete={isMail ? 'email' : 'tel'}
-          placeholder={isMail ? 'name@example.com' : '10-digit mobile number'} value={form.id} error={idError}
+        <Field label={isMail ? t('app.form.email') : t('app.form.mobile')} type={isMail ? 'email' : 'tel'} inputMode={isMail ? 'email' : 'numeric'} autoComplete={isMail ? 'email' : 'tel'}
+          placeholder={isMail ? t('app.form.emailPlaceholder') : t('app.form.mobilePlaceholder')} value={form.id} error={idError}
           onChange={(e) => { setForm({ ...form, id: isMail ? e.target.value : onlyDigits(e.target.value) }); setIdError(''); }} required />
-        <PasswordField label="Password" autoComplete="current-password" value={form.password} error={error}
+        <PasswordField label={t('app.form.password')} autoComplete="current-password" value={form.password} error={error}
           onChange={(e) => { setForm({ ...form, password: e.target.value }); setError(''); }} required />
-        <Button type="submit" block>Log in</Button>
+        <Button type="submit" block>{t('app.login.submit')}</Button>
       </Card>
-      <p className="center muted">New to Reunivo? <Link className="link" to={ROUTES.SIGNUP}>Create an account</Link></p>
+      <p className="center muted">{t('app.login.newHere')}{' '}<Link className="link" to={ROUTES.SIGNUP}>{t('app.login.signUp')}</Link></p>
+      <p className="center muted small">{t('app.login.foundSomething')}{' '}<Link className="link" to={ROUTES.SCAN_FOUND}>{t('app.login.enterCode')}</Link>{' '}{t('app.login.noAccount')}</p>
       {import.meta.env.DEV && (
         <div className="demo">
-          <span className="muted small">Demo accounts:</span>
+          <span className="muted small">{t('app.login.demo')}</span>
           {demo.map(([label, email, password]) => (
-            <button key={email} type="button" className="chip" onClick={() => { setMethod('email'); setForm({ id: email, password }); setIdError(''); setError(''); }}>{label}</button>
+            <button key={email} type="button" className="chip" onClick={() => { setMethod('email'); setForm({ id: email, password }); setIdError(''); setError(''); }}>{t(`app.login.${label}`)}</button>
           ))}
         </div>
       )}

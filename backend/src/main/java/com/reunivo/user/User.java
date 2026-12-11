@@ -2,12 +2,15 @@ package com.reunivo.user;
 
 import java.util.Locale;
 
-/** A person with an account. The password is only ever kept as a BCrypt hash. */
-public record User(String id, String name, String email, String mobile, String passwordHash, Role role) {
+/**
+ * A person with an account. The password is only ever kept as a BCrypt hash.
+ * canGenerate: for admins, whether they may generate QR codes (the super admin decides).
+ */
+public record User(String id, String name, String email, String mobile, String passwordHash, Role role, boolean canGenerate) {
 
-    /** What the API may show: everything except the password hash. */
-    public UserView view() {
-        return new UserView(id, name, email, mobile, role.name().toLowerCase(Locale.ROOT));
+    /** What the API may show: everything except the password hash. The super admin may always generate. */
+    public UserView view(boolean superAdmin) {
+        return new UserView(id, name, email, mobile, role.name().toLowerCase(Locale.ROOT), superAdmin, role == Role.ADMIN && (canGenerate || superAdmin));
     }
 
     /** Keeps the hash out of logs. */

@@ -1,32 +1,39 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
-import { toError } from '../../services/errors';
+import { isSessionError, toError } from '../../services/errors';
 import Button from './Button';
-
-const TITLE = 'Oops!';
+import { useTranslation } from 'react-i18next';
 
 const ErrorContext = createContext(() => {});
 
 // One popup for every error in the app. Anything can call  showError(err, { onRetry })  from a catch block.
-// The text comes from src/constants/error.json (code -> message).
+// The text comes from the translations ("errors" in src/i18n/reunivo.json: code -> message).
 // err can be a caught error, an error object with a code, or just a code like 'INVALID_PASSWORD'.
 // With onRetry the popup shows a "Try again" button.
-export function ErrorProvider({ children }) {
+// A login error (UNAUTHORIZED: not logged in, or the session ended) has no "Try again": however the popup is
+// closed (OK, Escape, clicking outside) onSessionEnded runs, which logs the user out and opens /login (see App.js).
+export function ErrorProvider({ children, onSessionEnded }) {
   const [shown, setShown] = useState(null); // { info, onRetry }
   const showError = useCallback((err, { onRetry } = {}) => setShown({ info: toError(err), onRetry }), []);
-  const close = useCallback(() => setShown(null), []);
+  const sessionError = !!shown && isSessionError(shown.info.code);
+  const close = useCallback(() => {
+    setShown(null);
+    if (sessionError) onSessionEnded?.();
+  }, [sessionError, onSessionEnded]);
 
   return (
     <ErrorContext.Provider value={showError}>
       {children}
-      {shown && <ErrorDialog info={shown.info} onClose={close} onRetry={shown.onRetry && (() => { close(); shown.onRetry(); })} />}
+      {shown && <ErrorDialog info={shown.info} onClose={close} onRetry={!sessionError && shown.onRetry ? () => { close(); shown.onRetry(); } : undefined} />}
     </ErrorContext.Provider>
   );
 }
 
+// The popup itself: the error text, its reference for unexpected errors, Close and (optionally) Try again.
 function ErrorDialog({ info, onClose, onRetry }) {
   const ref = useRef(null);
   const titleId = useId();
   const textId = useId();
+  const { t } = useTranslation(); // texts: app.errorDialog.*
 
   useEffect(() => {
     ref.current?.focus();
@@ -48,12 +55,12 @@ function ErrorDialog({ info, onClose, onRetry }) {
           </span>
         </div>
         <div className="err-body">
-          <h2 id={titleId}>{TITLE}</h2>
+          <h2 id={titleId}>{t('app.errorDialog.title')}</h2>
           <p id={textId}>{info.message}</p>
           {info.detail && <p className="err-detail">{info.detail}</p>}
           <div className="err-actions">
-            <Button variant={onRetry ? 'ghost' : 'primary'} onClick={onClose}>Close</Button>
-            {onRetry && <Button onClick={onRetry}>Try again</Button>}
+            <Button variant={onRetry ? 'ghost' : 'primary'} onClick={onClose}>{t('app.errorDialog.close')}</Button>
+            {onRetry && <Button onClick={onRetry}>{t('app.errorDialog.retry')}</Button>}
           </div>
         </div>
       </div>
@@ -61,4 +68,5 @@ function ErrorDialog({ info, onClose, onRetry }) {
   );
 }
 
+// showError(err, { onRetry }) from any component under ErrorProvider.
 export const useError = () => useContext(ErrorContext);

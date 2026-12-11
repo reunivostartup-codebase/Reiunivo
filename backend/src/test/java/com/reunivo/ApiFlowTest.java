@@ -20,6 +20,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.reunivo.location.LocationRecord;
 import com.reunivo.location.LocationRepository;
+import com.reunivo.tag.Tag;
+import com.reunivo.tag.TagRepository;
 import jakarta.servlet.http.Cookie;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -55,6 +57,9 @@ class ApiFlowTest {
 
     @Autowired
     LocationRepository locations;
+
+    @Autowired
+    TagRepository tagRepository;
 
     private static final AtomicLong COUNTER = new AtomicLong(8_000_000_000L);
     private static MockHttpSession adminSession;
@@ -330,13 +335,12 @@ class ApiFlowTest {
     @Test
     void onlyAnAdminAssignsACodeToAnItem() throws Exception {
         String code = newUnassignedTag();
-        Map<String, Object> yes = Map.of("assign", true, "item", "Keys", "context", "end_user");
+        Map<String, Object> yes = Map.of("assign", true, "item", "Keys");
 
         postJson("/api/tags/" + code + "/assign", yes, newUser().session()).andExpect(status().isForbidden());
-        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", " ", "context", "end_user"), admin()).andExpect(status().isBadRequest());
-        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", "Keys", "context", "boss"), admin()).andExpect(status().isBadRequest());
+        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", " "), admin()).andExpect(status().isBadRequest());
         postJson("/api/tags/" + code + "/assign", yes, admin()).andExpect(status().isOk())
-                .andExpect(jsonPath("$.tag.assignment.item").value("Keys")).andExpect(jsonPath("$.tag.assignment.context").value("end_user"));
+                .andExpect(jsonPath("$.tag.assignment.item").value("Keys")).andExpect(jsonPath("$.tag.assignment.context").doesNotExist());
         postJson("/api/tags/" + code + "/assign", Map.of("assign", false), admin()).andExpect(jsonPath("$.tag.assignment").doesNotExist());
     }
 
@@ -361,7 +365,8 @@ class ApiFlowTest {
         Map<String, Object> item = Map.of("name", "  Gym bag ", "category", "Nonsense", "note", "Thanks!");
 
         postJson("/api/tags/activate", Map.of("code", code, "item", item), null).andExpect(status().isUnauthorized());
-        postJson("/api/tags/activate", Map.of("code", code, "item", item), admin()).andExpect(status().isForbidden());
+        // admins use the same activation as everyone else (their own tags), on a code of their own
+        postJson("/api/tags/activate", Map.of("code", newUnassignedTag(), "item", item), admin()).andExpect(status().isOk()).andExpect(jsonPath("$.tag.status").value("active"));
         postJson("/api/tags/activate", Map.of("code", code, "item", Map.of("name", "  ")), owner.session()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_ITEM_NAME"));
         postJson("/api/tags/activate", Map.of("code", "RV-12", "item", item), owner.session()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("TAG_NOT_FOUND"));
         postJson("/api/tags/activate", Map.of("code", "RV-999999999", "item", item), owner.session()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("TAG_NOT_FOUND"));
@@ -502,6 +507,130 @@ class ApiFlowTest {
     }
 
     @Test
+    void theOwnerInboxHasEveryThreadOnEveryOwnTag() throws Exception {
+        var owner = newUser();
+        var other = newUser();
+        String keys = activeTagFor(owner);
+        String bag = activeTagFor(owner);
+        String notMine = activeTagFor(other);
+        postJson("/api/chats/" + keys + "/messages", finderMessage(FINDER_A, "Found your keys"), null).andExpect(status().isCreated());
+        postJson("/api/chats/" + bag + "/messages", finderMessage(FINDER_B, "Found your bag"), null).andExpect(status().isCreated());
+        postJson("/api/chats/" + notMine + "/messages", finderMessage(FINDER_A, "Not for you"), null).andExpect(status().isCreated());
+
+        String inbox = getJson("/api/chats", owner.session()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages.length()").value(2))
+                .andExpect(jsonPath("$.messages[0].code").value(keys))
+                .andExpect(jsonPath("$.messages[1].code").value(bag))
+                .andExpect(jsonPath("$.messages[*].finderId", everyItem(startsWith("t-"))))
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(inbox.contains(FINDER_A));
+        assertFalse(inbox.contains("Not for you"));
+        getJson("/api/chats", null).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    void anAdminCanDeleteCodesGeneratedByMistakeButNeverALinkedTag() throws Exception {
+        var owner = newUser();
+        String linked = activeTagFor(owner);
+        String ready = newUnassignedTag();
+        JsonNode made = body(postJson("/api/tags/generate", Map.of("lines", List.of(Map.of("size", "keychain-3", "qty", 2))), admin()).andExpect(status().isCreated()));
+        String inactiveA = made.get("tags").get(0).get("code").asText();
+        String inactiveB = made.get("tags").get(1).get("code").asText();
+        var codes = Map.of("codes", List.of(inactiveA, inactiveB, ready, linked));
+
+        postJson("/api/tags/delete", codes, null).andExpect(status().isUnauthorized());
+        postJson("/api/tags/delete", codes, owner.session()).andExpect(status().isForbidden());
+        postJson("/api/tags/delete", Map.of("codes", List.of("nope")), admin()).andExpect(status().isBadRequest());
+
+        postJson("/api/tags/delete", codes, admin()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted.length()").value(3))
+                .andExpect(jsonPath("$.kept[0]").value(linked));
+        getJson("/api/tags/" + inactiveA, admin()).andExpect(status().isNotFound());
+        getJson("/api/tags/" + ready, admin()).andExpect(status().isNotFound());
+        getJson("/api/tags/" + linked, owner.session()).andExpect(status().isOk()).andExpect(jsonPath("$.tag.status").value("active"));
+
+        // the numbers are never handed out again
+        String next = body(postJson("/api/tags/generate", Map.of("lines", List.of(Map.of("size", "keychain-3", "qty", 1))), admin())).get("tags").get(0).get("code").asText();
+        assertTrue(Long.parseLong(next.substring(3)) > Long.parseLong(inactiveB.substring(3)));
+    }
+
+    @Test
+    void theSuperAdminManagesAdminsAndTheirQrAccess() throws Exception {
+        var helper = newUser();
+        var generate = Map.of("lines", List.of(Map.of("size", "keychain-3", "qty", 3)));
+
+        // the demo admin is the super admin locally
+        getJson("/api/me", admin()).andExpect(jsonPath("$.user.superAdmin").value(true)).andExpect(jsonPath("$.user.canGenerate").value(true));
+        getJson("/api/me", helper.session()).andExpect(jsonPath("$.user.superAdmin").value(false)).andExpect(jsonPath("$.user.canGenerate").value(false));
+
+        // only the super admin sees the team
+        getJson("/api/admin/team", null).andExpect(status().isUnauthorized());
+        getJson("/api/admin/team", helper.session()).andExpect(status().isForbidden());
+        postJson("/api/tags/generate", generate, helper.session()).andExpect(status().isForbidden());
+
+        // promote: the new admin can generate straight away, and their codes are counted
+        postJson("/api/admin/team/" + helper.id(), Map.of("role", "admin"), admin()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.member.role").value("admin")).andExpect(jsonPath("$.member.canGenerate").value(true));
+        JsonNode made = body(postJson("/api/tags/generate", generate, helper.session()).andExpect(status().isCreated()));
+        String batch = made.get("tags").get(0).get("batch").asText();
+        JsonNode team = body(getJson("/api/admin/team", admin()).andExpect(status().isOk()));
+        JsonNode me = null;
+        for (JsonNode m : team.get("members")) if (m.get("id").asText().equals(helper.id())) me = m;
+        assertEquals(3, me.get("generated").asLong());
+        assertEquals(batch, me.get("batches").get(0).get("batch").asText());
+
+        // switch QR generation off: a clear error, and the admin keeps the rest of the studio
+        postJson("/api/admin/team/" + helper.id(), Map.of("canGenerate", false), admin()).andExpect(jsonPath("$.member.canGenerate").value(false));
+        postJson("/api/tags/generate", generate, helper.session()).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("GENERATE_NOT_ALLOWED"));
+        getJson("/api/me", helper.session()).andExpect(jsonPath("$.user.canGenerate").value(false)).andExpect(jsonPath("$.user.role").value("admin"));
+
+        // demote back to a user
+        postJson("/api/admin/team/" + helper.id(), Map.of("role", "user"), admin()).andExpect(jsonPath("$.member.role").value("user"));
+        postJson("/api/tags/ready", Map.of("codes", List.of(made.get("tags").get(0).get("code").asText())), helper.session()).andExpect(status().isForbidden());
+
+        // the super admin can't be changed, and bad input is refused
+        JsonNode superAdmin = body(getJson("/api/me", admin())).get("user");
+        postJson("/api/admin/team/" + superAdmin.get("id").asText(), Map.of("role", "user"), admin()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CANT_CHANGE_SUPER_ADMIN"));
+        postJson("/api/admin/team/" + helper.id(), Map.of("role", "boss"), admin()).andExpect(status().isBadRequest());
+        postJson("/api/admin/team/nobody", Map.of("role", "admin"), admin()).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void browsersSubscribeToScanAlerts() throws Exception {
+        var owner = newUser();
+        String key = body(getJson("/api/push/key", null).andExpect(status().isOk())).get("key").asText();
+        assertEquals(87, key.length());
+
+        var good = Map.of("endpoint", "https://fcm.googleapis.com/fcm/send/abc", "keys", Map.of("p256dh",
+                "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", "auth", "BTBZMqHH6r4Tts7J_aSIgg"));
+        postJson("/api/push/subscribe", good, null).andExpect(status().isUnauthorized());
+        postJson("/api/push/subscribe", good, owner.session()).andExpect(status().isCreated());
+        postJson("/api/push/subscribe", Map.of("endpoint", "https://evil.example/x", "keys", good.get("keys")), owner.session())
+                .andExpect(status().isBadRequest());
+        postJson("/api/push/subscribe", Map.of("endpoint", "https://fcm.googleapis.com/x"), owner.session()).andExpect(status().isBadRequest());
+        postJson("/api/push/unsubscribe", Map.of("endpoint", "https://fcm.googleapis.com/fcm/send/abc"), owner.session()).andExpect(status().isOk());
+    }
+
+    @Test
+    void theOwnerCanMarkAnItemLostAndFound() throws Exception {
+        var owner = newUser();
+        var other = newUser();
+        String code = activeTagFor(owner);
+        String url = "/api/tags/" + code + "/lost";
+
+        postJson(url, Map.of("lost", true), owner.session()).andExpect(status().isOk()).andExpect(jsonPath("$.tag.lostSince").isNotEmpty());
+        String since = body(getJson("/api/tags/" + code, owner.session())).get("tag").get("lostSince").asText();
+        postJson(url, Map.of("lost", true), owner.session()).andExpect(jsonPath("$.tag.lostSince").value(since)); // keeps the first report
+        getJson("/api/found/" + code, null).andExpect(jsonPath("$.tag.lostSince").value(since)); // the finder sees it is missed
+
+        postJson(url, Map.of("lost", true), null).andExpect(status().isUnauthorized());
+        postJson(url, Map.of("lost", false), other.session()).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        postJson("/api/tags/" + newUnassignedTag() + "/lost", Map.of("lost", true), owner.session()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TAG_NOT_ACTIVE"));
+
+        postJson(url, Map.of("lost", false), owner.session()).andExpect(status().isOk()).andExpect(jsonPath("$.tag.lostSince").isEmpty());
+    }
+
+    @Test
     void chatChecksTheMessageAndWhoIsSending() throws Exception {
         String code = activeTagFor(newUser());
         String url = "/api/chats/" + code + "/messages";
@@ -533,6 +662,57 @@ class ApiFlowTest {
         }
         postJson(url, finderMessage("flood-finder-1", "one too many"), null).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
         postJson(url, finderMessage("calm-finder-22", "hello"), null).andExpect(status().isCreated()); // other people are not affected
+    }
+
+    /** A request that seems to come from this visitor address, so rate-limit tests don't affect the others. */
+    private static MockHttpServletRequestBuilder from(MockHttpServletRequestBuilder request, String address) {
+        return request.with(r -> {
+            r.setRemoteAddr(address);
+            return r;
+        });
+    }
+
+    @Test
+    void aFinderCantFloodAnOwnerByInventingNewFinderIds() throws Exception {
+        String url = "/api/chats/" + activeTagFor(newUser()) + "/messages";
+        for (int i = 0; i < 60; i++) {
+            mvc.perform(from(post(url), "10.0.0.61").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(finderMessage("rotating-finder-" + i, "spam " + i)))).andExpect(status().isCreated());
+        }
+        mvc.perform(from(post(url), "10.0.0.61").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(finderMessage("rotating-finder-x", "spam")))).andExpect(status().isTooManyRequests());
+        postJson(url, finderMessage("calm-finder-33", "hello"), null).andExpect(status().isCreated()); // other visitors are not affected
+    }
+
+    @Test
+    void theFinderPageCantBeUsedToReadEveryTagInOneGo() throws Exception {
+        for (int i = 0; i < 60; i++) {
+            mvc.perform(from(get("/api/found/RV-000000001"), "10.0.0.62")).andExpect(status().isOk());
+        }
+        mvc.perform(from(get("/api/found/RV-000000002"), "10.0.0.62")).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
+    }
+
+    @Test
+    void aScanOrMessageOnATagWithoutAnItemStillWorks() throws Exception {
+        // Activation always saves an item, but older rows might not have one. The owner's alert must not break the request.
+        var owner = newUser();
+        String code = tagRepository.reserveCodes(1).get(0);
+        tagRepository.insert(new Tag(code, null, "keychain-3", Tag.ACTIVE, owner.id(), "B-OLD", java.time.Instant.now(), null, null, List.of(), null));
+
+        postJson("/api/tags/" + code + "/events", Map.of("event", Map.of("type", "scan", "place", "Gate 2")), null).andExpect(status().isOk());
+        postJson("/api/chats/" + code + "/messages", finderMessage(FINDER_A, "Found it"), null).andExpect(status().isCreated());
+    }
+
+    @Test
+    void aHugeRequestBodyIsRefusedBeforeAnythingElse() throws Exception {
+        String huge = "{\"value\":{\"x\":\"" + "a".repeat(2_100_000) + "\"}}";
+        mvc.perform(put("/api/settings/design").contentType(MediaType.APPLICATION_JSON).content(huge))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        // a big but allowed setting (an uploaded graphic) still saves
+        String big = "{\"value\":{\"x\":\"" + "a".repeat(500_000) + "\"}}";
+        mvc.perform(put("/api/settings/design").cookie(cookieOf(admin())).contentType(MediaType.APPLICATION_JSON).content(big))
+                .andExpect(status().isOk());
     }
 
     // ---- location ------------------------------------------------------------------------------------------

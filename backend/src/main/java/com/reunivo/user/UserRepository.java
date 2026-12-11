@@ -1,5 +1,6 @@
 package com.reunivo.user;
 
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class UserRepository {
 
-    private static final String SELECT = "SELECT id, name, email, mobile, password_hash, role FROM users ";
+    private static final String SELECT = "SELECT id, name, email, mobile, password_hash, role, can_generate FROM users ";
 
     /** Turns one database row into a User. */
     private static final RowMapper<User> TO_USER = (row, rowNumber) -> new User(
@@ -21,7 +22,8 @@ public class UserRepository {
             row.getString("email"),
             row.getString("mobile"),
             row.getString("password_hash"),
-            Role.valueOf(row.getString("role")));
+            Role.valueOf(row.getString("role")),
+            row.getBoolean("can_generate"));
 
     private final JdbcTemplate jdbc;
 
@@ -29,18 +31,37 @@ public class UserRepository {
         this.jdbc = jdbc;
     }
 
+    /** The account with this id, if any. */
     public Optional<User> findById(String id) {
         return jdbc.query(SELECT + "WHERE id = ?", TO_USER, id).stream().findFirst();
     }
 
+    /** The account with this (lower-case) email, if any. */
     public Optional<User> findByEmail(String email) {
         return jdbc.query(SELECT + "WHERE email = ?", TO_USER, email).stream().findFirst();
     }
 
+    /** The account with this mobile number, if any. */
     public Optional<User> findByMobile(String mobile) {
         return jdbc.query(SELECT + "WHERE mobile = ?", TO_USER, mobile).stream().findFirst();
     }
 
+    /** Everyone, admins first, then by name. For the super admin's Team page. */
+    public List<User> findAll() {
+        return jdbc.query(SELECT + "ORDER BY CASE WHEN role = 'ADMIN' THEN 0 ELSE 1 END, name", TO_USER);
+    }
+
+    /** Makes the account an admin or a normal user. */
+    public void setRole(String id, Role role) {
+        jdbc.update("UPDATE users SET role = ? WHERE id = ?", role.name(), id);
+    }
+
+    /** Switches an admin's QR generation on or off. */
+    public void setCanGenerate(String id, boolean canGenerate) {
+        jdbc.update("UPDATE users SET can_generate = ? WHERE id = ?", canGenerate, id);
+    }
+
+    /** How many accounts exist (DemoDataSeeder only seeds an empty database). */
     public long count() {
         Long total = jdbc.queryForObject("SELECT COUNT(*) FROM users", Long.class);
         return total == null ? 0 : total;
@@ -49,7 +70,7 @@ public class UserRepository {
     /** Throws DuplicateKeyException if the email or mobile is already taken (the table has unique rules for both). */
     public void insert(User user) {
         jdbc.update(
-                "INSERT INTO users (id, name, email, mobile, password_hash, role) VALUES (?, ?, ?, ?, ?, ?)",
-                user.id(), user.name(), user.email(), user.mobile(), user.passwordHash(), user.role().name());
+                "INSERT INTO users (id, name, email, mobile, password_hash, role, can_generate) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                user.id(), user.name(), user.email(), user.mobile(), user.passwordHash(), user.role().name(), user.canGenerate());
     }
 }

@@ -1,5 +1,9 @@
 # Reunivo
 
+> **New here? Read the complete developer guide: [docs/README.md](docs/README.md)** (features, business rules,
+> frontend, backend, API, data model, security, push notifications, i18n, testing, deployment). Hosting costs:
+> [docs/reunivo-hosting-costs.html](docs/reunivo-hosting-costs.html).
+
 QR lost & found tags. Two parts, each in its own folder with its own README, so you can split them into two repositories whenever you like (each folder is self-contained):
 
 | Folder | What | Stack |
@@ -25,7 +29,7 @@ Frontend only, with no backend (the mock API answers): `cd frontend && npm run d
 ## How they connect
 
 - The frontend calls `/api/...`. In `npm run dev:api`, Vite forwards those to `localhost:8080`, so the browser sees one address and the session cookie works.
-- Every error is `{ "code": "..." }`. The frontend maps each code to a message in `frontend/src/constants/error.json`. The backend's `ErrorCode` enum uses the same names. Add a new code in both.
+- Every error is `{ "code": "..." }`. The frontend maps each code to a message under `errors` in `frontend/src/i18n/reunivo.json`. The backend's `ErrorCode` enum uses the same names. Add a new code in both.
 - The frontend's mock API (`frontend/src/mocks/handlers.js`) and the Java backend implement the same contract. The backend's README has the full list.
 
 ## Splitting into two repositories

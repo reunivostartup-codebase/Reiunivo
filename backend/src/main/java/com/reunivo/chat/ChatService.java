@@ -5,6 +5,7 @@ import com.reunivo.common.ErrorCode;
 import com.reunivo.common.RateLimiter;
 import com.reunivo.common.Validators;
 import com.reunivo.config.AppProperties;
+import com.reunivo.push.PushService;
 import com.reunivo.tag.Tag;
 import com.reunivo.tag.TagService;
 import com.reunivo.user.User;
@@ -38,13 +39,15 @@ public class ChatService {
     private final ThreadIds threadIds;
     private final RateLimiter limiter;
     private final AppProperties props;
+    private final PushService push;
 
-    public ChatService(ChatRepository messages, TagService tags, ThreadIds threadIds, RateLimiter limiter, AppProperties props) {
+    public ChatService(ChatRepository messages, TagService tags, ThreadIds threadIds, RateLimiter limiter, AppProperties props, PushService push) {
         this.messages = messages;
         this.tags = tags;
         this.threadIds = threadIds;
         this.limiter = limiter;
         this.props = props;
+        this.push = push;
     }
 
     /** With a finderId: that finder's own conversation. Without one: all conversations, for the tag's owner. */
@@ -55,6 +58,12 @@ public class ChatService {
         }
         requireOwner(tag, user);
         return messages.findForOwner(tag.code());
+    }
+
+    /** Every conversation across the logged-in owner's tags (401 when nobody is logged in). */
+    public List<ChatMessage> inbox(Optional<User> user) {
+        User owner = user.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+        return messages.findForOwnerInbox(owner.id());
     }
 
     /** Saves a message and returns it the way the sender should see it. */
@@ -87,6 +96,7 @@ public class ChatService {
         String name = Validators.truncate(Validators.clean(input.name()), NAME_MAX);
         ChatMessage message = new ChatMessage(newId(), tag.code(), finderId, "finder", name, text, Instant.now());
         messages.insert(message, threadIds.of(finderId));
+        push.messaged(tag.ownerId(), tag.code(), TagService.itemName(tag), name, text); // the owner's phone gets the message
         return message;
     }
 

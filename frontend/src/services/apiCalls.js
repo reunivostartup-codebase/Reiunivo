@@ -1,45 +1,73 @@
 import { endpoints } from './apiConfig';
 import invokeAPI from './invokeAPI';
 
-// credentials = { email, password } or { mobile, password }
-export const loginApi = (credentials) =>
-  invokeAPI({ url: endpoints.login, method: 'POST', body: credentials });
+// One function per API call. Each resolves to the server's JSON or throws an ApiError (see invokeAPI.js).
+// The real backend knows who is logged in from the session cookie. The mock API (src/mocks) can't read that
+// cookie, so calls that need a login also pass userId, sent as the x-user-id header (the backend ignores it).
+const who = (userId) => (userId ? { 'x-user-id': userId } : undefined);
+const tagUrl = (code, action = '') => `${endpoints.tags}/${encodeURIComponent(code)}${action && `/${action}`}`;
 
+// ---- Login ----
+// credentials = { email, password } or { mobile, password } -> { user }
+export const loginApi = (credentials) => invokeAPI({ url: endpoints.login, method: 'POST', body: credentials });
+// Who is logged in now, with their current role and access. -> { user }
+export const meApi = (userId) => invokeAPI({ url: endpoints.me, headers: who(userId) });
 export const logoutApi = () => invokeAPI({ url: endpoints.logout, method: 'POST' });
-
-// data = { name, email, mobile, password }. Both email and mobile are required to register.
+// data = { name, email, mobile, password }. Both email and mobile are required to register. -> { user }
 export const signupApi = (data) => invokeAPI({ url: endpoints.signup, method: 'POST', body: data });
 
+// ---- An owner's tags (all -> { tag } unless noted) ----
+// The tags this person may see. -> { tags }
 export const getTagsApi = () => invokeAPI({ url: endpoints.tags });
-export const getTagApi = (code) => invokeAPI({ url: `${endpoints.tags}/${encodeURIComponent(code)}` });
-export const activateTagApi = (code, item, ownerId) => invokeAPI({ url: `${endpoints.tags}/activate`, method: 'POST', body: { code, item, ownerId } });
+export const getTagApi = (code) => invokeAPI({ url: tagUrl(code) });
+// Link a free tag to item = { name, category, note }. ownerId is only read by the mock API.
+export const activateTagApi = (code, item, ownerId) => invokeAPI({ url: `${endpoints.tags}/activate`, method: 'POST', body: { code, item, ownerId }, headers: who(ownerId) });
 // Change what a tag protects (name, category, note) so it can be reused for something else. Owner only.
-export const updateTagApi = (code, item, userId) =>
-  invokeAPI({ url: `${endpoints.tags}/${encodeURIComponent(code)}/update`, method: 'POST', body: { item }, headers: { 'x-user-id': userId } });
-export const addTagEventApi = (code, event) => invokeAPI({ url: `${endpoints.tags}/${encodeURIComponent(code)}/events`, method: 'POST', body: { event } });
+export const updateTagApi = (code, item, userId) => invokeAPI({ url: tagUrl(code, 'update'), method: 'POST', body: { item }, headers: who(userId) });
+// The owner reports the item lost (true) or back with them (false). The tag comes back with lostSince.
+export const setLostApi = (code, lost, userId) => invokeAPI({ url: tagUrl(code, 'lost'), method: 'POST', body: { lost }, headers: who(userId) });
+// A finder page's event = { type: 'scan' | 'message', place, finder, text }. -> { ok }
+export const addTagEventApi = (code, event) => invokeAPI({ url: tagUrl(code, 'events'), method: 'POST', body: { event } });
 
-// Chat. Finder: pass finderId (a private random id kept in their browser). Owner: pass userId (sent as x-user-id).
-// The server decides who may read or write, assigns ids and timestamps, and checks the text.
-const who = (userId) => (userId ? { 'x-user-id': userId } : undefined);
+// ---- Chat ----
+// Finder: pass finderId (a private random id kept in their browser). Owner: pass userId.
+// The server decides who may read or write, assigns ids and timestamps, and checks the text. -> { messages }
 export const getChatApi = (code, { finderId, userId } = {}) =>
   invokeAPI({ url: `${endpoints.chats}/${encodeURIComponent(code)}${finderId ? `?finderId=${encodeURIComponent(finderId)}` : ''}`, headers: who(userId) });
+// Owner inbox: every conversation on every tag the owner has, in one call. Thread ids only, never finder ids.
+export const getInboxApi = (userId) => invokeAPI({ url: endpoints.chats, headers: who(userId) });
+// payload = { from: 'finder', finderId, name, text } or { from: 'owner', to: threadId, text }. -> { message }
 export const sendChatApi = (code, payload, userId) =>
   invokeAPI({ url: `${endpoints.chats}/${encodeURIComponent(code)}/messages`, method: 'POST', body: payload, headers: who(userId) });
 
-// Public lookup used by the finder page (no login).
+// ---- Finder (no login) ----
+// The public view of a tag for the finder page. -> { tag }
 export const getFoundTagApi = (code) => invokeAPI({ url: `${endpoints.found}/${encodeURIComponent(code)}` });
-
-// The finder's approximate position. code is the tag being viewed, or null on the lookup page.
+// The finder's approximate position. code is the tag being viewed, or null on the lookup page. -> { ok }
 export const sendLocationApi = ({ code, lat, lng }) => invokeAPI({ url: endpoints.sendLocation, method: 'POST', body: { code, lat, lng } });
-
-// Admin: generate a batch. lines = [{ size: 'sticker-square-2.5', qty: 10 }, ...]. Every new code starts inactive.
-export const generateTagsApi = (lines, userId) => invokeAPI({ url: endpoints.generate, method: 'POST', body: { lines }, headers: who(userId) });
-// Admin "Activate": generated codes become claimable and scannable.
-export const markReadyApi = (codes, userId) => invokeAPI({ url: endpoints.ready, method: 'POST', body: { codes }, headers: who(userId) });
-// Admin "Assign to Item": { assign: false } or { assign: true, item, context: 'admin_test' | 'end_user' }.
-export const assignTagApi = (code, body, userId) => invokeAPI({ url: `${endpoints.tags}/${encodeURIComponent(code)}/assign`, method: 'POST', body, headers: who(userId) });
 // The printed short code (K7M2QXP or RV-K7M2QXP) -> { code } of the tag.
 export const resolveShortApi = (shortCode) => invokeAPI({ url: `${endpoints.short}/${encodeURIComponent(shortCode)}` });
+
+// ---- Admin ----
+// Generate a batch. lines = [{ size: 'sticker-square-2.5', qty: 10 }, ...]. Every new code starts inactive. -> { tags }
+export const generateTagsApi = (lines, userId) => invokeAPI({ url: endpoints.generate, method: 'POST', body: { lines }, headers: who(userId) });
+// Delete codes generated by mistake. Only unclaimed codes go; linked ones come back in kept. -> { deleted, kept }
+export const deleteTagsApi = (codes, userId) => invokeAPI({ url: endpoints.deleteTags, method: 'POST', body: { codes }, headers: who(userId) });
+// "Activate": generated codes become claimable and scannable. -> { tags }
+export const markReadyApi = (codes, userId) => invokeAPI({ url: endpoints.ready, method: 'POST', body: { codes }, headers: who(userId) });
+// "Assign to Item": body = { assign: false } or { assign: true, item }. -> { tag }
+export const assignTagApi = (code, body, userId) => invokeAPI({ url: tagUrl(code, 'assign'), method: 'POST', body, headers: who(userId) });
 // Studio settings: 'lostfound' | 'design' | 'print'. { value } is null until an admin saves them.
 export const getSettingsApi = (name) => invokeAPI({ url: `${endpoints.settings}/${name}` });
 export const saveSettingsApi = (name, value, userId) => invokeAPI({ url: `${endpoints.settings}/${name}`, method: 'PUT', body: { value }, headers: who(userId) });
+// Super admin: everyone with an account and the QR codes each admin generated. -> { members, untracked }
+export const getTeamApi = (userId) => invokeAPI({ url: endpoints.team, headers: who(userId) });
+// Super admin: change = { role?: 'admin' | 'user', canGenerate?: boolean }. -> { member }
+export const changeMemberApi = (memberId, change, userId) =>
+  invokeAPI({ url: `${endpoints.team}/${encodeURIComponent(memberId)}`, method: 'POST', body: change, headers: who(userId) });
+
+// ---- Scan alerts (Web Push) ----
+// The server's public key. -> { key }
+export const getPushKeyApi = () => invokeAPI({ url: `${endpoints.push}/key` });
+// Link this browser's subscription ({ endpoint, keys }) to the logged-in person. -> { ok }
+export const subscribePushApi = (subscription, userId) => invokeAPI({ url: `${endpoints.push}/subscribe`, method: 'POST', body: subscription, headers: who(userId) });

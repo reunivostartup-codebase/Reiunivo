@@ -21,18 +21,22 @@ public final class Validators {
     /** The random id a finder's browser keeps (a UUID, or a short fallback). */
     private static final Pattern FINDER_ID = Pattern.compile("^[A-Za-z0-9-]{8,64}$");
 
+    /** A valid email address (see EMAIL). */
     public static boolean isEmail(String value) {
         return value != null && EMAIL.matcher(value.trim()).matches();
     }
 
+    /** A 10-digit mobile number. */
     public static boolean isMobile(String value) {
         return value != null && MOBILE.matcher(value.trim()).matches();
     }
 
+    /** A record code such as RV-000000001. */
     public static boolean isTagCode(String value) {
         return value != null && TAG_CODE.matcher(value).matches();
     }
 
+    /** A finder's private browser id (letters, digits and dashes, 8 to 64 long). */
     public static boolean isFinderId(String value) {
         return value != null && FINDER_ID.matcher(value).matches();
     }
@@ -42,6 +46,7 @@ public final class Validators {
         return value == null ? "" : value.replaceAll("[\\u0000-\\u001f\\u007f]", " ").trim();
     }
 
+    /** Cuts the text to at most max characters. value must not be null (pass it through clean first). */
     public static String truncate(String value, int max) {
         return value.length() <= max ? value : value.substring(0, max);
     }

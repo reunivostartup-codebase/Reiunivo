@@ -1,6 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import Icon from './Icon';
 
-const FLOW = [['products', 'Products'], ['lostfound', 'Lost & Found'], ['design', 'Design'], ['print', 'Print']];
+const FLOW = ['products', 'design', 'print']; // labels in studio.header.flow
 
 // Page title for a studio section: icon tile, serif title (with an optional coral accent), intro text and actions.
 export default function StudioHeader({ icon, tone = 'coral', title, accent, sub, step, go, children }) {
@@ -19,16 +20,17 @@ export default function StudioHeader({ icon, tone = 'coral', title, accent, sub,
   );
 }
 
-// Products → Lost & Found → Design → Print. Steps before the current one show a tick.
+// Products → Design → Print. Steps before the current one show a tick.
 function Steps({ current, go }) {
-  const at = FLOW.findIndex(([key]) => key === current);
+  const { t } = useTranslation();
+  const at = FLOW.indexOf(current);
   return (
-    <ol className="flow-steps" aria-label="Production steps">
-      {FLOW.map(([key, label], i) => (
+    <ol className="flow-steps" aria-label={t('studio.header.flowLabel')}>
+      {FLOW.map((key, i) => (
         <li key={key} className={i < at ? 'done' : i === at ? 'on' : ''}>
           <button type="button" onClick={() => go?.(key)} aria-current={i === at ? 'step' : undefined}>
             <span className="flow-dot">{i < at ? <Icon name="check" size={16} /> : i + 1}</span>
-            <span>{label}</span>
+            <span>{t(`studio.header.flow.${key}`)}</span>
           </button>
         </li>
       ))}

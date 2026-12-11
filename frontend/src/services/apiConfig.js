@@ -3,9 +3,13 @@ export const getBaseUrl = () => import.meta.env.VITE_API_URL || globalThis.locat
 
 export const endpoints = {
   login: '/api/login',
+  me: '/api/me',
+  push: '/api/push',
+  team: '/api/admin/team',
   tags: '/api/tags',
   generate: '/api/tags/generate',
   ready: '/api/tags/ready',
+  deleteTags: '/api/tags/delete',
   short: '/api/s',
   settings: '/api/settings',
   chats: '/api/chats',

@@ -1,3 +1,4 @@
+// A friendly "nothing here" block: big icon, title, short text and an optional button.
 export default function EmptyState({ icon = '🏷️', title, children, action }) {
   return (
     <div className="empty">

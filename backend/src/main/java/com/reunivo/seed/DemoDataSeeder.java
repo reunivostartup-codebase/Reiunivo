@@ -40,6 +40,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.encoder = encoder;
     }
 
+    /** At start-up: adds the demo users and tags when rv.seed-demo-data is on and the database has no users. */
     @Override
     @Transactional // all or nothing: a half-filled demo database would be confusing
     public void run(ApplicationArguments args) {
@@ -47,9 +48,9 @@ public class DemoDataSeeder implements ApplicationRunner {
             return;
         }
 
-        users.insert(new User("u1", "Priya Sharma", "priya@demo.com", "9876543210", encoder.encode("demo123"), Role.USER));
-        users.insert(new User("u2", "Rahul Verma", "rahul@demo.com", "9876500001", encoder.encode("demo123"), Role.USER));
-        users.insert(new User("a1", "Reunivo Team", "admin@reunivo.app", "9876500002", encoder.encode("admin123"), Role.ADMIN));
+        users.insert(new User("u1", "Priya Sharma", "priya@demo.com", "9876543210", encoder.encode("demo123"), Role.USER, true));
+        users.insert(new User("u2", "Rahul Verma", "rahul@demo.com", "9876500001", encoder.encode("demo123"), Role.USER, true));
+        users.insert(new User("a1", "Reunivo Team", "admin@reunivo.app", "9876500002", encoder.encode("admin123"), Role.ADMIN, true));
 
         // Eight tag codes: RV-000000001 to RV-000000008 on a fresh database. Short codes are added by ShortCodes.
         List<String> codes = tags.reserveCodes(8);
@@ -73,10 +74,10 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     private void addActive(String code, String size, String ownerId, String activatedAt, TagItem item) {
-        tags.insert(new Tag(code, null, size, Tag.ACTIVE, ownerId, "B-2026-01", Instant.parse(activatedAt), item, null, List.of()));
+        tags.insert(new Tag(code, null, size, Tag.ACTIVE, ownerId, "B-2026-01", Instant.parse(activatedAt), item, null, List.of(), null));
     }
 
     private void addFree(String code, String size, String status) {
-        tags.insert(new Tag(code, null, size, status, null, "B-2026-02", null, null, null, List.of()));
+        tags.insert(new Tag(code, null, size, status, null, "B-2026-02", null, null, null, List.of(), null));
     }
 }

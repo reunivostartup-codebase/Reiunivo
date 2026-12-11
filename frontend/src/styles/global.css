@@ -108,23 +108,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .note { font-family: var(--hand); font-size: 1.15rem; line-height: 1.35; background: var(--gold-soft); border-radius: 16px; padding: 14px 18px; }
 .note span { color: var(--ink-soft); font-size: .95rem; }
 
-/* ---------- Home ---------- */
-.home { display: grid; gap: 22px; padding-top: 16px; }
-.home-title { font-size: clamp(2.6rem, 7vw, 4.6rem); line-height: 1; }
-.home-title em { font-style: normal; color: var(--gold); }
-.paths { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 8px; }
-.path { display: grid; gap: 8px; text-decoration: none; padding: 28px; transition: transform .2s, box-shadow .2s, border-color .2s; }
-.path:hover { transform: translateY(-3px); border-color: var(--ink); box-shadow: 0 18px 30px -22px rgba(43, 29, 62, .6); }
-.path:first-child { background: var(--night); color: #fff; border-color: var(--night); }
-.path:first-child p { color: #E3D9F0; }
-.path-icon { font-size: 2.2rem; }
-.path p { color: var(--ink-soft); }
-.path-cta { font-weight: 700; color: var(--gold); margin-top: 6px; }
-.path:last-child .path-cta { color: var(--ink); }
-.home-how { display: flex; flex-wrap: wrap; gap: 10px 26px; padding: 18px 24px; }
-.home-how span { display: flex; gap: 10px; align-items: center; font-weight: 600; }
-.home-how b { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--gold-soft); color: var(--ink); font-size: .85rem; }
-
 /* ---------- Scanner box ---------- */
 .scanner { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; background: var(--night); overflow: hidden; }
 .scanner::before { content: ''; position: absolute; inset: 18% 30%; border: 3px solid var(--gold); border-radius: 14px; }
@@ -226,9 +209,9 @@ th { font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color:
 .chat-msg--me p { background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
 .chat-msg--them { align-self: flex-start; }
 .chat-msg--them p { background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line); border-bottom-left-radius: 6px; }
-.chat-form { display: flex; gap: 8px; }
-.chat-form input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 999px; background: var(--sheet); padding: 10px 16px; }
-.chat-form input:focus { outline: none; border-color: var(--ink); }
+.chat-form { display: flex; gap: 8px; align-items: flex-end; }
+.chat-form textarea { flex: 1; min-width: 0; resize: none; max-height: 140px; field-sizing: content; border: 1.5px solid var(--line); border-radius: 22px; background: var(--sheet); padding: 10px 16px; line-height: 1.4; }
+.chat-form textarea:focus { outline: none; border-color: var(--ink); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
 
 /* Tag code input: "RV-" sits inside the field, the user types only the digits. */
@@ -367,17 +350,6 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .studio-tab { display: flex; gap: 12px; align-items: center; white-space: nowrap; border: 0; background: transparent; color: #E4DCEE; padding: 11px 14px; border-radius: 14px; font: 600 .98rem var(--sans); cursor: pointer; }
 .studio-tab:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 .studio-tab[aria-current="page"] { background: var(--lavender); color: var(--plum); box-shadow: 0 8px 18px -10px rgba(184, 161, 217, .9); }
-.side-help { display: none; }
-@media (min-width: 960px) {
-  .side-help { margin-top: auto; margin-bottom: 70px; position: relative; z-index: 1; display: flex; gap: 12px; align-items: center; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .12); background: #3A2C47; color: #fff; cursor: pointer; font: inherit; }
-  .side-help small { display: block; color: #C9BFD6; font-size: .8rem; }
-}
-.side-help-play { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--lavender); color: var(--plum); flex: none; }
-.side-blobs { position: absolute; left: -40px; bottom: -40px; width: 200px; height: 130px; pointer-events: none; background:
-  radial-gradient(circle at 30% 70%, var(--coral) 0 38px, transparent 39px),
-  radial-gradient(circle at 75% 85%, var(--turquoise) 0 46px, transparent 47px),
-  radial-gradient(circle at 55% 40%, rgba(184, 161, 217, .7) 0 34px, transparent 35px); opacity: .85; }
-@media (max-width: 959px) { .side-blobs { display: none; } }
 .studio-body { min-width: 0; display: flex; flex-direction: column; }
 .studio-top { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 14px clamp(16px, 3vw, 32px) 0; }
 .user-chip { display: flex; align-items: center; gap: 10px; }
@@ -476,6 +448,7 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .act--lavender { background: var(--lavender-soft); color: #5E3F93; }
 .act--turquoise { background: var(--turquoise-soft); color: #176F6F; }
 .act--coral { background: var(--gold-soft); color: #C2392C; }
+.act--danger { background: var(--red-soft); color: var(--red); }
 .selected-panel .tag-art { filter: drop-shadow(0 10px 18px rgba(48, 32, 57, .18)); }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; font-size: .9rem; }
 .facts dt { color: var(--ink-soft); }
@@ -569,3 +542,218 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .success-text { flex: 1 1 260px; min-width: 0; display: grid; gap: 2px; }
 .success-text small { color: var(--ink-soft); }
 .notice { padding: 12px 16px; border-radius: 14px; background: var(--lavender-soft); color: var(--plum); font-weight: 600; }
+
+/* ---------- Lost items ---------- */
+.badge--lost { background: var(--red-soft); color: var(--red); font-size: .72rem; padding: 2px 8px; margin-left: 4px; }
+.lost-card.is-lost { border-color: #F3B9BF; background: linear-gradient(180deg, var(--red-soft), var(--sheet) 70%); }
+.lost-banner { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--red-soft); color: #8A1424; font-weight: 600; }
+.list-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+
+/* ---------- Counts ---------- */
+.unread-count, .nav-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--coral); color: #fff; font-size: .75rem; font-weight: 800; flex: none; }
+.nav-count { min-width: 20px; height: 20px; margin-left: 6px; font-size: .7rem; }
+
+/* ---------- Messages inbox ---------- */
+.inbox { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.inbox > * { min-width: 0; }
+.inbox-list, .inbox-view { padding: 16px; }
+/* The chat panel fits under the page header, so focusing the reply box never scrolls the page. */
+.inbox-view { display: grid; height: max(440px, calc(100dvh - 270px)); }
+@media (min-width: 860px) {
+  .inbox { grid-template-columns: 340px minmax(0, 1fr); }
+  .inbox-list { max-height: max(440px, calc(100dvh - 270px)); overflow-y: auto; }
+}
+@media (max-width: 859px) {
+  .inbox--open .inbox-list { display: none; }   /* phones: the open chat takes the whole width */
+  .inbox:not(.inbox--open) .inbox-view { display: none; }
+}
+@media (max-width: 520px) { .convo-item-link { display: none; } .inbox-view { padding: 12px; } }
+.inbox-filter { display: grid; gap: 10px; margin-bottom: 12px; }
+.inbox-filter .demo { justify-content: flex-start; }
+.inbox-item-select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; background: var(--sheet); padding: 9px 12px; }
+.inbox-empty { padding: 18px 6px; text-align: center; }
+.convo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.convo { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; text-decoration: none; transition: background .15s; }
+.convo:hover { background: var(--paper); }
+.convo.is-active { background: var(--lavender-soft); }
+.convo .item-icon { width: 42px; height: 42px; font-size: 1.25rem; border-radius: 12px; }
+.convo-body { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.convo-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.convo-top strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convo-top time { color: var(--ink-soft); font-size: .78rem; flex: none; }
+.convo-item { font-size: .82rem; color: #7D5FB0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convo-preview { font-size: .88rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convo.is-unread .convo-preview { color: var(--ink); font-weight: 600; }
+.convo-view { min-width: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; min-height: 0; }
+.convo-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.convo-head .item-icon { width: 44px; height: 44px; font-size: 1.3rem; border-radius: 12px; }
+.convo-head-text { flex: 1; min-width: 0; }
+.convo-head-text p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convo-head-text a { color: #7D5FB0; font-weight: 600; text-decoration: none; }
+.convo-back { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; text-decoration: none; font-weight: 800; background: var(--paper); flex: none; }
+@media (min-width: 860px) { .convo-back { display: none; } }  /* wide screens show the list beside the chat */
+.convo-item-link { padding: 8px 14px; font-size: .9rem; }
+.chat-log--fill { height: auto; min-height: 0; }
+.chat-day { align-self: center; font-size: .75rem; font-weight: 700; color: var(--ink-soft); }
+.chat-day span { background: var(--sheet); padding: 3px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
+.inbox-view > .empty { align-self: center; }
+
+/* Phones: the nav links get their own scrollable row under the logo (there are three of them now). */
+@media (max-width: 720px) {
+  .nav-inner { flex-wrap: wrap; height: auto; row-gap: 6px; padding-top: 10px; padding-bottom: 8px; }
+  .nav nav { order: 3; width: 100%; margin-left: 0; overflow-x: auto; scrollbar-width: none; }
+  .nav nav a { white-space: nowrap; display: inline-flex; align-items: center; }
+  .nav-inner > .bell { margin-left: auto; }
+  .nav-inner > .bell ~ .btn { margin-left: 0; }
+}
+
+/* ---------- Motion (Messages, chat, lost items) ----------
+   Only transform and opacity are animated: the browser does these on the GPU without re-laying-out the page,
+   so scrolling and the existing animations (pop, fade, scan, blink) are not affected. Everything here is skipped
+   for people who ask their system for reduced motion. */
+@keyframes rv-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes rv-from-right { from { opacity: 0; transform: translateX(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes rv-from-left { from { opacity: 0; transform: translateX(-14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes rv-slide-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes rv-count-pop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes rv-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes rv-alarm { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-12deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Inbox: rows rise in one after another (max ~0.25 s in total), the open chat slides in. */
+  .convo-list > li { animation: rv-rise .32s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(min(var(--i, 0), 8) * 30ms); }
+  .convo { transition: background .15s, transform .18s cubic-bezier(.2, .8, .3, 1); }
+  @media (hover: hover) { .convo:hover { transform: translateX(3px); } }   /* touch screens: no hover nudge that sticks after a tap */
+  .convo:active { transform: translateX(1px) scale(.99); }
+  .convo-view { animation: rv-rise .3s cubic-bezier(.2, .8, .3, 1) both; }
+  @media (max-width: 859px) { .convo-view { animation-name: rv-slide-in; } }   /* phones: the chat comes in from the right */
+
+  /* Chat bubbles: yours come in from the right, theirs from the left. Only new bubbles animate. */
+  .chat-msg--me { animation: rv-from-right .26s cubic-bezier(.2, .8, .3, 1) both; transform-origin: bottom right; }
+  .chat-msg--them { animation: rv-from-left .26s cubic-bezier(.2, .8, .3, 1) both; transform-origin: bottom left; }
+  .chat-day { animation: rv-rise .3s ease-out both; }
+  .chat-form .btn:active:not(:disabled) { transform: scale(.94); }
+
+  /* Counts pop when they appear or change. */
+  .unread-count, .nav-count { animation: rv-count-pop .38s cubic-bezier(.2, 1.4, .4, 1) both; }
+
+  /* Lost: the badge pops, the card rises in its new state, the siren wiggles once, and the finder's banner drops in. */
+  .badge--lost { display: inline-block; animation: rv-count-pop .38s cubic-bezier(.2, 1.4, .4, 1) both; }
+  .lost-card { animation: rv-rise .3s cubic-bezier(.2, .8, .3, 1) both; }
+  .lost-card.is-lost .h3 { display: inline-block; transform-origin: 12% 60%; animation: rv-alarm .7s .15s ease-in-out both; }
+  .lost-banner { animation: rv-drop .35s cubic-bezier(.2, .8, .3, 1) both; }
+}
+
+/* ---------- Phones (owner and finder pages) ----------
+   Comes last so it wins. Tighter gutters and card padding, readable step labels, icon + title kept side by side,
+   full-width actions, and the finder's location box without the extra frame. */
+.split > .item-icon + div { flex: 1 1 0; min-width: 0; }   /* the title shrinks beside its icon instead of wrapping under it */
+@media (max-width: 640px) {
+  .steps li { flex-direction: column; gap: 4px; font-size: .72rem; text-align: center; line-height: 1.2; }
+  .steps li span { font-size: .8rem; }
+  .split--between > .btn { flex: 1 1 100%; }   /* a card's main action spans the card once it drops below the text */
+  .page-header > .btn { width: 100%; }
+}
+@media (max-width: 480px) {
+  .wrap { padding-left: 16px; padding-right: 16px; }   /* sides only: .page is also .wrap and keeps its top padding */
+  .card { padding: 16px; border-radius: 18px; }
+  .page { gap: 16px; padding-bottom: 40px; }
+  .narrow { gap: 12px; }
+  .lede { font-size: 1rem; }
+  .item-icon--lg { width: 52px; height: 52px; font-size: 1.6rem; border-radius: 14px; }
+  .found-head { gap: 12px; }
+  .where { border: 0; padding: 0; border-radius: 0; }
+  .where legend { padding: 0; margin-bottom: 4px; }
+  .thanks { padding: 30px 14px 18px; }
+  .thanks h2 { font-size: 1.4rem; }
+  .modal { padding: 20px; }
+  .modal .row-btns { flex-direction: column-reverse; }   /* the main action on top, under your thumb */
+  .modal .row-btns .btn { width: 100%; }
+  .chat-log:not(.chat-log--starters):not(.chat-log--fill) { height: 260px; }
+  .item-card { padding: 14px; gap: 12px; }
+  .item-card .item-icon { width: 42px; height: 42px; font-size: 1.3rem; }
+}
+@media (max-width: 400px) {
+  .nav nav a { padding: 6px 7px; font-size: .84rem; }
+  .nav-count { margin-left: 4px; }
+}
+
+/* ---------- Admin view switch (nav and studio top bar) ---------- */
+.view-switch { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 4px; font: 700 .9rem var(--sans); color: inherit; cursor: pointer; white-space: nowrap; }
+.view-switch-track { position: relative; width: 38px; height: 22px; border-radius: 999px; background: var(--line); transition: background .2s; flex: none; }
+.view-switch-thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .2s; }
+.view-switch[aria-checked="true"] .view-switch-track { background: var(--coral); }
+.view-switch[aria-checked="true"] .view-switch-thumb { transform: translateX(16px); }
+.studio-top .view-switch { margin-right: auto; }
+@media (max-width: 720px) { .nav-inner > .view-switch { margin-left: auto; } .nav-inner > .view-switch ~ .bell { margin-left: 0; } }
+
+/* ---------- Team & access (super admin) ---------- */
+.member-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.member { display: grid; gap: 12px; padding: 16px 18px; }
+@media (min-width: 900px) { .member { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; } }
+.member-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.member-who small { flex-basis: 100%; overflow-wrap: anywhere; }
+.badge--admin { background: var(--lavender-soft); color: #5E3F93; }
+.badge--super { background: var(--gold-soft); color: #C2392C; }
+.member-stats summary { cursor: pointer; }
+.member-stats ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: .9rem; }
+.member-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.member-actions .switch-row { gap: 10px; }
+
+/* ---------- Motion II (studio and everyday pages) ----------
+   Small, one-shot touches in the brand colours. transform/opacity only (no layout work), short, and off for reduced motion. */
+@keyframes rv-tab-in { from { transform: scaleX(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rv-dot-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.8); opacity: .35; } }
+@keyframes rv-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes rv-blob-drift { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(6px, 4px) rotate(6deg); } }
+@keyframes rv-wave { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-10deg) scale(1.05); } 60% { transform: rotate(6deg); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Each studio section rises in when you open it; its cards follow one after another. */
+  .studio-main { animation: rv-rise .35s cubic-bezier(.2, .8, .3, 1) both; }
+  .studio-main .stat-row > *, .member-list > li, .product-grid > *, .paths > * { animation: rv-rise .4s cubic-bezier(.2, .8, .3, 1) both; }
+  .stat-row > :nth-child(2), .member-list > li:nth-child(2) { animation-delay: 50ms; }
+  .stat-row > :nth-child(3), .member-list > li:nth-child(3) { animation-delay: 100ms; }
+  .stat-row > :nth-child(4), .member-list > li:nth-child(n + 4) { animation-delay: 150ms; }
+
+  /* Sidebar: the chosen section's pill grows in from the left. */
+  .studio-tab[aria-current="page"] { animation: rv-tab-in .28s cubic-bezier(.2, .8, .3, 1) both; transform-origin: left center; }
+  .studio-tab svg { transition: transform .2s cubic-bezier(.2, 1.4, .4, 1); }
+  @media (hover: hover) { .studio-tab:hover svg { transform: scale(1.15) rotate(-6deg); } }
+
+  /* "In use" pills breathe; the logo and item icons wave hello on hover. */
+  .status-pill--active::before { animation: rv-dot-pulse 2.2s ease-in-out infinite; }
+  @media (hover: hover) {
+    .logo:hover svg, .studio-brand:hover .studio-brand-mark { animation: rv-wave .6s ease-in-out; }
+    .item-card:hover .item-icon, .convo:hover .item-icon { animation: rv-wave .5s ease-in-out; }
+  }
+
+  /* Empty states float gently; the finder's thank-you blobs drift. */
+  .empty-icon { display: inline-block; animation: rv-float 3.2s ease-in-out infinite; }
+  .thanks::before { animation: rv-blob-drift 7s ease-in-out infinite; }
+  .thanks::after { animation: rv-blob-drift 8s ease-in-out infinite reverse; }
+
+  /* Every button gives a little under your finger. */
+  .btn:active:not(:disabled), .act:active:not(:disabled), .chip:active { transform: scale(.96); }
+  .act, .chip { transition: transform .12s ease, background .15s, border-color .15s; }
+}
+
+/* ---------- Intro (first visit in a tab; never on finder pages, see components/layout/IntroSplash.js) ----------
+   The logo's four pieces fly in from four sides and settle, then the cover fades. 1.3 s in all, clicks pass through. */
+@keyframes rv-intro-piece { from { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes rv-intro-settle { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes rv-intro-out { to { opacity: 0; transform: scale(1.04); } }
+.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--paper); pointer-events: none;
+  animation: rv-intro-out .35s ease-in .95s both; }
+.intro-mark { width: 84px; height: auto; overflow: visible; animation: rv-intro-settle .35s ease-out .62s both; }
+.intro-mark > * { transform-box: fill-box; transform-origin: center; animation: rv-intro-piece .55s cubic-bezier(.2, 1.2, .4, 1) both; }
+.intro-mark > :nth-child(1) { --dx: -120px; --dy: -40px; --r: -40deg; }
+.intro-mark > :nth-child(2) { --dx: -80px; --dy: 120px; --r: 30deg; animation-delay: .08s; }
+.intro-mark > :nth-child(3) { --dx: 130px; --dy: -60px; --r: 45deg; animation-delay: .16s; }
+.intro-mark > :nth-child(4) { --dx: 90px; --dy: 110px; --r: 0deg; animation-delay: .24s; }
+
+/* ---------- Scan alerts setup (push/AlertsSetup.js) ---------- */
+.alerts-setup { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--lavender-soft); }
+.alerts-setup--on { background: var(--turquoise-soft); }
+.alerts-setup--denied, .alerts-setup--install { background: #FFF4E5; color: #7A4B00; }
+.alerts-setup p { margin: 0; }

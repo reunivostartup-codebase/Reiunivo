@@ -4,8 +4,9 @@ import { sendLocationApi } from '../services/apiCalls';
 // Finder location, only when the finder asks to share it while reporting a found item. Nothing happens on page load.
 // request() shows the browser's own "Allow location?" prompt; once allowed, the position goes to POST /api/sendlocation.
 // status: 'idle' | 'asking' | 'shared' | 'denied' | 'unavailable'. place is a readable text for the owner.
-export const LOCATION_DECIMALS = 4; // about 11 m: precise enough to find the item, and the finder chose to share it
+const LOCATION_DECIMALS = 4; // about 11 m: precise enough to find the item, and the finder chose to share it
 
+// Returns { status, place, request } for the tag with this code (null on the lookup page).
 export default function useSendLocation(code) {
   const [status, setStatus] = useState('idle');
   const [place, setPlace] = useState('');

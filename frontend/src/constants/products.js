@@ -1,32 +1,42 @@
 // The only physical print products, their sizes and faces. Every measurement is in millimetres.
 // A tag's `size` is a key like sticker-square-2.5, sticker-circle-1, bagtag-card or keychain-3
 // (the backend checks the same keys in TagService.SIZE).
+// Names and labels come from the "studio" texts (src/i18n/reunivo.json) and are read each time they're used.
+import i18n from '../i18n';
 
+// An object whose values are texts looked up when read: { a: t('prefix.a'), ... }. Object.entries etc. still work.
+const textsFor = (prefix, keys) => Object.defineProperties({}, Object.fromEntries(keys.map((k) => [k, {
+  enumerable: true, get: () => i18n.t(`${prefix}.${k}`),
+}])));
+
+// The sizes (in cm) offered for stickers and keychains.
 export const CM_SIZES = [1, 1.5, 2, 2.5, 3, 3.5, 4];
 
+// Each product: its display name and hint, the sizes it comes in and the faces that get printed.
 export const PRODUCTS = {
   sticker: {
-    label: 'QR Code Sticker',
-    hint: 'Front only. Square with rounded corners, or circular.',
-    shapes: { square: 'Square', circle: 'Circular' },
+    get label() { return i18n.t('studio.products.names.sticker'); },
+    get hint() { return i18n.t('studio.products.hints.sticker'); },
+    shapes: textsFor('studio.products.shapes', ['square', 'circle']),
     sizes: CM_SIZES,
     faces: ['front'],
   },
   bagtag: {
-    label: 'PVC Bag Tag',
-    hint: 'Regular PVC ATM card size, opening at the top. Branding on the front, QR on the back.',
+    get label() { return i18n.t('studio.products.names.bagtag'); },
+    get hint() { return i18n.t('studio.products.hints.bagtag'); },
     sizes: ['card'],
     faces: ['front', 'back'],
   },
   keychain: {
-    label: 'Circular Keychain',
-    hint: 'Printable disc. Branding on the front, QR on the back.',
+    get label() { return i18n.t('studio.products.names.keychain'); },
+    get hint() { return i18n.t('studio.products.hints.keychain'); },
     sizes: CM_SIZES,
     faces: ['front', 'back'],
   },
 };
 
-export const FACE_LABELS = { front: 'Front', back: 'Back' };
+// "Front" / "Back", for the face pickers.
+export const FACE_LABELS = textsFor('studio.faces', ['front', 'back']);
 
 // ISO/IEC 7810 ID-1 card (85.60 x 53.98 mm), used upright, with a standard 12.7 x 3.2 mm slot punch near the top.
 export const CARD = { w: 53.98, h: 85.6, radius: 3.18, slot: { w: 12.7, h: 3.2, top: 4 } };
@@ -35,6 +45,7 @@ export const CARD = { w: 53.98, h: 85.6, radius: 3.18, slot: { w: 12.7, h: 3.2, 
 export const MIN_QR_MM = 12;
 export const MIN_TEXT_MM = 1.6;
 
+// The size key for a product choice, e.g. ('sticker', 2.5, 'square') -> "sticker-square-2.5".
 export const sizeKey = (product, size, shape) =>
   product === 'sticker' ? `sticker-${shape}-${size}` : product === 'bagtag' ? 'bagtag-card' : `keychain-${size}`;
 
@@ -49,18 +60,26 @@ export function parseSize(key = '') {
   return parseSize('sticker-square-2');
 }
 
+// The faces printed for a size key: ['front'] or ['front', 'back'].
+export const facesOf = (key) => PRODUCTS[parseSize(key).product].faces;
+
+// The face that carries the QR: the back on two-sided products, otherwise the front.
+export const qrFaceOf = (key) => (facesOf(key).includes('back') ? 'back' : 'front');
+
+// The full name of a size, e.g. "Square sticker, 2.5 cm".
 export function sizeLabel(key) {
   const { product, shape, size } = parseSize(key);
-  if (product === 'bagtag') return 'PVC Bag Tag · ATM card size';
-  if (product === 'keychain') return `Keychain · ${size} cm disc`;
-  return `${PRODUCTS.sticker.shapes[shape]} sticker · ${size} x ${size} cm QR`;
+  if (product === 'bagtag') return i18n.t('studio.sizes.bagtag');
+  if (product === 'keychain') return i18n.t('studio.sizes.keychain', { size });
+  return i18n.t('studio.sizes.sticker', { shape: PRODUCTS.sticker.shapes[shape], size });
 }
 
+// A compact name of a size, for tables and chips.
 export const shortSizeLabel = (key) => {
   const { product, shape, size } = parseSize(key);
-  if (product === 'bagtag') return 'Bag tag';
-  if (product === 'keychain') return `Keychain ${size} cm`;
-  return `${shape === 'circle' ? 'Round' : 'Square'} ${size} cm`;
+  if (product === 'bagtag') return i18n.t('studio.sizes.shortBagtag');
+  if (product === 'keychain') return i18n.t('studio.sizes.shortKeychain', { size });
+  return i18n.t(shape === 'circle' ? 'studio.sizes.shortRound' : 'studio.sizes.shortSquare', { size });
 };
 
 // The printable face of a product: its cut outline and where the QR naturally sits.
@@ -80,22 +99,20 @@ export function faceGeometry(key) {
   return { product, shape: 'rounded', w, h: qr * 1.62, radius: w * 0.14, qr };
 }
 
-// Which artwork elements each face may carry. Required ones can't be hidden.
-export const FACE_RULES = {
-  sticker: { front: { required: ['qr', 'url'], optional: ['brand', 'scan', 'deco'] } },
-  bagtag: {
-    front: { required: ['brand'], optional: ['alert', 'graphic', 'deco'] },
-    back: { required: ['qr', 'url'], optional: ['brand', 'scan', 'alert', 'graphic', 'deco'] },
-  },
-  keychain: { front: { required: ['brand'], optional: ['graphic', 'deco'] }, back: { required: ['qr', 'url'], optional: ['brand', 'scan', 'deco'] } },
+// The artwork elements each face must show; the admin can't hide these. (Which elements a face has at all
+// comes from its default layout in utils/artwork.js.)
+export const REQUIRED_ELEMENTS = {
+  sticker: { front: ['qr', 'url'] },
+  bagtag: { front: ['brand'], back: ['qr', 'url'] },
+  keychain: { front: ['brand'], back: ['qr', 'url'] },
 };
 
-export const ELEMENT_LABELS = {
-  qr: 'QR code', url: 'Short URL', brand: 'REUNIVO logo', scan: 'Scan instruction', alert: 'Alert message', graphic: 'Graphic', deco: 'Decorative shapes',
-};
-export const SCAN_TEXT = 'SCAN ME IF FOUND';
+// Display names of the artwork elements.
+export const ELEMENT_LABELS = textsFor('studio.elements', ['qr', 'url', 'brand', 'scan', 'alert', 'deco']);
+// The instruction printed down both sides of the QR face ("SCAN ME IF FOUND").
+export const scanText = () => i18n.t('studio.scanText');
 
-// Phase 1 item categories. "Other" is #20, the brief left that slot blank.
+// Phase 1 item categories. The names are data (saved on items), not display texts, so they stay here. "Other" is #20, the brief left that slot blank.
 export const ITEM_CATEGORIES = {
   'Mobile phones': '📱', Earbuds: '🎧', Laptops: '💻', 'Chargers and adapters': '🔌', 'Power banks': '🔋',
   'Water bottles': '🧴', Backpacks: '🎒', Wallets: '👛', Keys: '🔑', Suitcases: '🧳', 'Lunch boxes': '🍱',
@@ -105,11 +122,11 @@ export const ITEM_CATEGORIES = {
 
 // Items saved before the new list still show an icon.
 export const OLD_CATEGORY_ICONS = { Wallet: '👛', Bag: '🎒', Phone: '📱', Laptop: '💻', Luggage: '🧳', Pet: '🐶' };
+// The emoji for an item category, old names included.
 export const categoryIcon = (name) => ITEM_CATEGORIES[name] ?? OLD_CATEGORY_ICONS[name] ?? '📦';
 
-export const ASSIGN_CONTEXTS = { admin_test: 'Admin Test', end_user: 'End User' };
-
-export const STATUS_LABELS = { inactive: 'Inactive', unassigned: 'Ready', active: 'In use' };
+// Display names of a tag's status.
+export const STATUS_LABELS = textsFor('studio.status', ['inactive', 'unassigned', 'active']);
 
 // Saved artwork layouts are per product (and per sticker shape), shared by every size of it.
 export const designKey = (key) => {

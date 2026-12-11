@@ -1,5 +1,8 @@
 # Reunivo backend
 
+> The complete guide for the whole project is [docs/README.md](../docs/README.md). This file covers backend details
+> and the Neon set-up.
+
 The Java API for Reunivo (QR lost & found tags).
 **Spring Boot 3 · Java 17 · Maven · PostgreSQL on Neon.**
 
@@ -113,7 +116,7 @@ backend/
 
 ## 4. The API
 
-Every error answers `{ "code": "SOME_CODE" }`. The website turns each code into a message (`frontend/src/constants/error.json`), so no wording lives here. "Logged in" means the session cookie `RVSESSION`.
+Every error answers `{ "code": "SOME_CODE" }`. The website turns each code into a message (`errors` in `frontend/src/i18n/reunivo.json`), so no wording lives here. "Logged in" means the session cookie `RVSESSION`.
 
 | Endpoint | Who | Body → answer |
 |---|---|---|

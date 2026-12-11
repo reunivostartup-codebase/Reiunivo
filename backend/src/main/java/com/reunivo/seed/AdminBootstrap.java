@@ -5,6 +5,7 @@ import com.reunivo.config.AppProperties;
 import com.reunivo.user.Role;
 import com.reunivo.user.User;
 import com.reunivo.user.UserRepository;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -28,6 +29,7 @@ public class AdminBootstrap implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminBootstrap.class);
     private static final int PASSWORD_MIN = 6;
+    private static final int PASSWORD_MAX_BYTES = 72; // BCrypt only looks at the first 72 bytes, the same rule as sign-up
 
     private final AppProperties props;
     private final UserRepository users;
@@ -39,6 +41,7 @@ public class AdminBootstrap implements ApplicationRunner {
         this.encoder = encoder;
     }
 
+    /** At start-up: creates the admin from rv.admin.* when it is configured and no such account exists yet. */
     @Override
     public void run(ApplicationArguments args) {
         AppProperties.Admin admin = props.admin();
@@ -49,8 +52,11 @@ public class AdminBootstrap implements ApplicationRunner {
         String email = admin.email().trim().toLowerCase(Locale.ROOT);
         String mobile = admin.mobile().trim();
         // Stop at start-up with a clear message, rather than creating a broken account.
-        if (!Validators.isEmail(email) || !Validators.isMobile(mobile) || admin.password().length() < PASSWORD_MIN) {
-            throw new IllegalStateException("RV_ADMIN_EMAIL must be a valid email, RV_ADMIN_MOBILE exactly 10 digits, and RV_ADMIN_PASSWORD at least 6 characters.");
+        String password = admin.password();
+        if (!Validators.isEmail(email) || !Validators.isMobile(mobile) || password.length() < PASSWORD_MIN
+                || password.getBytes(StandardCharsets.UTF_8).length > PASSWORD_MAX_BYTES) {
+            throw new IllegalStateException("RV_ADMIN_EMAIL must be a valid email, RV_ADMIN_MOBILE exactly 10 digits, "
+                    + "and RV_ADMIN_PASSWORD 6 to 72 characters.");
         }
 
         if (users.findByEmail(email).isPresent() || users.findByMobile(mobile).isPresent()) {
@@ -59,7 +65,7 @@ public class AdminBootstrap implements ApplicationRunner {
         }
 
         String name = Validators.truncate(Validators.clean(admin.name()), 60);
-        users.insert(new User("a-" + UUID.randomUUID(), name.isEmpty() ? "Admin" : name, email, mobile, encoder.encode(admin.password()), Role.ADMIN));
+        users.insert(new User("a-" + UUID.randomUUID(), name.isEmpty() ? "Admin" : name, email, mobile, encoder.encode(password), Role.ADMIN, true));
         log.info("Admin bootstrap: created the admin account {}. Remove RV_ADMIN_PASSWORD from your settings now.", email);
     }
 }

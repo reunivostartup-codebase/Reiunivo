@@ -4,13 +4,14 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { ErrorProvider, ToastProvider } from '../components/common';
 import { AppProvider } from '../context/AppContext';
 import { routes } from '../routes';
+import { createEndSession } from '../routes/endSession';
 
 // Renders the real app (real routes, providers and mock data) starting at `path`.
 export function renderApp(path = '/', { user } = {}) {
   if (user) sessionStorage.setItem('rv-user', JSON.stringify(user));
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const utils = render(
-    <ErrorProvider>
+    <ErrorProvider onSessionEnded={createEndSession(router)}>
       <AppProvider>
         <ToastProvider>
           <RouterProvider router={router} />
@@ -22,4 +23,4 @@ export function renderApp(path = '/', { user } = {}) {
 }
 
 export const PRIYA = { id: 'u1', name: 'Priya Sharma', email: 'priya@demo.com', role: 'user' };
-export const ADMIN = { id: 'a1', name: 'Reunivo Team', email: 'admin@reunivo.app', role: 'admin' };
+export const ADMIN = { id: 'a1', name: 'Reunivo Team', email: 'admin@reunivo.app', mobile: '9876500002', role: 'admin', superAdmin: true, canGenerate: true };

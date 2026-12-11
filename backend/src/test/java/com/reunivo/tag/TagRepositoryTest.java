@@ -33,10 +33,15 @@ class TagRepositoryTest {
     @Autowired
     org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+    /** Generates a batch with no recorded creator. */
+    private List<Tag> generate(List<TagService.BatchLine> lines) {
+        return tagService.generate(lines, null);
+    }
+
     /** Makes a brand-new unassigned tag and returns its code. */
     private String newFreeTag() {
         String code = tags.reserveCodes(1).get(0);
-        tags.insert(new Tag(code, null, "sticker-square-2", Tag.UNASSIGNED, null, "B-TEST", null, null, null, List.of()));
+        tags.insert(new Tag(code, null, "sticker-square-2", Tag.UNASSIGNED, null, "B-TEST", null, null, null, List.of(), null));
         return code;
     }
 
@@ -115,7 +120,7 @@ class TagRepositoryTest {
 
     @Test
     void aBatchCanMixSizesAndEveryCodeStartsInactiveWithItsOwnShortCode() {
-        List<Tag> created = tagService.generate(List.of(
+        List<Tag> created = generate(List.of(
                 new TagService.BatchLine("sticker-circle-2.5", 2), new TagService.BatchLine("bagtag-card", 1)));
 
         assertEquals(3, created.size());
@@ -129,7 +134,7 @@ class TagRepositoryTest {
 
     @Test
     void anInactiveCodeCanOnlyBeClaimedAfterAnAdminActivatesIt() {
-        String code = tagService.generate(List.of(new TagService.BatchLine("keychain-3", 1))).get(0).code();
+        String code = generate(List.of(new TagService.BatchLine("keychain-3", 1))).get(0).code();
         TagItem item = new TagItem("Keys", "Keys", "");
 
         assertFalse(tags.activate(code, "u1", item, Instant.now()));
@@ -139,7 +144,7 @@ class TagRepositoryTest {
 
     @Test
     void aShortCodeLeadsBackToItsTagWithOrWithoutThePrintedPrefix() {
-        Tag tag = tagService.generate(List.of(new TagService.BatchLine("sticker-square-1", 1))).get(0);
+        Tag tag = generate(List.of(new TagService.BatchLine("sticker-square-1", 1))).get(0);
 
         assertEquals(tag.code(), tagService.resolveShortCode(tag.shortCode()));
         assertEquals(tag.code(), tagService.resolveShortCode("rv-" + tag.shortCode().toLowerCase()));
@@ -150,18 +155,42 @@ class TagRepositoryTest {
     void anAdminCanAssignAnItemAndClearItAgain() {
         String code = newFreeTag();
 
-        Tag assigned = tagService.assign(code, true, "Keys", "admin_test");
+        Tag assigned = tagService.assign(code, true, "Keys");
         assertEquals("Keys", assigned.assignment().item());
-        assertEquals("admin_test", assigned.assignment().context());
-        assertThrows(ApiException.class, () -> tagService.assign(code, true, "Keys", "someone"));
-        assertNull(tagService.assign(code, false, null, null).assignment());
+        assertThrows(ApiException.class, () -> tagService.assign(code, true, " "));
+        assertNull(tagService.assign(code, false, null).assignment());
     }
 
     @Test
     void badBatchesAreRefused() {
-        assertThrows(ApiException.class, () -> tagService.generate(List.of(new TagService.BatchLine("sticker-square-5", 1))));
-        assertThrows(ApiException.class, () -> tagService.generate(List.of(new TagService.BatchLine("bagtag-card", 501))));
-        assertThrows(ApiException.class, () -> tagService.generate(List.of()));
+        assertThrows(ApiException.class, () -> generate(List.of(new TagService.BatchLine("sticker-square-5", 1))));
+        assertThrows(ApiException.class, () -> generate(List.of(new TagService.BatchLine("bagtag-card", 501))));
+        assertThrows(ApiException.class, () -> generate(List.of()));
+        // a huge qty must be refused, not overflow the total into a small (or negative) number that passes the limit
+        assertThrows(ApiException.class, () -> generate(List.of(
+                new TagService.BatchLine("bagtag-card", Integer.MAX_VALUE), new TagService.BatchLine("bagtag-card", 2))));
+    }
+
+    @Test
+    void markReadyLoadsTheTagsInTheOrderGivenAndSkipsUnknownCodes() {
+        List<Tag> made = generate(List.of(new TagService.BatchLine("keychain-3", 2)));
+        String a = made.get(0).code();
+        String b = made.get(1).code();
+
+        List<Tag> ready = tagService.markReady(List.of(b, "RV-999999998", a));
+
+        assertEquals(List.of(b, a), ready.stream().map(Tag::code).toList());
+        assertTrue(ready.stream().allMatch(t -> Tag.UNASSIGNED.equals(t.status())));
+    }
+
+    @Test
+    void batchCountsCanBeReadForOneAdmin() {
+        tagService.generate(List.of(new TagService.BatchLine("keychain-3", 2)), "team-test-admin");
+
+        List<TagRepository.BatchCount> mine = tags.batchCountsBy("team-test-admin");
+        assertEquals(1, mine.size());
+        assertEquals(2, mine.get(0).codes());
+        assertTrue(tags.batchCountsBy("nobody").isEmpty());
     }
 
     @Test
@@ -169,7 +198,7 @@ class TagRepositoryTest {
         String existing = newFreeTag();
         jdbc.update("DELETE FROM tag_counter");
 
-        String next = tagService.generate(List.of(new TagService.BatchLine("sticker-square-1", 2))).get(0).code();
+        String next = generate(List.of(new TagService.BatchLine("sticker-square-1", 2))).get(0).code();
 
         assertTrue(Long.parseLong(next.substring(3)) > Long.parseLong(existing.substring(3))); // continues after the highest code
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM tag_counter", Integer.class));

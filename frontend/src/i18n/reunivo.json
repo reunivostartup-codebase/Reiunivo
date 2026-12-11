@@ -1,0 +1,816 @@
+{
+  "app": {
+    "chatPanel": {
+      "label": "Chat",
+      "owner": "Owner",
+      "empty": "Say hello. The owner will see this straight away."
+    },
+    "codeField": {
+      "label": "Tag code",
+      "placeholder": "K7M2QXP"
+    },
+    "errorDialog": {
+      "title": "Oops!",
+      "close": "Close",
+      "retry": "Try again"
+    },
+    "itemCard": {
+      "newMessages_one": "{{count}} new message",
+      "newMessages_other": "{{count}} new messages",
+      "recentlyScanned": "Recently scanned",
+      "scanned": "Scanned"
+    },
+    "logo": {
+      "home": "Reunivo home",
+      "wordmark": "reunivo"
+    },
+    "numberSlider": {
+      "enterNumber": "Enter a number.",
+      "range": "Use {{min}} to {{max}} {{unit}}.",
+      "decrease": "Decrease {{label}}",
+      "slider": "{{label}} slider",
+      "increase": "Increase {{label}}"
+    },
+    "passwordField": {
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "qrScanner": {
+      "preview": "Camera preview",
+      "start": "Scan with camera",
+      "stop": "Stop camera"
+    },
+    "stepIndicator": {
+      "label": "Progress"
+    },
+    "timeline": {
+      "aFinder": "A finder",
+      "message": "{{finder}} sent a message",
+      "scanned": "Tag scanned",
+      "quote": "“{{text}}”"
+    },
+    "alertsBell": {
+      "aFinder": "A finder",
+      "message": "{{finder}} found your {{item}} and sent a message",
+      "scan": "Someone just scanned the tag on your {{item}}",
+      "title": "Alerts",
+      "unread": "Alerts, {{count}} new",
+      "empty": "No new scans. We'll tell you here when someone scans or reports one of your items."
+    },
+    "nav": {
+      "main": "Main",
+      "myTags": "My tags",
+      "messages": "Messages",
+      "activate": "Activate a tag",
+      "unread": ", {{count}} new",
+      "skip": "Skip to content",
+      "logIn": "Log in",
+      "logOut": "Log out",
+      "loggedOut": "You’ve been logged out",
+      "tagline": "Every lost thing has a way home.",
+      "copyright": "© 2026 Reunivo",
+      "adminView": "Admin view"
+    },
+    "logout": {
+      "title": "Log out of Reunivo?",
+      "text": "You’ll need to log in again to manage your tags. Finders can still reach you while you’re logged out.",
+      "stay": "Stay logged in",
+      "confirm": "Log out"
+    },
+    "chat": {
+      "connecting": "Connecting…",
+      "live": "Live",
+      "reconnecting": "Reconnecting…",
+      "private": "🔒 Private chat. Only you and the {{other}} can see it.",
+      "party": {
+        "owner": "owner",
+        "finder": "finder"
+      },
+      "placeholder": "Type a message",
+      "message": "Message",
+      "send": "Send",
+      "you": "You",
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "alerts": {
+      "label": "Scan alerts",
+      "checking": "Checking this phone…",
+      "on": "✓ Scan alerts are on. This phone gets a notification the moment someone scans your tag.",
+      "ask": "Get a notification on this phone the moment someone scans or messages about your tag, even when Reunivo is closed.",
+      "denied": "Notifications are blocked for Reunivo in this browser. Allow them in the browser's site settings to get scan alerts. Until then, scans show in the app.",
+      "install": "On iPhone, alerts need Reunivo on your Home Screen: tap Share, then \"Add to Home Screen\", open it from there and turn alerts on.",
+      "unsupported": "This browser can't show notifications. You'll still see every scan and message in the app.",
+      "turnOn": "Turn on scan alerts",
+      "turningOn": "Turning on…"
+    },
+    "form": {
+      "email": "Email",
+      "mobile": "Mobile number",
+      "password": "Password",
+      "emailPlaceholder": "name@example.com",
+      "mobilePlaceholder": "10-digit mobile number",
+      "invalidEmail": "Enter a valid email, like name@example.com",
+      "invalidMobile": "Enter a valid 10-digit mobile number"
+    },
+    "login": {
+      "sessionEnded": "Your session has ended. Log in again and you'll go straight back to where you were.",
+      "eyebrow": "Welcome back",
+      "title": "Log in to Reunivo",
+      "lede": "Activate new tags and see who's found your things.",
+      "method": "Log in with",
+      "enterPassword": "Enter your password",
+      "submit": "Log in",
+      "newHere": "New to Reunivo?",
+      "signUp": "Create an account",
+      "foundSomething": "Found something with a Reunivo tag?",
+      "enterCode": "Enter its code",
+      "noAccount": "(no account needed).",
+      "demo": "Demo accounts:",
+      "demoUser": "Priya (user)",
+      "demoAdmin": "Admin"
+    },
+    "signUp": {
+      "eyebrow": "Get started",
+      "title": "Create your account",
+      "lede": "We need both your email and mobile number to keep your tags safe.",
+      "name": "Full name",
+      "confirm": "Confirm password",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log in",
+      "enterName": "Enter your name",
+      "shortPassword": "Use at least {{min}} characters",
+      "mismatch": "Passwords do not match"
+    },
+    "notFound": {
+      "title": "This page got lost",
+      "home": "Take me home",
+      "text": "Unlike your things, we can't find it."
+    },
+    "shortLink": {
+      "opening": "Opening this tag…",
+      "title": "We couldn't find this tag",
+      "typeCode": "Type the code instead",
+      "text": "Check the code printed under the QR, or hand the item in at the nearest reception or help desk."
+    },
+    "mocks": {
+      "insecure": "[mocks] Not started: {{origin}} can't use service workers (they need https:// or localhost). Open http://localhost:5173 on this computer, or run \"npm run dev:api\" so /api goes to the backend.",
+      "failed": "[mocks] The mock service worker failed to start. In DevTools > Application > Service workers, unregister old workers and reload."
+    }
+  },
+  "owner": {
+    "myTags": {
+      "greeting": "Hi {{name}}",
+      "title": "My tags",
+      "activate": "+ Activate a tag",
+      "summary_one": "{{count}} protected item",
+      "summary_other": "{{count}} protected items",
+      "recentlyScanned": " · {{n}} recently scanned",
+      "emptyTitle": "No tags yet",
+      "emptyAction": "Activate your first tag",
+      "emptyText": "Stick a Reunivo tag on something, then scan it here to link it to you.",
+      "search": "Search your items",
+      "showGroup": "Show",
+      "allItems": "All items",
+      "lost": "Lost",
+      "lostCount": "Lost · {{n}}",
+      "noneLost": "None of your items are marked as lost.",
+      "noMatch": "Nothing matches “{{q}}”."
+    },
+    "tagDetail": {
+      "back": "← My tags",
+      "qrHint": "Scanning this opens the finder page for this item.",
+      "meta": "{{category}} · {{size}} · Active since {{date}}",
+      "note": "“{{note}}”",
+      "messages": "Messages",
+      "messagesNew": "Messages ({{n}} new)",
+      "preview": "Preview finder page",
+      "edit": "Rename or edit item",
+      "activity": "Activity",
+      "quietTitle": "All quiet",
+      "quietText": "Nobody has scanned this tag yet.",
+      "renameTitle": "Rename or edit item",
+      "renameIntro": "One tag protects one item. Rename it any time, for example if you bought a keychain tag but use it on something else. Finders scanning {{code}} see the new name.",
+      "nameLabel": "What is it?",
+      "nameRequired": "Give the item a name.",
+      "categoryLabel": "Category",
+      "noteLabel": "Note for the finder (optional)",
+      "noteHint": "Shown to anyone who scans it. Don't add your number. ({{length}}/{{max}})",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "updated": "Tag updated"
+    },
+    "scanQr": {
+      "steps": {
+        "scan": "Scan tag",
+        "describe": "Describe item",
+        "done": "Done"
+      },
+      "invalidCode": "Enter the 7 characters printed under the QR, after RV-.",
+      "eyebrow": "New tag",
+      "title": "Activate a tag",
+      "codeHint": "Scan the QR with your camera, or type the 7 characters printed under it.",
+      "continue": "Continue",
+      "found": "Tag <b>{{code}}</b> found. Tell finders what it's on. You can rename it later.",
+      "nameLabel": "What is it?",
+      "namePlaceholder": "e.g. House keys",
+      "categoryLabel": "Category",
+      "noteLabel": "Note for the finder (optional)",
+      "notePlaceholder": "e.g. Reward for its return!",
+      "noteHint": "Shown to anyone who scans it. Don't add your number. ({{length}}/{{max}})",
+      "back": "Back",
+      "alertsFirst": "Turn on scan alerts first",
+      "activate": "Activate tag",
+      "successTitle": "Registration successful",
+      "success": "<b>{{name}}</b> is now protected by {{code}}.",
+      "activateAnother": "Activate another",
+      "goToMyTags": "Go to my tags",
+      "activated": "Tag activated"
+    },
+    "messages": {
+      "eyebrow": "Inbox",
+      "title": "Messages",
+      "titleAbout": "Messages about {{name}}",
+      "lede": "Chat privately with anyone who found your things. Nobody sees your number.",
+      "pickTitle": "Pick a conversation",
+      "pickText": "Choose someone on the left to read and reply.",
+      "noneTitle": "No messages yet",
+      "noneText": "When someone scans one of your tags and writes to you, the conversation appears here.",
+      "empty": {
+        "noConversations": "No conversations yet.",
+        "unread": "You are all caught up.",
+        "lost": "No messages about lost items.",
+        "item": "Nobody has written about {{name}} yet.",
+        "filtered": "No conversations here."
+      }
+    },
+    "conversations": {
+      "finderLabel": "Finder {{n}}",
+      "youPrefix": "You: ",
+      "listLabel": "Conversations",
+      "unreadLabel": "{{n}} new"
+    },
+    "conversationView": {
+      "back": "Back to conversations",
+      "about": "About your",
+      "viewItem": "View item",
+      "empty": "No messages yet.",
+      "replyTo": "Reply to {{name}}"
+    },
+    "inboxFilter": {
+      "showGroup": "Show",
+      "all": "All",
+      "unread": "Unread",
+      "lost": "Lost items",
+      "count": "{{label}} · {{n}}",
+      "itemLabel": "Item",
+      "allItems": "All items",
+      "lostSuffix": " (lost)"
+    },
+    "itemMessages": {
+      "title": "Messages",
+      "written_one": "{{count}} person has written about this item{{extra}}.",
+      "written_other": "{{count}} people have written about this item{{extra}}.",
+      "newSuffix": " · {{n}} new",
+      "nobody": "Nobody has written about this item yet.",
+      "open": "Open messages",
+      "openNew": "Open messages ({{n}} new)"
+    },
+    "lost": {
+      "badge": "Lost",
+      "markedTitle": "🚨 Marked as lost",
+      "since": "Since {{date}}. Anyone who scans the tag sees that you're looking for it.",
+      "saving": "Saving…",
+      "foundIt": "I found it",
+      "missingTitle": "Is it missing?",
+      "missingText": "Mark it as lost to follow it under Lost items. Finders will see that you're looking for it.",
+      "markAsLost": "Mark as lost",
+      "confirmTitle": "Mark {{name}} as lost?",
+      "confirmText": "Anyone who scans its tag will see that you're looking for it. You can switch this off any time.",
+      "cancel": "Cancel",
+      "markedToast": "{{name}} is marked as lost",
+      "foundToast": "Great, {{name}} is back with you"
+    }
+  },
+  "finder": {
+    "enterCode": {
+      "invalidCode": "Enter the 7 characters printed under the QR, after RV-.",
+      "eyebrow": "Found something?",
+      "title": "Let's get it home.",
+      "lede": "Point your phone camera at the tag. If the QR is damaged, type the code printed under it.",
+      "orType": "or type the code printed under the QR",
+      "lookUp": "Look up this tag"
+    },
+    "found": {
+      "loading": "Looking up your tag…",
+      "inactiveTitle": "This tag isn't active yet",
+      "inactiveText": "It hasn't been switched on by Reunivo. Please hand the item in at the nearest reception or help desk.",
+      "unlinkedTitle": "This tag isn't linked to anyone yet",
+      "unlinkedText": "Please hand the item in at the nearest reception or help desk.",
+      "tryAnother": "Try another code",
+      "youFound": "You found",
+      "registered": "Registered with Reunivo",
+      "lostBanner": "🚨 The owner is looking for this. They reported it lost on {{date}}.",
+      "ownerNote": "“{{note}}” ",
+      "theOwner": "— the owner",
+      "sentTitle": "Thank you! The owner has been told.",
+      "sentText": "Chat with them right here. You never need to share your number.",
+      "chatTitle": "Your chat with the owner",
+      "backHome": "Back to Reunivo"
+    },
+    "report": {
+      "title": "Message the owner",
+      "startersLabel": "Messages from the owner",
+      "starterWho": "Owner · automatic message",
+      "typing": "Owner is typing…",
+      "messageLabel": "Your message",
+      "messageHint": "Ready to send. Edit it if you like.",
+      "nameLabel": "Your first name (optional)",
+      "whereLegend": "Where is the item? (optional)",
+      "locationAdded": "📍 Location added: {{place}}",
+      "locationIntro": "Sharing your location helps the owner find it. We only ask when you press the button, and only this report uses it.",
+      "waitingPermission": "Waiting for your permission…",
+      "shareLocation": "Share my location",
+      "locationUnavailable": "Location isn't available. You can type the place instead.",
+      "placeLabel": "Or type the place",
+      "placePlaceholder": "e.g. Café counter, Gate 3 of the metro",
+      "sendToOwner": "Send to owner",
+      "copy": "Copy message",
+      "share": "Share…",
+      "privacy": "🔒 The owner won't see your number, and you won't see theirs.",
+      "copied": "Message copied",
+      "copyFailed": "Select the message and copy it",
+      "shareTitle": "Found: {{item}}"
+    },
+    "defaults": {
+      "thankTitle": "Thank you for being so kind!",
+      "thankText": "You just helped something find its way home. The owner has been told their tag was scanned.",
+      "alertMessage": "If found, please scan me. My owner is notified instantly.",
+      "starter1": "Hi! Thank you so much for scanning my tag. 🙏",
+      "starter2": "It means a lot that you stopped to help. Could you tell me where you found it?",
+      "starter3": "You can tap the ready-made message below to send me the details. Your number stays private.",
+      "starter4": "Is it somewhere safe right now? I can come and collect it, or we can pick a place that's easy for you.",
+      "finderTemplate": "Hi! I found your {item}. It's safe with me right now. Where would you like to collect it?"
+    },
+    "sheets": {
+      "a4": "A4 (210 x 297 mm)",
+      "a3": "A3 (297 x 420 mm)",
+      "letter": "US Letter (216 x 279 mm)",
+      "sra3": "SRA3 (320 x 450 mm)"
+    }
+  },
+  "studio": {
+    "brand": "reunivo",
+    "products": {
+      "names": {
+        "sticker": "QR Code Sticker",
+        "bagtag": "PVC Bag Tag",
+        "keychain": "Circular Keychain"
+      },
+      "hints": {
+        "sticker": "Front only. Square with rounded corners, or circular.",
+        "bagtag": "Regular PVC ATM card size, opening at the top. Branding on the front, QR on the back.",
+        "keychain": "Printable disc. Branding on the front, QR on the back."
+      },
+      "shapes": {
+        "square": "Square",
+        "circle": "Circular"
+      },
+      "header": {
+        "title": "Select Products &",
+        "accent": "Configure Batch",
+        "sub": "Choose your Reunivo products, set sizes, variants and quantities to generate dynamic QR codes and a print-ready batch."
+      },
+      "wholeNumber": "{{product}}: enter a whole number, 1 or more.",
+      "batchLimitLeft": "One batch can hold up to {{max}} codes. {{left}} left.",
+      "batchLimit": "One batch can hold up to {{max}} codes.",
+      "generated": "{{n}} QR codes generated. They are Inactive until you activate them.",
+      "preview": "{{product}} preview",
+      "shapeLegend": "Shape / Variant",
+      "formatLegend": "Size / Format",
+      "atmCard": "Standard ATM card (8.56 x 5.4 cm)",
+      "qrSizeLegend": "QR size (cm)",
+      "diameterLegend": "Diameter (cm)",
+      "cm": "{{cm}} cm",
+      "quantity": "Quantity",
+      "fewer": "Fewer {{product}}",
+      "quantityOf": "{{product}} quantity",
+      "more": "More {{product}}",
+      "cutSize": "Cut size {{w}} mm x {{h}} mm",
+      "addToBatch": "Add to batch",
+      "currentBatchLabel": "Current batch",
+      "currentBatch": "Current Batch",
+      "selectedCount_one": "{{count}} product selected",
+      "selectedCount_other": "{{count}} products selected",
+      "emptyBatch": "Nothing yet. Press Add to batch on a product.",
+      "lineQuantity": "Quantity of {{label}}",
+      "remove": "Remove {{label}}",
+      "totalQuantity": "Total Quantity",
+      "pcs": "{{n}} pcs",
+      "noAccess": "Your access to generate QR codes is switched off. Ask the super admin to turn it on.",
+      "generating": "Generating… →",
+      "generate_one": "Generate {{count}} QR code →",
+      "generate_other": "Generate {{count}} QR codes →"
+    },
+    "faces": {
+      "front": "Front",
+      "back": "Back"
+    },
+    "faceNames": {
+      "front": "front",
+      "back": "back"
+    },
+    "elements": {
+      "qr": "QR code",
+      "url": "Short URL",
+      "brand": "REUNIVO logo",
+      "scan": "Scan instruction",
+      "alert": "Alert message",
+      "deco": "Decorative shapes"
+    },
+    "scanText": "SCAN ME IF FOUND",
+    "status": {
+      "inactive": "Inactive",
+      "unassigned": "Ready",
+      "active": "In use"
+    },
+    "sizes": {
+      "bagtag": "PVC Bag Tag · ATM card size",
+      "keychain": "Keychain · {{size}} cm disc",
+      "sticker": "{{shape}} sticker · {{size}} x {{size}} cm QR",
+      "shortBagtag": "Bag tag",
+      "shortKeychain": "Keychain {{size}} cm",
+      "shortRound": "Round {{size}} cm",
+      "shortSquare": "Square {{size}} cm"
+    },
+    "artwork": {
+      "outsideDisc": "{{label}} goes outside the printable disc and would be cut off.",
+      "pastCut": "{{label}} goes past the cut line and would be clipped.",
+      "coversOpening": "{{label}} covers the tag opening at the top.",
+      "overlap": "{{a}} and {{b}} overlap.",
+      "qrSmall": "The QR is {{size}} mm wide. Below {{min}} mm it may not scan reliably.",
+      "urlSmall": "The Short URL text is {{size}} mm high. Below {{min}} mm it may be hard to read."
+    },
+    "tabs": {
+      "guide": "Setup Guide",
+      "products": "Products",
+      "design": "Design Studio",
+      "print": "Print Setup",
+      "inventory": "QR Inventory",
+      "team": "Team"
+    },
+    "shell": {
+      "brandSub": "Admin · Print Studio",
+      "nav": "Print Studio",
+      "superAdmin": "Super admin",
+      "administrator": "Administrator",
+      "logOut": "Log out"
+    },
+    "header": {
+      "flow": {
+        "products": "Products",
+        "design": "Design",
+        "print": "Print"
+      },
+      "flowLabel": "Production steps"
+    },
+    "guide": {
+      "title": "From blank tag",
+      "accent": "to printed sheet",
+      "sub": "A step-by-step guide to creating, designing and printing Reunivo tags.",
+      "journey": "Production journey",
+      "steps": {
+        "welcome": {
+          "title": "Welcome to the QR Print Studio",
+          "text": "This short guide shows how a Reunivo tag goes from an idea to a printed sheet. Use Next and Back, Skip when you know the way, and Replay any time."
+        },
+        "products": {
+          "title": "Choose products",
+          "text": "Pick QR stickers, PVC bag tags or circular keychains. Choose a size for each and how many you need. One batch can mix them all."
+        },
+        "generate": {
+          "title": "Generate QR codes",
+          "text": "Each code gets its own 10-character short code, printed under the QR. New codes start Inactive until you activate them."
+        },
+        "design": {
+          "title": "Design the faces",
+          "text": "Place the QR, short code, branding and message on each face. Stickers are front only; bag tags and keychains have branding on the front and the QR on the back."
+        },
+        "print": {
+          "title": "Arrange and print",
+          "text": "Set page margins and gaps, press Auto Arrange, and check the cut lines and front/back alignment before printing."
+        },
+        "inventory": {
+          "title": "Manage codes",
+          "text": "In QR Inventory, select one or many codes to preview, activate, print or assign them to an item. It is the source of truth for every code."
+        }
+      },
+      "numbered": "{{n}}. {{title}}",
+      "openSection": "Open this section",
+      "stepOf": "Step {{step}} of {{total}}",
+      "back": "Back",
+      "replay": "Replay",
+      "skip": "Skip guide",
+      "start": "Start with Products",
+      "next": "Next"
+    },
+    "design": {
+      "productTabs": {
+        "sticker": "QR Sticker",
+        "bagtag": "PVC Bag Tag",
+        "keychain": "Keychain (Circular)"
+      },
+      "productHints": {
+        "sticker": "Single face design",
+        "bagtag": "Front & back design",
+        "keychain": "Front & back design"
+      },
+      "faceRules": {
+        "sticker": "Front only: black-and-white QR with the short code directly below it.",
+        "bagtag": "Front: REUNIVO branding. Back: black-and-white QR with the short code below it. The opening stays at the top edge.",
+        "keychain": "Front: REUNIVO branding. Back: black-and-white QR with the short code below it. Only the printable disc is shown, never the ring."
+      },
+      "saved": "Design saved. Previews and print sheets now use it.",
+      "title": "Design Studio",
+      "sub": "Create and customise print-ready designs for Reunivo tags.",
+      "resetFace": "Reset this face",
+      "save": "Save Design",
+      "productLabel": "Product",
+      "elementsLabel": "Design elements",
+      "elementsTitle": "Design Elements",
+      "elementsHint": "Turn elements on or off, then select one to edit it.",
+      "required": "Required",
+      "show": "Show {{element}}",
+      "canvas": "Canvas",
+      "shape": "Shape",
+      "gridSize": "QR grid size",
+      "discDiameter": "Disc diameter",
+      "gridOption": "{{cm}} x {{cm}} cm",
+      "cmOption": "{{cm}} cm",
+      "face": "Face",
+      "faceHints": {
+        "front": "(Brand)",
+        "back": "(QR + URL)"
+      },
+      "livePreview": "Live preview · {{w}} x {{h}} mm · click an element to select it",
+      "allFits": "✓ Everything fits inside the printable area.",
+      "keychainNote": "The keychain ring and chain are added in production and are never printed.",
+      "properties": "Properties",
+      "qrSize": "Size (width x height)",
+      "textSize": "Text size",
+      "edgeDistance": "Distance from the edge",
+      "positionX": "Position X (centre)",
+      "positionY": "Position Y (centre)",
+      "alignment": "Alignment",
+      "alignLabel": "Align",
+      "align": {
+        "left": "Left",
+        "center": "Center",
+        "right": "Right",
+        "top": "Top",
+        "middle": "Middle",
+        "bottom": "Bottom"
+      },
+      "propertiesHint": "Select an element on the canvas or in the list to move, resize or align it."
+    },
+    "print": {
+      "artWarning": "{{label}}, {{face}}: {{warning}}",
+      "saved": "Print settings saved as the default.",
+      "title": "Print Setup",
+      "sub": "Arrange, configure and prepare your mixed products for printing.",
+      "emptyTitle": "Nothing selected to print",
+      "openInventory": "Open QR Inventory",
+      "emptyText": "Select codes in QR Inventory and press Print. Stickers, bag tags and keychains can share one job.",
+      "saveDefault": "Save as default",
+      "autoArrange": "Auto Arrange Selected Items",
+      "mixedJob": "Mixed Print Job",
+      "job": "Print Job",
+      "totalItems": "Total items",
+      "sheets_one": "Sheet",
+      "sheets_other": "Sheets",
+      "sheetsDuplex_one": "Sheet (double-sided)",
+      "sheetsDuplex_other": "Sheets (double-sided)",
+      "pageSize": "{{w}} x {{h}} mm",
+      "changeSelection": "Change selection",
+      "selectedProducts": "Selected Products",
+      "lineCounts": "{{codes}} codes · {{items}} items",
+      "copies": "Copies",
+      "copiesOf": "Copies of each {{label}}",
+      "remove": "Remove {{label}}",
+      "itemsInJob": "<b>{{n}}</b> items in this job",
+      "layoutLabel": "Layout and spacing",
+      "layoutTitle": "Layout & Spacing",
+      "sheetSize": "Sheet size",
+      "orientation": "Orientation",
+      "orientations": {
+        "portrait": "Portrait",
+        "landscape": "Landscape"
+      },
+      "pageMargin": "Page margin",
+      "pageMarginHint": "Most office printers can't print within 5 mm of the edge.",
+      "gap": "Sticker gap",
+      "bleed": "Bleed",
+      "bleedHint": "Extra room around each cut line, if your printer needs it.",
+      "previewLabel": "Print preview",
+      "previewTitle": "Print Preview",
+      "printPages_one": "Print {{count}} page",
+      "printPages_other": "Print {{count}} pages",
+      "pressArrange": "Press Auto Arrange Selected Items to place everything on sheets.",
+      "tooBig_one": "{{count}} item is larger than the printable area of this sheet and can't be placed. Use a bigger sheet or smaller margins.",
+      "tooBig_other": "{{count}} items are larger than the printable area of this sheet and can't be placed. Use a bigger sheet or smaller margins.",
+      "notFit": "Not all selected items fit on one sheet. This job needs {{n}} sheets.",
+      "notFitDuplex": "Not all selected items fit on one sheet. This job needs {{n}} sheets, each printed on both sides.",
+      "allFit": "✓ All {{n}} items fit on one sheet.",
+      "duplexHint": "Print double-sided, flipping on the long edge, so each back lands behind its front.",
+      "sheetFront": "Sheet {{n}} · front",
+      "sheetBack": "Sheet {{n}} · back",
+      "settingsLabel": "Print settings",
+      "settingsTitle": "Print Settings",
+      "cutLines": "Show cut lines",
+      "showMargin": "Show page margin",
+      "summaryLabel": "Layout summary",
+      "summaryTitle": "Layout Summary",
+      "sheetPages": "Sheet pages",
+      "sheetCaption": "{{label}} · {{n}} items",
+      "sheetCaptionBack": "{{label}} · {{n}} items · mirrored for duplex"
+    },
+    "inventory": {
+      "owner": "{{name}} (owner)",
+      "all": "All",
+      "nothingToActivate_one": "Nothing to activate: that code is already active.",
+      "nothingToActivate_other": "Nothing to activate: all {{count}} codes are already active.",
+      "activated_one": "{{count}} code activated.",
+      "activated_other": "{{count}} codes activated.",
+      "alreadyActive_one": "{{count}} was already active.",
+      "alreadyActive_other": "{{count}} were already active.",
+      "activationFailed": "Activation failed. Nothing was changed.",
+      "deleted_one": "{{count}} code deleted.",
+      "deleted_other": "{{count}} codes deleted.",
+      "keptLinked_one": "{{count}} linked to an item was kept.",
+      "keptLinked_other": "{{count}} linked to an item were kept.",
+      "deleteFailed": "Delete failed. Nothing was changed.",
+      "linkCopied": "Link for {{code}} copied",
+      "title": "QR Inventory",
+      "sub": "Manage, preview, activate, print and assign your Reunivo QR codes.",
+      "generateBatch": "+ Generate QR Batch",
+      "totalCodes": "Total QR Codes",
+      "filterStatus": "Filter by status",
+      "tabCount": "{{label}} ({{n}})",
+      "search": "Search by QR ID, Short URL or assigned item…",
+      "searchLabel": "Search codes",
+      "product": "Product",
+      "allProducts": "All products",
+      "selectAll": "Select all shown codes",
+      "columns": {
+        "qr": "QR",
+        "qrId": "QR ID",
+        "shortUrl": "Short URL",
+        "product": "Product",
+        "status": "Status",
+        "assigned": "Assigned item",
+        "batch": "Batch",
+        "actions": "Actions"
+      },
+      "select": "Select {{code}}",
+      "qrFor": "QR for {{code}}",
+      "copyLinkFor": "Copy link for {{code}}",
+      "copyLink": "Copy the QR link",
+      "previewCode": "Preview {{code}}",
+      "activateCode": "Activate {{code}}",
+      "printCode": "Print {{code}}",
+      "assignCode": "Assign {{code}}",
+      "preview": "Preview",
+      "activate": "Activate",
+      "print": "Print",
+      "assign": "Assign",
+      "assignToItem": "Assign to Item",
+      "delete": "Delete",
+      "noMatch": "No codes match these filters.",
+      "noCodes": "No codes yet. Generate some in Products.",
+      "actionsLabel": "Actions for selected codes",
+      "selectedSummary": "<b>{{n}}</b> selected · {{total}} total",
+      "previewN": "Preview ({{n}})",
+      "activateN": "Activate ({{n}})",
+      "printN": "Print ({{n}})",
+      "deleteN": "Delete ({{n}})",
+      "assignOne": "A code can be assigned to one item only. Select a single code.",
+      "clearSelection": "Clear Selection",
+      "selectedLabel": "Selected QR code",
+      "selectedTitle": "Selected QR Code",
+      "closeSelected": "Close selected code",
+      "lastScan": "Last scan",
+      "linkedNoDelete": "This code is linked to an item, so it can't be deleted.",
+      "assigned": "{{code}} assigned to {{item}}.",
+      "unassigned": "{{code}} is no longer assigned.",
+      "bySizeItem": "{{n}} × {{label}}",
+      "bannerTitle_one": "{{count}} QR code generated · Batch {{batch}}",
+      "bannerTitle_other": "{{count}} QR codes generated · Batch {{batch}}",
+      "bannerInactive": "{{sizes}}. {{n}} still Inactive: activate them before they ship.",
+      "bannerAllActive": "{{sizes}}. All of them are active.",
+      "activateAll": "Activate all {{n}}",
+      "printThese": "Print these",
+      "dismiss": "Dismiss",
+      "previewMany": "Preview {{n}} codes",
+      "previewMore": "And {{n}} more. Use Print to see the whole set on sheets.",
+      "close": "Close",
+      "assignTitle": "Assign {{code}} to an item",
+      "ownerUses": "The owner already uses this code for “{{name}}”. One code protects one item; the owner can rename it in their app.",
+      "item": "Item",
+      "itemHint": "Pre-selected for the customer when they activate this code.",
+      "noItem": "No item",
+      "cancel": "Cancel",
+      "save": "Save",
+      "deleteTitle_one": "Delete {{code}}?",
+      "deleteTitle_other": "Delete {{count}} codes?",
+      "nothingToDelete": "Nothing to delete",
+      "deleteBody_one": "It disappears from QR Inventory for good. If it was printed already, that QR simply stops working. Its number is never given out again.",
+      "deleteBody_other": "They disappear from QR Inventory for good. If any were printed already, those QRs simply stop working. Their numbers are never given out again.",
+      "linkedKept_one": "{{count}} selected code is linked to someone's item and will be kept.",
+      "linkedKept_other": "{{count}} selected codes are linked to someone's item and will be kept.",
+      "ok": "OK",
+      "deleteButton_one": "Delete code",
+      "deleteButton_other": "Delete {{count}} codes"
+    },
+    "team": {
+      "show": {
+        "all": "Everyone",
+        "admin": "Admins",
+        "user": "Users"
+      },
+      "nowAdmin": "{{name}} is now an admin",
+      "userAgain": "{{name}} is a user again",
+      "canGenerate": "{{name}} can generate QR codes",
+      "cannotGenerate": "{{name}} can no longer generate QR codes",
+      "title": "Team & access",
+      "sub": "Make people admins, choose who can generate QR codes, and see what each admin generated.",
+      "admins": "Admins",
+      "canGenerateStat": "Can generate",
+      "generatedStat": "QR codes generated",
+      "untracked": "{{n}} older codes were generated before this was tracked, so they aren't counted per admin.",
+      "search": "Search name, email or mobile",
+      "searchLabel": "Search people",
+      "showLabel": "Show",
+      "howToAdd": "To add an admin, ask them to create an account first, then press Make admin next to their name.",
+      "loading": "Loading the team…",
+      "people": "People",
+      "nobody": "Nobody matches.",
+      "removeTitle": "Remove {{name}} as admin?",
+      "removeBody": "They keep their account and their own tags, but lose the Print Studio. The QR codes they generated stay.",
+      "cancel": "Cancel",
+      "removeAdmin": "Remove admin",
+      "makeAdmin": "Make admin",
+      "roles": {
+        "superAdmin": "Super admin",
+        "admin": "Admin",
+        "user": "User"
+      },
+      "generated_one": "<b>{{count}}</b> QR code generated · {{inUse}} in use",
+      "generated_other": "<b>{{count}}</b> QR codes generated · {{inUse}} in use",
+      "batchLine": "{{codes}} codes · {{inUse}} in use",
+      "nothingGenerated": "Nothing generated yet.",
+      "canGenerateSwitch": "Can generate QR codes"
+    },
+    "tagArt": {
+      "label": "{{face}} of {{code}}",
+      "labelSelected": "{{face}} of {{code}}, {{element}} selected",
+      "qrTitle": "QR code for {{code}}",
+      "opening": "Tag opening"
+    }
+  },
+  "errors": {
+    "GENERIC_ERROR": "Something went wrong. Please try again in a moment.",
+    "NETWORK_ERROR": "We can't reach Reunivo. Check your internet connection and try again.",
+    "UNAUTHORIZED": "You aren't logged in, or your session has ended. Log in and try again.",
+    "FORBIDDEN": "You don't have permission to do that.",
+    "INVALID_REQUEST": "Something in that request wasn't right. Please check it and try again.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Please wait a moment and try again.",
+    "NOT_FOUND": "What you asked for doesn't exist or has been removed.",
+    "GENERATE_NOT_ALLOWED": "Your access to generate QR codes is switched off. Ask the super admin to turn it on.",
+    "PUSH_FAILED": "We couldn't turn on scan alerts on this phone. Please try again.",
+    "CANT_CHANGE_SUPER_ADMIN": "The super admin's own account can't be changed here.",
+    "INVALID_CREDENTIALS": "Incorrect email, mobile number or password. Please check and try again.",
+    "INVALID_PASSWORD": "That password isn't right. Check it and try again.",
+    "INVALID_USERNAME": "We couldn't find an account for that email or mobile number.",
+    "INVALID_NAME": "Please enter your name.",
+    "INVALID_EMAIL": "Enter an email like name@example.com.",
+    "INVALID_MOBILE": "Enter a 10-digit mobile number, digits only.",
+    "WEAK_PASSWORD": "Use at least 6 characters for your password.",
+    "PASSWORD_TOO_LONG": "That password is too long. Use 72 characters or fewer.",
+    "EMAIL_EXISTS": "This email is already registered. Try logging in instead.",
+    "MOBILE_EXISTS": "This mobile number is already registered. Try logging in instead.",
+    "LOGOUT_FAILED": "We couldn't end your session safely, so you're still logged in. Please try again.",
+    "TAG_NOT_FOUND": "We couldn't find that code. Check the code printed under the QR.",
+    "TAG_NOT_ACTIVE": "This tag isn't active yet, so it can't be edited. Activate it first.",
+    "INVALID_ITEM_NAME": "Give the item a name, like \"House keys\".",
+    "TAG_ALREADY_LINKED": "This tag is already linked to an item. Try a different tag.",
+    "TAG_INACTIVE": "This tag hasn't been activated by Reunivo yet. Please try again later, or contact support.",
+    "INVALID_LOCATION": "We couldn't read that location. Please try again.",
+    "CAMERA_UNAVAILABLE": "The camera isn't available. Allow camera access in your browser, or type the code printed under the QR instead.",
+    "MESSAGE_EMPTY": "Write a message before sending.",
+    "MESSAGE_TOO_LONG": "Messages can be up to 1000 characters.",
+    "INVALID_FINDER": "We couldn't identify this chat. Reload the page and try again.",
+    "INVALID_SENDER": "We couldn't tell who sent that message. Reload the page and try again.",
+    "UNKNOWN_THREAD": "That conversation no longer exists. Reload the page and try again."
+  }
+}

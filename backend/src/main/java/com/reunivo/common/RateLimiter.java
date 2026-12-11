@@ -34,6 +34,7 @@ public class RateLimiter {
         windows.put(key, new Window(current.resetAtMs(), current.count() + 1));
     }
 
+    /** Forgets every counter. Used by tests. */
     public synchronized void reset() {
         windows.clear();
     }

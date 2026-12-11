@@ -32,6 +32,7 @@ public class ThreadIds {
         }
     }
 
+    /** The thread id for this finder: "t-" plus 16 hex characters. Always the same for the same finder and secret. */
     public String of(String finderId) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");

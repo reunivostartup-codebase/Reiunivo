@@ -27,6 +27,7 @@ public class ShortCodes implements ApplicationRunner {
         this.tags = tags;
     }
 
+    /** Seven characters from ALPHABET, upper case, without the RV- prefix. */
     public static boolean isValid(String value) {
         return value != null && VALID.matcher(value).matches();
     }
@@ -44,6 +45,7 @@ public class ShortCodes implements ApplicationRunner {
         }
     }
 
+    /** At start-up: gives every tag that has no short code yet one. */
     @Override
     public void run(ApplicationArguments args) {
         for (String code : tags.codesWithoutShortCode()) {

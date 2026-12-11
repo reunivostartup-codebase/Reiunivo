@@ -14,6 +14,10 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN),
     NOT_FOUND(HttpStatus.NOT_FOUND),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
+    /** An admin whose QR generation access the super admin has switched off. */
+    GENERATE_NOT_ALLOWED(HttpStatus.FORBIDDEN),
+    /** The super admin's own account can't be demoted or locked out. */
+    CANT_CHANGE_SUPER_ADMIN(HttpStatus.BAD_REQUEST),
 
     /** Wrong email/mobile or wrong password. One answer for both, so nobody can test which emails are registered. */
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),
@@ -48,6 +52,7 @@ public enum ErrorCode {
         this.status = status;
     }
 
+    /** The HTTP status sent with this code. */
     public HttpStatus status() {
         return status;
     }

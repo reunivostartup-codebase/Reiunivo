@@ -1,6 +1,9 @@
+import { useTranslation } from 'react-i18next';
+
 // What the physical product looks like, for choosing it. The keychain shows its ring and chain here only:
 // artwork and print previews never include hardware.
 export default function ProductIcon({ product, shape = 'square', size = 56 }) {
+  const { t } = useTranslation();
   const qr = (x, y, s) => (
     <g fill="#000">
       {[[0, 0], [0.62, 0], [0, 0.62]].map(([a, b]) => (
@@ -35,7 +38,7 @@ export default function ProductIcon({ product, shape = 'square', size = 56 }) {
         <>
           <rect x="15" y="2" width="34" height="60" rx="4" fill="#B8A1D9" stroke="#2B1D3E" strokeWidth="2" />
           <rect x="26" y="6" width="12" height="3.5" rx="1.75" fill="#FCF6F3" stroke="#2B1D3E" strokeWidth="1" />
-          <text x="32" y="36" fontSize="7.5" textAnchor="middle" fill="#fff" fontWeight="800" fontFamily="system-ui">reunivo</text>
+          <text x="32" y="36" fontSize="7.5" textAnchor="middle" fill="#fff" fontWeight="800" fontFamily="system-ui">{t('studio.brand')}</text>
         </>
       )}
       {product === 'keychain' && (
@@ -44,7 +47,7 @@ export default function ProductIcon({ product, shape = 'square', size = 56 }) {
           <path d="M32 17 v6" stroke="#9A93A3" strokeWidth="2.5" />
           <circle cx="32" cy="42" r="19" fill="#B8A1D9" stroke="#2B1D3E" strokeWidth="2" />
           <circle cx="32" cy="26" r="2" fill="#FCF6F3" stroke="#2B1D3E" strokeWidth="1" />
-          <text x="32" y="45" fontSize="7" textAnchor="middle" fill="#fff" fontWeight="800" fontFamily="system-ui">reunivo</text>
+          <text x="32" y="45" fontSize="7" textAnchor="middle" fill="#fff" fontWeight="800" fontFamily="system-ui">{t('studio.brand')}</text>
         </>
       )}
     </svg>

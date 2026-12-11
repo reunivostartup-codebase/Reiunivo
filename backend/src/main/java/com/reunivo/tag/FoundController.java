@@ -39,6 +39,9 @@ public class FoundController {
      */
     @GetMapping("/api/found/{code}")
     public TagController.TagResponse found(@PathVariable String code, HttpServletRequest request) {
+        // Record codes are numbered in order, so without a limit anyone could read every item name and note one by one.
+        // Its own counter, so a finder page (which also calls the "public" ones) isn't slowed down.
+        limiter.check("found:" + request.getRemoteAddr(), props.rateLimit().publicRequests(), Duration.ofMinutes(1));
         Tag tag = tags.get(code);
         boolean viewerIsOwner = auth.current(request).map(user -> user.id().equals(tag.ownerId())).orElse(false);
         return new TagController.TagResponse(tag.publicView(viewerIsOwner));

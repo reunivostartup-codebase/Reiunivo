@@ -1,5 +1,4 @@
 // Shared UI. Import from here: import { Button, Card } from '../components/common';
-export { default as Badge } from './Badge';
 export { default as ChatPanel } from './ChatPanel';
 export { default as Button } from './Button';
 export { default as Card } from './Card';

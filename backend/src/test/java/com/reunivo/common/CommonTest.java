@@ -90,6 +90,5 @@ class CommonTest {
             assertTrue(code.status().value() >= 400, code.name());
         }
         assertEquals(409, new ApiException(ErrorCode.TAG_ALREADY_LINKED).status().value());
-        assertEquals(401, new ApiException(ErrorCode.INVALID_USERNAME, org.springframework.http.HttpStatus.UNAUTHORIZED).status().value());
     }
 }

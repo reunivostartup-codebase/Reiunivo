@@ -1,16 +1,20 @@
-import errors from '../constants/error.json';
+import i18n from '../i18n';
 
-// Turns anything that went wrong into one of the entries in src/constants/error.json.
-export const ERROR_CODES = Object.keys(errors);
+// Turns anything that went wrong into one of the error codes in the translations ("errors" in reunivo.json).
+// The codes match the backend's ErrorCode names.
+const known = (code) => i18n.exists(`errors.${code}`);
 
 // When an API answers without its own code, the HTTP status picks one.
 const BY_STATUS = { 401: 'UNAUTHORIZED', 403: 'FORBIDDEN', 404: 'NOT_FOUND' };
 export const codeForStatus = (status) => BY_STATUS[status] ?? 'GENERIC_ERROR';
 
-/** @returns {{code: string, message: string}} always a known error: error.json maps each code to its message */
+// "You're not logged in / your login has ended". Closing the popup for this logs the user out and opens /login.
+export const isSessionError = (code) => code === 'UNAUTHORIZED';
+
+/** @returns {{code: string, message: string}} always a known error, with its text in the current language */
 export const getError = (code) => {
-  const known = errors[code] ? code : 'GENERIC_ERROR';
-  return { code: known, message: errors[known] };
+  const c = code && known(code) ? code : 'GENERIC_ERROR';
+  return { code: c, message: i18n.t(`errors.${c}`) };
 };
 
 // What the API layer throws: a known code, the HTTP status (0 = never reached the server) and the matching text.

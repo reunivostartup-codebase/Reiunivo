@@ -21,12 +21,13 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    /** Expected failures thrown by our own code: { "code": "..." } with the code's status. */
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, String>> api(ApiException e) {
         return body(e.status(), e.code());
     }
 
-    /** Broken JSON, wrong types, missing parameters. */
+    /** Broken JSON, wrong types, missing parameters, or a request body over the size limit (see WebConfig). */
     @ExceptionHandler({
         HttpMessageNotReadableException.class,
         MethodArgumentTypeMismatchException.class,
@@ -37,11 +38,13 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REQUEST);
     }
 
+    /** For example GET on a POST-only path. */
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<Map<String, String>> wrongMethod(Exception e) {
         return body(HttpStatus.METHOD_NOT_ALLOWED, ErrorCode.INVALID_REQUEST);
     }
 
+    /** A path no controller serves. */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<Map<String, String>> unknownPath(Exception e) {
         return body(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);

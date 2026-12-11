@@ -8,6 +8,7 @@ import com.reunivo.config.AppProperties;
 import com.reunivo.user.Role;
 import com.reunivo.user.User;
 import com.reunivo.user.UserRepository;
+import com.reunivo.user.UserView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
@@ -49,6 +50,7 @@ public class AuthService {
 
     // ---- who is calling -------------------------------------------------------------------------------------
 
+    /** The logged-in user, read from the server-side session only. Empty for visitors. */
     public Optional<User> current(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session == null) {
@@ -72,6 +74,38 @@ public class AuthService {
         return user;
     }
 
+    /**
+     * The super admin: the admin whose email is rv.super-admin-email (or the first admin's).
+     * When neither email is set there is no super admin at all, so a blank setting never matches anyone.
+     */
+    public boolean isSuperAdmin(User user) {
+        String superAdmin = props.superAdmin();
+        return user.role() == Role.ADMIN && !superAdmin.isEmpty() && superAdmin.equals(user.email());
+    }
+
+    /** The logged-in super admin, or 401 / 403. */
+    public User requireSuperAdmin(HttpServletRequest request) {
+        User user = require(request);
+        if (!isSuperAdmin(user)) {
+            throw new ApiException(ErrorCode.FORBIDDEN);
+        }
+        return user;
+    }
+
+    /** The logged-in admin who may generate QR codes, or 401 / 403 / GENERATE_NOT_ALLOWED. */
+    public User requireGenerator(HttpServletRequest request) {
+        User admin = requireAdmin(request);
+        if (!admin.canGenerate() && !isSuperAdmin(admin)) {
+            throw new ApiException(ErrorCode.GENERATE_NOT_ALLOWED);
+        }
+        return admin;
+    }
+
+    /** What the browser gets for this user, including whether they are the super admin. */
+    public UserView view(User user) {
+        return user.view(isSuperAdmin(user));
+    }
+
     /** Starts a fresh session for this user (a new session id every login, which prevents session fixation). */
     public void signIn(HttpServletRequest request, User user) {
         if (request.getSession(false) != null) {
@@ -80,6 +114,7 @@ public class AuthService {
         request.getSession(true).setAttribute(SESSION_KEY, user.id());
     }
 
+    /** Ends the session on the server. Does nothing when there is no session. */
     public void signOut(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session != null) {
@@ -89,7 +124,7 @@ public class AuthService {
 
     // ---- login ---------------------------------------------------------------------------------------------
 
-    /** Log in with an email OR a mobile number, plus the password. */
+    /** Log in with an email OR a mobile number, plus the password. Returns the account or throws an ApiException. */
     public User login(String email, String mobile, String password) {
         Optional<User> found;
         String key;
@@ -158,7 +193,7 @@ public class AuthService {
         if (users.findByMobile(cleanMobile).isPresent()) {
             throw new ApiException(ErrorCode.MOBILE_EXISTS);
         }
-        User user = new User("u-" + UUID.randomUUID(), cleanName, cleanEmail, cleanMobile, encoder.encode(password), Role.USER);
+        User user = new User("u-" + UUID.randomUUID(), cleanName, cleanEmail, cleanMobile, encoder.encode(password), Role.USER, true);
         try {
             users.insert(user);
         } catch (DuplicateKeyException e) {

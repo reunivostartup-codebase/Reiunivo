@@ -7,7 +7,7 @@ export const NOTE_MAX = 500;
 export const ITEM_NAME_MAX = 60;
 
 export const CODE_PREFIX = 'RV-';
-export const CODE_DIGITS = 9;
+const CODE_DIGITS = 9;
 
 const digitsOf = (value = '') => String(value).replace(/^\s*rv/i, '').replace(/\D/g, '');
 
@@ -35,6 +35,10 @@ export const normalizeAny = (value = '') => {
   if (/^\d{9}$/.test(raw) || SHORT_RE.test(raw)) return `${CODE_PREFIX}${raw}`;
   return '';
 };
+
+// Whatever was typed, as "RV-" + its letters and digits, without checking it is a real code. '' when empty.
+// Only for local mock runs (services/mockMode.js), where any code is accepted.
+export const anyCode = (value = '') => (rawOf(value) ? `${CODE_PREFIX}${rawOf(value)}` : '');
 
 // For typing: keep only digits (a pasted "RV-000000001" works too) and stop at 9.
 export const onlyCodeDigits = (value = '') => digitsOf(value).slice(0, CODE_DIGITS);

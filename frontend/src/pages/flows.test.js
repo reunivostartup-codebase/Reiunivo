@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from '../mocks/node';
+import { changePerson } from '../mocks/team';
 import tagData from '../__mock__/tags.json';
-import { generateTagsApi, getTagsApi } from '../services/apiCalls';
+import { generateTagsApi, getTagsApi, sendChatApi } from '../services/apiCalls';
 import { ADMIN, PRIYA, renderApp } from '../test/renderApp';
 
 const popup = () => screen.findByRole('alertdialog');
@@ -42,7 +43,7 @@ describe('login', () => {
     await ui.type(await screen.findByLabelText('Email'), 'priya@demo.com');
     await ui.type(screen.getByLabelText('Password'), 'wrong');
     await ui.click(screen.getByRole('button', { name: 'Log in' }));
-    const dialog = await popup(); // the popup shows the wording from error.json for INVALID_PASSWORD
+    const dialog = await popup(); // the popup shows the translated wording for INVALID_PASSWORD
     expect(dialog).toHaveTextContent("That password isn't right");
     expect(dialog).not.toHaveTextContent('INVALID_PASSWORD'); // the code itself is never shown
     await closePopup(ui);
@@ -111,13 +112,27 @@ describe('login', () => {
     expect(router.state.location.pathname).toBe('/scanQR');
   });
 
-  it('sends admins to /generateQR', async () => {
-    server.use(http.post('/api/login', () => HttpResponse.json({ user: { id: 'a1', name: 'Reunivo Team', email: 'admin@reunivo.app', role: 'admin' } })));
+  it('admins start in the same user view as everyone, and switch to the admin view and back', async () => {
     const { ui, router } = renderApp('/login');
     await ui.click(await screen.findByRole('button', { name: 'Admin' }));
     await ui.click(screen.getByRole('button', { name: 'Log in' }));
-    expect(await screen.findByRole('heading', { name: /from blank tag to printed sheet/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My tags' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/allQRsListed');
+
+    const toggle = screen.getByRole('switch', { name: 'Admin view' });
+    expect(toggle).not.toBeChecked();
+    await ui.click(toggle);
     expect(router.state.location.pathname).toBe('/generateQR');
+    const back = await screen.findByRole('switch', { name: 'Admin view' });
+    expect(back).toBeChecked();
+    await ui.click(back);
+    expect(router.state.location.pathname).toBe('/allQRsListed');
+  });
+
+  it('users see no Admin view switch', async () => {
+    renderApp('/allQRsListed', { user: PRIYA });
+    await screen.findByRole('heading', { name: 'My tags' });
+    expect(screen.queryByRole('switch', { name: 'Admin view' })).not.toBeInTheDocument();
   });
 });
 
@@ -177,7 +192,7 @@ describe('logout API failure', () => {
     await ui.click(within(dialog).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(sessionStorage.getItem('rv-user')).toBeNull();
-    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.pathname).toBe('/login');
   });
 
   it('logs out locally when the server says the session is already gone (401)', async () => {
@@ -187,6 +202,110 @@ describe('logout API failure', () => {
     await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Log out' }));
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('login errors in the popup', () => {
+  const unauthorized = () => HttpResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+
+  it('closing the popup logs the user out and opens the login page', async () => {
+    server.use(http.get('/api/tags', unauthorized));
+    const { ui, router } = renderApp('/allQRsListed', { user: PRIYA });
+    const dialog = await popup();
+    expect(dialog).toHaveTextContent(/session has ended/i);
+    expect(within(dialog).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument(); // retrying can't help
+    await closePopup(ui);
+    expect(router.state.location.pathname).toBe('/login');
+    expect(await screen.findByText(/your session has ended/i)).toBeInTheDocument();
+    expect(sessionStorage.getItem('rv-user')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('also redirects from a public page, and however the popup is dismissed (Escape)', async () => {
+    server.use(http.get('/api/tags', unauthorized));
+    const { ui, router } = renderApp('/scanFoundQr', { user: PRIYA });
+    await popup();
+    expect(router.state.location.pathname).toBe('/scanFoundQr');
+    await ui.keyboard('{Escape}');
+    expect(router.state.location.pathname).toBe('/login');
+    expect(sessionStorage.getItem('rv-user')).toBeNull();
+  });
+
+  it('a plain 401 with no code counts as a login error too', async () => {
+    server.use(http.get('/api/tags', () => HttpResponse.json({}, { status: 401 })));
+    const { ui, router } = renderApp('/', { user: PRIYA });
+    await popup();
+    await closePopup(ui);
+    expect(router.state.location.pathname).toBe('/login');
+    expect(sessionStorage.getItem('rv-user')).toBeNull();
+  });
+
+  it('other errors close normally and leave the user where they are', async () => {
+    server.use(http.get('/api/tags', () => HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 })));
+    const { ui, router } = renderApp('/scanFoundQr', { user: PRIYA });
+    await popup();
+    await closePopup(ui);
+    expect(router.state.location.pathname).toBe('/scanFoundQr');
+    expect(sessionStorage.getItem('rv-user')).not.toBeNull();
+  });
+});
+
+describe('lost items and the Messages inbox', () => {
+  const finderWrites = (code, finderId, name, text) => sendChatApi(code, { from: 'finder', finderId, name, text });
+
+  it('the item page has no chat box any more: it shows who wrote and links to Messages', async () => {
+    await finderWrites('RV-000000001', 'finder-aaaa1111', 'Meera', 'I found your keys at the cafe');
+    const { ui, router } = renderApp('/allQRsListed/RV-000000001', { user: PRIYA });
+    expect(await screen.findByText(/1 person has written about this item · 1 new/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Message')).not.toBeInTheDocument();
+    await ui.click(screen.getByRole('link', { name: /open messages \(1 new\)/i }));
+    expect(router.state.location.pathname).toBe('/messages');
+    expect(router.state.location.search).toBe('?item=RV-000000001');
+    expect(await screen.findByRole('heading', { name: 'Messages about House keys' })).toBeInTheDocument();
+  });
+
+  it('the owner opens a conversation from the inbox, reads it and replies', async () => {
+    await finderWrites('RV-000000001', 'finder-aaaa1111', 'Meera', 'I found your keys at the cafe');
+    await finderWrites('RV-000000002', 'finder-bbbb2222', '', 'Is this your backpack?');
+    const { ui, router } = renderApp('/messages', { user: PRIYA });
+
+    const list = await screen.findByRole('list', { name: 'Conversations' });
+    expect(within(list).getAllByRole('link')).toHaveLength(2);
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /messages, 2 new/i })).toBeInTheDocument();
+
+    await ui.click(within(list).getByRole('link', { name: /meera/i }));
+    expect(router.state.location.search).toMatch(/chat=RV-000000001/);
+    expect(await screen.findByRole('heading', { name: 'Meera' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'House keys' })).toHaveAttribute('href', '/allQRsListed/RV-000000001'); // the item name links to its page
+    expect(screen.getByText('I found your keys at the cafe', { selector: 'p' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /messages, 1 new/i })).toBeInTheDocument(); // read now
+
+    await ui.type(screen.getByLabelText('Message'), 'Thank you! Can I pick them up at 5?{Enter}');
+    expect(await screen.findByText('Thank you! Can I pick them up at 5?', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Message')).toHaveValue('');
+  });
+
+  it('marks an item lost, shows it to finders and in the Lost filter, then found again', async () => {
+    const { ui, unmount } = renderApp('/allQRsListed/RV-000000003', { user: PRIYA });
+    await ui.click(await screen.findByRole('button', { name: 'Mark as lost' }));
+    await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark as lost' }));
+    expect(await screen.findByRole('heading', { name: /marked as lost/i })).toBeInTheDocument();
+    expect(screen.getAllByText('Lost').length).toBeGreaterThan(0);
+
+    await ui.click(screen.getByRole('link', { name: '← My tags' }));
+    await ui.click(await screen.findByRole('button', { name: 'Lost · 1' }));
+    expect(screen.getAllByRole('link', { name: /bruno/i })).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: /house keys/i })).not.toBeInTheDocument();
+    unmount();
+
+    sessionStorage.clear();
+    const finder = renderApp('/scanFoundQr/RV-000000003');
+    expect(await screen.findByText(/the owner is looking for this/i)).toBeInTheDocument();
+    finder.unmount();
+
+    const again = renderApp('/allQRsListed/RV-000000003', { user: PRIYA });
+    await again.ui.click(await screen.findByRole('button', { name: 'I found it' }));
+    expect(await screen.findByRole('button', { name: 'Mark as lost' })).toBeInTheDocument();
   });
 });
 
@@ -207,26 +326,30 @@ describe('logout', () => {
     await ui.click(screen.getByRole('button', { name: 'Log out' }));
     await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Log out' }));
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument(); // logout API has finished
-    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.pathname).toBe('/login');
     expect(sessionStorage.getItem('rv-user')).toBeNull();
   });
 });
 
 describe('logout from a protected page', () => {
-  it('lands on Home, not /login (guard must not bounce a deliberate logout)', async () => {
+  it('lands on /login, without the "session ended" notice or a way back to the page', async () => {
     const { ui, router } = renderApp('/allQRsListed/RV-000000001', { user: PRIYA });
     await ui.click(await screen.findByRole('button', { name: 'Log out' }));
     await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Log out' }));
-    expect(await screen.findByRole('heading', { level: 1, name: /every lost thing/i })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(await screen.findByText(/you’ve been logged out/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /log in to reunivo/i })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.queryByText(/your session has ended/i)).not.toBeInTheDocument();
   });
 
   it('logged-out visitors opening a protected page still go to /login', async () => {
     const { ui, router } = renderApp('/allQRsListed', { user: PRIYA });
     await ui.click(await screen.findByRole('button', { name: 'Log out' }));
     await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Log out' }));
-    await screen.findByRole('link', { name: 'Log in' }); // wait for the logout API to finish
+    await screen.findByText(/you’ve been logged out/i); // the logout has finished and landed on /login
     await router.navigate('/scanQR');
+    await waitFor(() => expect(router.state.location.state?.from).toBe('/scanQR')); // the guard sent us to log in, to come back here
+    expect(router.state.location.pathname).toBe('/login');
     expect(await screen.findByRole('heading', { name: /log in to reunivo/i })).toBeInTheDocument();
   });
 });
@@ -547,13 +670,10 @@ describe('QR Print Studio (/generateQR)', () => {
     await ui.click(within(rowOf(tags[1].code)).getByRole('checkbox'));
     await ui.click(screen.getByRole('button', { name: /^assign to item/i }));
     const dialog = screen.getByRole('dialog', { name: /assign rv-/i });
-    await ui.click(within(dialog).getByRole('radio', { name: 'Yes' }));
-    await ui.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(within(dialog).getByText(/choose the item/i)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument(); // just the item, nothing else to choose
     await ui.selectOptions(within(dialog).getByLabelText('Item'), 'Keys');
-    await ui.click(within(dialog).getByRole('radio', { name: 'End User' }));
     await ui.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(await within(rowOf(tags[0].code)).findByText('Keys · End User')).toBeInTheDocument();
+    expect(await within(rowOf(tags[0].code)).findByText('Keys')).toBeInTheDocument();
 
     await ui.click(screen.getByRole('button', { name: /^preview \(/i }));
     const preview = screen.getByRole('dialog', { name: /preview rv-/i });
@@ -605,18 +725,62 @@ describe('QR Print Studio (/generateQR)', () => {
     expect(await screen.findByText(/may not scan reliably/i)).toBeInTheDocument();
   });
 
-  it('Lost & Found changes reach the finder page', async () => {
-    const { ui, unmount } = studio('lostfound');
-    const title = await screen.findByLabelText('Thank-you heading');
-    await ui.clear(title);
-    await ui.type(title, 'You are a hero!');
-    await ui.click(screen.getByRole('button', { name: /save lost & found/i }));
-    expect(await screen.findByText(/lost & found saved/i)).toBeInTheDocument();
+  it('deletes codes generated by mistake, but keeps a code linked to an item', async () => {
+    const { ui } = studio('inventory');
+    await ui.click(await screen.findByRole('checkbox', { name: 'Select RV-000000005' })); // ready, nobody's
+    await ui.click(screen.getByRole('checkbox', { name: 'Select RV-000000001' })); // Priya's house keys
+    await ui.click(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Delete (2)' }));
+
+    const dialog = screen.getByRole('dialog', { name: /delete RV-/i });
+    expect(dialog).toHaveTextContent(/1 selected code is linked to someone's item and will be kept/i);
+    await ui.click(within(dialog).getByRole('button', { name: 'Delete code' }));
+
+    expect(await screen.findByText('1 code deleted. 1 linked to an item was kept.', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Select RV-000000005' })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Select RV-000000001' })).toBeChecked(); // still there, still selected
+  });
+
+  it('cannot delete a linked code from the selected-code panel', async () => {
+    const { ui } = studio('inventory');
+    await ui.click(await screen.findByRole('checkbox', { name: 'Select RV-000000001' }));
+    expect(within(screen.getByRole('complementary', { name: 'Selected QR code' })).getByRole('button', { name: 'Delete' })).toBeDisabled();
+  });
+
+  it('the super admin makes a user an admin, switches their QR access off and back, and removes them', async () => {
+    const { ui } = studio('team');
+    const people = await screen.findByRole('list', { name: 'People' });
+    const rahul = () => within(people).getByText('Rahul Verma').closest('li');
+    await ui.click(within(rahul()).getByRole('button', { name: 'Make admin' }));
+    expect(await screen.findByText('Rahul Verma is now an admin')).toBeInTheDocument();
+
+    const access = within(rahul()).getByRole('switch', { name: 'Rahul Verma can generate QR codes' });
+    expect(access).toBeChecked();
+    await ui.click(access);
+    await waitFor(() => expect(within(rahul()).getByRole('switch', { name: /can generate/i })).not.toBeChecked());
+
+    await ui.click(within(rahul()).getByRole('button', { name: 'Remove admin' }));
+    await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove admin' }));
+    expect(await within(rahul()).findByRole('button', { name: 'Make admin' })).toBeInTheDocument();
+    expect(within(people).getByText('Reunivo Team').closest('li')).not.toHaveTextContent(/make admin|remove admin/i); // the super admin can't be changed
+  });
+
+  it('only the super admin has the Team section, and an admin without QR access is told why', async () => {
+    changePerson('u2', { role: 'admin', canGenerate: false }, []); // on the (mock) server: an admin without QR access
+    renderApp('/generateQR?tab=products', { user: { ...ADMIN, id: 'u2', name: 'Rahul Verma', superAdmin: false, canGenerate: false } });
+    expect(await screen.findByText(/access to generate QR codes is switched off/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Team' })).not.toBeInTheDocument();
+  });
+
+  it('has no Lost & Found section any more, and finders still get the default thank-you', async () => {
+    const { unmount } = studio('lostfound'); // an old link falls back to a section that exists
+    expect(await screen.findByRole('navigation', { name: 'Print Studio' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lost & Found' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Thank-you heading')).not.toBeInTheDocument();
     unmount();
 
     sessionStorage.clear();
     renderApp('/scanFoundQr/RV-000000002');
-    expect(await screen.findByRole('heading', { name: 'You are a hero!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Thank you for being so kind!' })).toBeInTheDocument();
     await scanSaved();
   });
 

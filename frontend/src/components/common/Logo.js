@@ -1,8 +1,10 @@
 import { ROUTES } from '../../constants/routes';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 // Brand mark artwork (viewBox 52 112 420 495). Exported so print artwork can draw it with fixed colours.
 export const LOGO_VIEWBOX = { x: 52, y: 112, w: 420, h: 495 };
+// The mark's SVG paths, without a wrapping <svg>.
 export function LogoMarkPaths() {
   return (
     <>
@@ -23,11 +25,13 @@ export function LogoMark({ className }) {
   );
 }
 
+// The header logo (mark + name), linking to `to`.
 export default function Logo({ to = ROUTES.HOME }) {
+  const { t } = useTranslation();
   return (
-    <Link to={to} className="logo" aria-label="Reunivo home">
+    <Link to={to} className="logo" aria-label={t('app.logo.home')}>
       <LogoMark />
-      reunivo
+      {t('app.logo.wordmark')}
     </Link>
   );
 }

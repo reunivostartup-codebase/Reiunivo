@@ -1,7 +1,10 @@
 package com.reunivo.chat;
 
 import com.reunivo.auth.AuthService;
+import com.reunivo.common.RateLimiter;
+import com.reunivo.config.AppProperties;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Duration;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,22 +16,35 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Finder-owner chat. Finders need no login; the owner is recognised by the session. Rules live in ChatService. */
 @RestController
 @RequestMapping("/api/chats")
 public class ChatController {
 
+    /** { messages } */
     public record MessagesResponse(List<ChatMessage> messages) {
     }
 
+    /** { message } */
     public record MessageResponse(ChatMessage message) {
     }
 
     private final ChatService chat;
     private final AuthService auth;
+    private final RateLimiter limiter;
+    private final AppProperties props;
 
-    public ChatController(ChatService chat, AuthService auth) {
+    public ChatController(ChatService chat, AuthService auth, RateLimiter limiter, AppProperties props) {
         this.chat = chat;
         this.auth = auth;
+        this.limiter = limiter;
+        this.props = props;
+    }
+
+    /** GET /api/chats (logged in) -> { messages }: the owner's inbox, every thread on every tag they own. */
+    @GetMapping
+    public MessagesResponse inbox(HttpServletRequest request) {
+        return new MessagesResponse(chat.inbox(auth.current(request)));
     }
 
     /**
@@ -44,6 +60,11 @@ public class ChatController {
     @PostMapping("/{code}/messages")
     @ResponseStatus(HttpStatus.CREATED)
     public MessageResponse send(@PathVariable String code, @RequestBody ChatService.SendInput body, HttpServletRequest request) {
+        if ("finder".equals(body.from())) {
+            // ChatService limits each finder id, but a finder id is made up by the browser. This per-address limit stops
+            // someone flooding an owner (and their phone, through alerts) by using a new finder id for every message.
+            limiter.check("chat-address:" + request.getRemoteAddr(), props.rateLimit().publicRequests(), Duration.ofMinutes(1));
+        }
         return new MessageResponse(chat.send(code, body, auth.current(request)));
     }
 }

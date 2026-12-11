@@ -1,0 +1,48 @@
+import { users } from '../data/mock';
+
+// Mock accounts for local runs and tests, mirroring the backend's super-admin rules (backend/.../admin/TeamService.java).
+// The super admin is the demo admin, like application-local.yml. Resets with the rest of the mock data.
+const SUPER_ADMIN_EMAIL = 'admin@reunivo.app';
+
+let people = [];
+export const resetPeople = () => { people = users.map((u) => ({ ...u, canGenerate: true })); };
+resetPeople();
+
+export const findPerson = (match) => people.find(match);
+const isSuper = (p) => p.role === 'admin' && p.email === SUPER_ADMIN_EMAIL;
+
+/** What /api/login and /api/me return for a person (never the password). */
+export const viewOf = (p) => ({
+  id: p.id, name: p.name, email: p.email, mobile: p.mobile, role: p.role,
+  superAdmin: isSuper(p), canGenerate: p.role === 'admin' && (p.canGenerate || isSuper(p)),
+});
+
+/** May this person generate QR codes? (admins the super admin allows, and the super admin) */
+export const mayGenerate = (id) => { const p = findPerson((x) => x.id === id); return Boolean(p && viewOf(p).canGenerate); };
+
+/** One team member with the batches they generated (tags carry createdBy). */
+const memberOf = (p, tags) => {
+  const mine = tags.filter((t) => t.createdBy === p.id);
+  const batches = [...new Set(mine.map((t) => t.batch))].map((batch) => {
+    const inBatch = mine.filter((t) => t.batch === batch);
+    return { batch, codes: inBatch.length, inUse: inBatch.filter((t) => t.status === 'active').length };
+  });
+  return { ...viewOf(p), generated: mine.length, inUse: batches.reduce((n, b) => n + b.inUse, 0), batches };
+};
+
+/** GET /api/admin/team: admins first, then by name. */
+export const teamOf = (tags) => ({
+  members: [...people].sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === 'admin' ? -1 : 1)).map((p) => memberOf(p, tags)),
+  untracked: tags.filter((t) => !t.createdBy).length,
+});
+
+/** POST /api/admin/team/:id. Returns an error code, or { member }. */
+export function changePerson(id, { role, canGenerate } = {}, tags) {
+  const p = findPerson((x) => x.id === id);
+  if (!p) return { error: ['NOT_FOUND', 404] };
+  if (isSuper(p)) return { error: ['CANT_CHANGE_SUPER_ADMIN', 400] };
+  if ((role === undefined && canGenerate === undefined) || (role !== undefined && !['admin', 'user'].includes(role))) return { error: ['INVALID_REQUEST', 400] };
+  if (role !== undefined) p.role = role;
+  if (canGenerate !== undefined) p.canGenerate = Boolean(canGenerate);
+  return { member: memberOf(p, tags) };
+}

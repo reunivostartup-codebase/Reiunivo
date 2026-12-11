@@ -2,6 +2,12 @@
 # Start it with:  mvn spring-boot:run -Dspring-boot.run.profiles=local
 # Everything is lost when the app stops. The tests use this profile too.
 
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false   # the laptop runs over plain http
+
 spring:
   datasource:
     url: jdbc:h2:mem:reunivo;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
@@ -10,3 +16,4 @@ spring:
 
 rv:
   seed-demo-data: true
+  super-admin-email: admin@reunivo.app   # the demo admin manages the others locally

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Stores where finders roughly were (about 1 km), so owners can be told where their item turned up. */
 @RestController
 public class LocationController {
 

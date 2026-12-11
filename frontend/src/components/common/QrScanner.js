@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
+import { useTranslation } from 'react-i18next';
 import { codeFromScan } from '../../utils/qr';
 import Button from './Button';
 import { useError } from './ErrorDialog';
@@ -7,6 +8,7 @@ import { useError } from './ErrorDialog';
 // Camera scanner. Press "Scan with camera", point at the tag's QR, and onCode(code) gets the full code
 // (e.g. "RV-000000002"). Uses the browser's built-in QR detector when it has one, and jsQR otherwise.
 export default function QrScanner({ onCode }) {
+  const { t } = useTranslation(); // texts: app.qrScanner.*
   const [active, setActive] = useState(false);
   const showError = useError();
   const video = useRef(null);
@@ -61,10 +63,10 @@ export default function QrScanner({ onCode }) {
   return (
     <div className="stack">
       <div className="scanner" aria-hidden={!active}>
-        {active ? <video ref={video} muted playsInline aria-label="Camera preview" /> : <span />}
+        {active ? <video ref={video} muted playsInline aria-label={t('app.qrScanner.preview')} /> : <span />}
       </div>
       <Button type="button" variant="ghost" onClick={() => setActive(!active)}>
-        {active ? 'Stop camera' : 'Scan with camera'}
+        {active ? t('app.qrScanner.stop') : t('app.qrScanner.start')}
       </Button>
     </div>
   );

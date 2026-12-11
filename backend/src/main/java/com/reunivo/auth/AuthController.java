@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Log in, sign up, log out, "who am I", and the health check. */
 @RestController
 public class AuthController {
 
@@ -18,9 +19,11 @@ public class AuthController {
     public record LoginRequest(String email, String mobile, String password) {
     }
 
+    /** Everything a new account needs. All four are required. */
     public record SignupRequest(String name, String email, String mobile, String password) {
     }
 
+    /** { user }: the account as the browser may see it (never the password hash). */
     public record UserResponse(UserView user) {
     }
 
@@ -35,7 +38,7 @@ public class AuthController {
     public UserResponse login(@RequestBody LoginRequest body, HttpServletRequest request) {
         User user = auth.login(body.email(), body.mobile(), body.password());
         auth.signIn(request, user);
-        return new UserResponse(user.view());
+        return new UserResponse(auth.view(user));
     }
 
     /** POST /api/signup -> 201 { user }. The new user is logged in straight away. */
@@ -44,7 +47,7 @@ public class AuthController {
     public UserResponse signup(@RequestBody SignupRequest body, HttpServletRequest request) {
         User user = auth.signup(body.name(), body.email(), body.mobile(), body.password());
         auth.signIn(request, user);
-        return new UserResponse(user.view());
+        return new UserResponse(auth.view(user));
     }
 
     /** POST /api/logout ends the session on the server. Safe to call when already logged out. */
@@ -57,7 +60,7 @@ public class AuthController {
     /** GET /api/me -> { user }, or 401 when the session is missing or expired. */
     @GetMapping("/api/me")
     public UserResponse me(HttpServletRequest request) {
-        return new UserResponse(auth.require(request).view());
+        return new UserResponse(auth.view(auth.require(request)));
     }
 
     /** GET /api/health for load balancers and uptime checks. */

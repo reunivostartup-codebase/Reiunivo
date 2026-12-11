@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import errors from '../constants/error.json';
+import reunivo from '../i18n/reunivo.json';
+
+const { errors } = reunivo;
 import { ApiError, codeForStatus, getError, toError } from './errors';
 
-describe('error catalogue (src/constants/error.json)', () => {
+describe('error catalogue ("errors" in the translations)', () => {
   it('maps each code straight to its message', () => {
     for (const code of ['GENERIC_ERROR', 'NETWORK_ERROR', 'UNAUTHORIZED', 'INVALID_PASSWORD', 'INVALID_USERNAME']) expect(errors[code]).toBeDefined();
     for (const [code, message] of Object.entries(errors)) expect(typeof message === 'string' && message.length > 0, code).toBe(true);

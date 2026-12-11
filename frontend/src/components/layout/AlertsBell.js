@@ -1,26 +1,28 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../common';
 import { tagPath } from '../../constants/routes';
 import { formatDate } from '../../utils/qr';
+import AlertsSetup from '../../push/AlertsSetup';
+import i18n from '../../i18n';
+import { useTranslation } from 'react-i18next';
 
 const POLL_MS = 20000;
 const seenKey = (userId) => `rv-alerts-seen-${userId}`;
+// texts: app.alertsBell.*
 const describe = (a) => (a.type === 'message'
-  ? `${a.finder || 'A finder'} found your ${a.item} and sent a message`
-  : `Someone just scanned the tag on your ${a.item}`);
+  ? i18n.t('app.alertsBell.message', { finder: a.finder || i18n.t('app.alertsBell.aFinder'), item: a.item })
+  : i18n.t('app.alertsBell.scan', { item: a.item }));
 
-export const browserAlerts = () => ('Notification' in window ? Notification.permission : 'unsupported');
-
-// Owner alerts: while logged in, new scans and found-item reports show here, as a toast, and as a browser notification
-// when the owner allowed them. Without browser permission (or support) the in-app list still works.
+// Owner alerts in the app: new scans and found-item reports show here and as a toast while Reunivo is open.
+// Alerts on the phone itself (even when closed) are Web Push, set up with AlertsSetup in the panel.
 export default function AlertsBell() {
   const { user, pollTags } = useApp();
   const toast = useToast();
+  const { t } = useTranslation();
   const [alerts, setAlerts] = useState([]);
   const [open, setOpen] = useState(false);
-  const [permission, setPermission] = useState(browserAlerts);
   const unread = alerts.filter((a) => !a.read).length;
   const wrap = useRef(null);
 
@@ -38,9 +40,6 @@ export default function AlertsBell() {
       try { localStorage.setItem(seenKey(user.id), String(last)); } catch { /* alerts may repeat after a reload */ }
       setAlerts((all) => [...fresh, ...all].slice(0, 20));
       toast(describe(fresh[0]));
-      if (browserAlerts() === 'granted') {
-        try { new Notification('Reunivo', { body: describe(fresh[0]), tag: fresh[0].id }); } catch { /* some browsers only allow it from a service worker */ }
-      }
     };
     const timer = setInterval(check, POLL_MS);
     return () => clearInterval(timer);
@@ -54,21 +53,18 @@ export default function AlertsBell() {
   }, [open]);
 
   const toggle = () => { setOpen(!open); if (!open) setAlerts((all) => all.map((a) => ({ ...a, read: true }))); };
-  const allow = useCallback(async () => {
-    try { setPermission(await Notification.requestPermission()); } catch { setPermission(browserAlerts()); }
-  }, []);
 
   return (
     <div className="bell" ref={wrap}>
       <button type="button" className="btn btn--ghost bell-btn" aria-expanded={open} onClick={toggle}
-        aria-label={unread ? `Alerts, ${unread} new` : 'Alerts'}>
+        aria-label={unread ? t('app.alertsBell.unread', { count: unread }) : t('app.alertsBell.title')}>
         🔔{unread > 0 && <span className="bell-count" aria-hidden="true">{unread}</span>}
       </button>
       {open && (
-        <div className="bell-panel" role="dialog" aria-label="Alerts">
-          <b>Alerts</b>
+        <div className="bell-panel" role="dialog" aria-label={t('app.alertsBell.title')}>
+          <b>{t('app.alertsBell.title')}</b>
           {alerts.length === 0
-            ? <p className="muted small">No new scans. We'll tell you here when someone scans or reports one of your items.</p>
+            ? <p className="muted small">{t('app.alertsBell.empty')}</p>
             : (
               <ul>
                 {alerts.map((a) => (
@@ -79,14 +75,7 @@ export default function AlertsBell() {
                 ))}
               </ul>
             )}
-          {permission === 'default' && (
-            <div className="stack">
-              <p className="muted small">Turn on browser alerts to hear about a scan even when this tab is in the background. We only use them for your tags.</p>
-              <button type="button" className="btn btn--gold" onClick={allow}>Turn on browser alerts</button>
-            </div>
-          )}
-          {permission === 'denied' && <p className="muted small">Browser alerts are blocked in your browser settings. Alerts still appear here while Reunivo is open.</p>}
-          {permission === 'unsupported' && <p className="muted small">This browser can't show alerts outside the page. They still appear here while Reunivo is open.</p>}
+          <AlertsSetup />
         </div>
       )}
     </div>

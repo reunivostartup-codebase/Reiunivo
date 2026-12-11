@@ -1,6 +1,10 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // The site root goes straight to the login page. A scanned QR (/?qrId=…) still loads the app, which opens the finder page.
+    if (url.pathname === '/' && !url.searchParams.has('qrId')) {
+      return Response.redirect(new URL('/login', url.origin).toString(), 302);
+    }
     if (!url.pathname.startsWith('/api/')) {
       return env.ASSETS.fetch(request);
     }

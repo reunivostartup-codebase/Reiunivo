@@ -6,23 +6,20 @@ import org.springframework.http.HttpStatus;
 public class ApiException extends RuntimeException {
 
     private final ErrorCode code;
-    private final HttpStatus status;
 
+    /** An expected failure: the request is refused with this code and the code's HTTP status. */
     public ApiException(ErrorCode code) {
-        this(code, code.status());
-    }
-
-    public ApiException(ErrorCode code, HttpStatus status) {
         super(code.name(), null, false, false); // no stack trace: these are expected, not bugs
         this.code = code;
-        this.status = status;
     }
 
+    /** Which error the client gets, for example TAG_NOT_FOUND. */
     public ErrorCode code() {
         return code;
     }
 
+    /** The HTTP status that goes with the code. */
     public HttpStatus status() {
-        return status;
+        return code.status();
     }
 }

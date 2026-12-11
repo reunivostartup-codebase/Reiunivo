@@ -1,6 +1,7 @@
 package com.reunivo.config;
 
 import java.util.List;
+import java.util.Locale;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -11,7 +12,25 @@ public record AppProperties(
         @DefaultValue("") String threadSecret,
         @DefaultValue("http://localhost:5173") List<String> allowedOrigins,
         @DefaultValue RateLimits rateLimit,
-        @DefaultValue Admin admin) {
+        @DefaultValue Admin admin,
+        @DefaultValue("") String superAdminEmail,
+        @DefaultValue Push push) {
+
+    /** Web Push (scan alerts). The VAPID key pair (base64url) and a contact address push services may use. */
+    public record Push(
+            @DefaultValue("") String publicKey,
+            @DefaultValue("") String privateKey,
+            @DefaultValue("mailto:support@reunivo.app") String subject) {
+    }
+
+    /**
+     * The super admin's email: rv.super-admin-email, or the first admin's email when that isn't set. Lower case.
+     * Empty when neither is set, and then nobody is the super admin (see AuthService.isSuperAdmin).
+     */
+    public String superAdmin() {
+        String email = superAdminEmail.isBlank() ? admin.email() : superAdminEmail;
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
 
     /** The first admin account, created at start-up when all three of email, mobile and password are set. */
     public record Admin(
@@ -20,6 +39,7 @@ public record AppProperties(
             @DefaultValue("") String mobile,
             @DefaultValue("") String password) {
 
+        /** True when email, mobile and password are all set, so AdminBootstrap may create the account. */
         public boolean isConfigured() {
             return !email.isBlank() && !mobile.isBlank() && !password.isBlank();
         }

@@ -45,7 +45,7 @@ public class TagRepository {
         String itemName = row.getString("item_name");
         TagItem item = itemName == null ? null : new TagItem(itemName, row.getString("item_category"), row.getString("item_note"));
         String assignedItem = row.getString("assigned_item");
-        Tag.Assignment assignment = assignedItem == null ? null : new Tag.Assignment(assignedItem, row.getString("assign_context"));
+        Tag.Assignment assignment = assignedItem == null ? null : new Tag.Assignment(assignedItem);
         String status = row.getString("status");
         if (Tag.UNASSIGNED.equals(status) && !row.getBoolean("ready")) {
             status = Tag.INACTIVE;
@@ -60,7 +60,8 @@ public class TagRepository {
                 Db.instant(row, "activated_at"),
                 item,
                 assignment,
-                List.of());
+                List.of(),
+                Db.instant(row, "lost_since"));
     };
 
     /** An event together with the code of the tag it belongs to. */
@@ -77,6 +78,15 @@ public class TagRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * "?, ?, ?" with one "?" per value, for an SQL IN (...) list. Only question marks are put into the SQL text;
+     * the values themselves always go in as parameters, so this is safe from SQL injection.
+     * Callers keep the list small (the service allows at most 500 codes).
+     */
+    private static String marks(int count) {
+        return String.join(", ", Collections.nCopies(count, "?"));
+    }
+
     // ---- reading ------------------------------------------------------------------------------------------
 
     /** Every tag, newest code first. */
@@ -84,12 +94,19 @@ public class TagRepository {
         return find("");
     }
 
+    /** The tags linked to this person, newest code first. */
     public List<Tag> findByOwnerId(String ownerId) {
         return find("WHERE owner_id = ?", ownerId);
     }
 
+    /** The tag with this record code, with its events. */
     public Optional<Tag> findByCode(String code) {
         return find("WHERE code = ?", code).stream().findFirst();
+    }
+
+    /** These tags (unknown codes are skipped), with their events, newest code first. Two queries, whatever the count. */
+    public List<Tag> findByCodes(List<String> codes) {
+        return codes.isEmpty() ? List.of() : find("WHERE code IN (" + marks(codes.size()) + ")", codes.toArray());
     }
 
     /** The record code behind a printed short code. */
@@ -97,6 +114,7 @@ public class TagRepository {
         return jdbc.queryForList("SELECT code FROM tags WHERE short_code = ?", String.class, shortCode).stream().findFirst();
     }
 
+    /** Whether a tag already uses this short code. */
     public boolean shortCodeExists(String shortCode) {
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM tags WHERE short_code = ?", Integer.class, shortCode);
         return count != null && count > 0;
@@ -109,11 +127,11 @@ public class TagRepository {
 
     /**
      * Loads tags, then loads their events with a second query, and joins them together in Java.
-     * "where" is always one of the fixed texts above and never comes from a visitor, and the values go in
+     * "where" is always built in this class and never comes from a visitor, and the values go in
      * through "?" placeholders, so this is safe from SQL injection.
      */
     private List<Tag> find(String where, Object... values) {
-        List<Tag> tags = jdbc.query("SELECT " + TAG_COLUMNS + " FROM tags " + where + " ORDER BY code DESC", TO_TAG, values);
+        List<Tag> tags = jdbc.query("SELECT " + TAG_COLUMNS + ", lost_since FROM tags " + where + " ORDER BY code DESC", TO_TAG, values);
         if (tags.isEmpty()) {
             return tags;
         }
@@ -148,9 +166,10 @@ public class TagRepository {
                 item == null ? null : item.category(),
                 item == null ? null : item.note(),
                 assignment == null ? null : assignment.item(),
-                assignment == null ? null : assignment.context());
+                null); // assign_context: no longer used, always empty
     }
 
+    /** Gives an old tag its short code (only if it has none yet). */
     public void setShortCode(String code, String shortCode) {
         jdbc.update("UPDATE tags SET short_code = ? WHERE code = ? AND short_code IS NULL", shortCode, code);
     }
@@ -173,13 +192,73 @@ public class TagRepository {
         if (codes.isEmpty()) {
             return 0;
         }
-        String marks = String.join(", ", Collections.nCopies(codes.size(), "?"));
-        return jdbc.update("UPDATE tags SET ready = TRUE WHERE ready = FALSE AND code IN (" + marks + ")", codes.toArray());
+        return jdbc.update("UPDATE tags SET ready = TRUE WHERE ready = FALSE AND code IN (" + marks(codes.size()) + ")", codes.toArray());
     }
 
-    /** Admin assignment. Both null clears it. */
-    public void assign(String code, String item, String context) {
-        jdbc.update("UPDATE tags SET assigned_item = ?, assign_context = ? WHERE code = ?", item, context, code);
+    /**
+     * Deletes the codes that nobody has claimed (not active, no owner) and returns which ones went.
+     * A linked tag is never deleted here, even if its code is in the list. Anything recorded for a deleted code
+     * (scans, messages) goes with it. The tag counter is left alone, so a deleted number is never handed out again.
+     * Call it inside a transaction: FOR UPDATE locks the chosen rows, so nobody can link one of them in the meantime
+     * (that person waits, then gets TAG_ALREADY_LINKED), and the list returned is exactly what was deleted.
+     */
+    public List<String> deleteUnclaimed(List<String> codes) {
+        if (codes.isEmpty()) {
+            return List.of();
+        }
+        List<String> gone = jdbc.queryForList(
+                "SELECT code FROM tags WHERE status <> 'active' AND owner_id IS NULL AND code IN (" + marks(codes.size()) + ") FOR UPDATE",
+                String.class, codes.toArray());
+        if (gone.isEmpty()) {
+            return gone;
+        }
+        String goneMarks = marks(gone.size());
+        Object[] args = gone.toArray();
+        jdbc.update("DELETE FROM tag_events WHERE tag_code IN (" + goneMarks + ")", args);
+        jdbc.update("DELETE FROM chat_messages WHERE tag_code IN (" + goneMarks + ")", args);
+        jdbc.update("DELETE FROM tags WHERE status <> 'active' AND owner_id IS NULL AND code IN (" + goneMarks + ")", args);
+        return gone;
+    }
+
+    /** Records which admin generated these codes. */
+    public void setCreatedBy(List<String> codes, String userId) {
+        if (codes.isEmpty()) {
+            return;
+        }
+        List<Object> args = new ArrayList<>(codes.size() + 1);
+        args.add(userId);
+        args.addAll(codes);
+        jdbc.update("UPDATE tags SET created_by = ? WHERE code IN (" + marks(codes.size()) + ")", args.toArray());
+    }
+
+    /** One admin's batch: how many codes are still in it (deleted ones are gone), and how many of those are in use. */
+    public record BatchCount(String createdBy, String batch, long codes, long inUse) {
+    }
+
+    private static final String BATCH_COUNT_SQL =
+            "SELECT created_by, batch, COUNT(*) AS codes, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS in_use FROM tags ";
+    private static final RowMapper<BatchCount> TO_BATCH_COUNT = (row, n) ->
+            new BatchCount(row.getString("created_by"), row.getString("batch"), row.getLong("codes"), row.getLong("in_use"));
+
+    /** Every batch with a known creator, newest batch first. */
+    public List<BatchCount> batchCounts() {
+        return jdbc.query(BATCH_COUNT_SQL + "WHERE created_by IS NOT NULL GROUP BY created_by, batch ORDER BY batch DESC", TO_BATCH_COUNT);
+    }
+
+    /** The batches one admin generated, newest batch first. */
+    public List<BatchCount> batchCountsBy(String createdBy) {
+        return jdbc.query(BATCH_COUNT_SQL + "WHERE created_by = ? GROUP BY created_by, batch ORDER BY batch DESC", TO_BATCH_COUNT, createdBy);
+    }
+
+    /** Codes made before generators were recorded. */
+    public long untrackedCount() {
+        Long n = jdbc.queryForObject("SELECT COUNT(*) FROM tags WHERE created_by IS NULL", Long.class);
+        return n == null ? 0 : n;
+    }
+
+    /** Admin assignment. null clears it. */
+    public void assign(String code, String item) {
+        jdbc.update("UPDATE tags SET assigned_item = ?, assign_context = NULL WHERE code = ?", item, code);
     }
 
     /** Changes the item of an active tag, but only if this person owns it. Returns false if nothing matched. */
@@ -190,6 +269,14 @@ public class TagRepository {
         return changed == 1;
     }
 
+    /** Marks an active tag's item lost (at = when) or safe again (at = null), but only for its owner. */
+    public boolean setLost(String code, String ownerId, Instant at) {
+        int changed = jdbc.update("UPDATE tags SET lost_since = ? WHERE code = ? AND owner_id = ? AND status = 'active'",
+                Db.time(at), code, ownerId);
+        return changed == 1;
+    }
+
+    /** Records a finder's scan or message on a tag. */
     public void addEvent(String code, TagEvent event) {
         jdbc.update(
                 "INSERT INTO tag_events (tag_code, type, place, finder, text, created_at) VALUES (?, ?, ?, ?, ?, ?)",

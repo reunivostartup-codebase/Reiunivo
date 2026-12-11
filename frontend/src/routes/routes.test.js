@@ -6,11 +6,16 @@ import { getTagsApi } from '../services/apiCalls';
 const heading = (name) => screen.findByRole('heading', { level: 1, name });
 
 describe('public routes', () => {
-  it('/ shows both entry points from the diagram', async () => {
-    renderApp('/');
-    expect(await heading(/every lost thing/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /i found something/i })).toHaveAttribute('href', '/scanFoundQr');
-    expect(screen.getByRole('link', { name: /i have reunivo tags/i })).toHaveAttribute('href', '/login');
+  it('/ goes straight to the login page, which still offers finders a way in', async () => {
+    const { router } = renderApp('/');
+    expect(await heading(/log in to reunivo/i)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.getByRole('link', { name: /enter its code/i })).toHaveAttribute('href', '/scanFoundQr');
+  });
+  it('/ sends a logged-in person on to their own home', async () => {
+    const { router } = renderApp('/', { user: PRIYA });
+    expect(await heading('My tags')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/allQRsListed');
   });
   it('/scanFoundQr asks for a code', async () => {
     renderApp('/scanFoundQr');
@@ -90,9 +95,10 @@ describe('protected routes', () => {
     expect(await heading('My tags')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/allQRsListed');
   });
-  it('admins can open /generateQR but not user pages', async () => {
+  it('admins use the same user pages as everyone, and can open /generateQR', async () => {
     const { router } = renderApp('/allQRsListed', { user: ADMIN });
+    expect(await heading('My tags')).toBeInTheDocument();
+    await router.navigate('/generateQR');
     expect(await heading(/from blank tag to printed sheet/i)).toBeInTheDocument(); // first visit opens the Setup Guide
-    expect(router.state.location.pathname).toBe('/generateQR');
   });
 });

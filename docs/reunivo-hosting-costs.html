@@ -60,9 +60,9 @@ footer { color: var(--muted); font-size: .85rem; display: grid; gap: 6px; }
   <header style="display:grid;gap:12px">
     <span class="eyebrow">Reunivo · Infrastructure budget</span>
     <h1>What it costs to run Reunivo, from 100 to 1 million users</h1>
-    <p class="lede">Monthly hosting costs for the current stack: website on Cloudflare Workers, Java backend on Render, Postgres on Neon. Every price links to the provider's own pricing page.</p>
+    <p class="lede">Monthly hosting costs for the current stack: website on Cloudflare Workers, Java backend on Render, Postgres on Neon. Every price links to the provider's own pricing page. Further down: <a href="#s-qr">QR tags</a>, <a href="#s-cdn">image storage on a CDN</a>, <a href="#s-extras">security, email, OTP, calls and domain</a>, <a href="#s-claude">using Claude</a>, and <a href="#s-all">the all-in monthly total</a>.</p>
     <div class="meta">
-      <span class="tag">Prices checked 9 Dec 2026</span>
+      <span class="tag">Hosting prices checked 9 Dec 2026 · extras checked 11 Dec 2026</span>
       <span class="tag">All amounts in USD, before tax</span>
       <span class="tag">Users = monthly active registered users</span>
     </div>
@@ -83,7 +83,7 @@ footer { color: var(--muted); font-size: .85rem; display: grid; gap: 6px; }
         </tbody>
       </table>
     </div>
-    <p class="small muted">* Optimised: owners' alert check runs every 60 seconds instead of 20, and only while the Reunivo tab is visible. That cuts API traffic by about two thirds. Details in “Ways to spend less”. A <span class="mono">.com</span> domain adds $10.46 a year at any size.</p>
+    <p class="small muted">* Optimised: owners' alert check runs every 60 seconds instead of 20, and only while the Reunivo tab is visible. That cuts API traffic by about two thirds. Details in “Ways to spend less”. A <span class="mono">.com</span> domain adds about $20 a year (Namecheap renewal), see <a href="#s-extras">extra services</a>.</p>
   </section>
 
   <section aria-labelledby="s-free">
@@ -283,12 +283,137 @@ footer { color: var(--muted); font-size: .85rem; display: grid; gap: 6px; }
 
   <section aria-labelledby="s-before">
     <h2 id="s-before">Before running more than one backend server</h2>
-    <p>From about 100,000 users the backend needs two or more servers. Today the backend keeps login sessions and rate-limit counters in each server's memory, so a user would be logged out when their request lands on another server. Before scaling out, move sessions into Postgres (Spring Session JDBC, no extra cost) or into Redis (see Upstash above). The backend README notes the same.</p>
+    <p>From about 100,000 users the backend needs two or more servers. Login sessions are already stored in Postgres (Spring Session JDBC), so users stay logged in on any server. Rate-limit counters and the scan-alert pause are still kept in each server's memory, so with several servers each one counts separately. Before scaling out, move those counters into Redis (see Upstash above) or accept slightly looser limits.</p>
+  </section>
+
+  <section aria-labelledby="s-qr">
+    <h2 id="s-qr">QR codes: generating is free, printing is per tag</h2>
+    <div class="grid2">
+      <div class="box"><h3>Generating QR codes: $0</h3><p class="small">Reunivo makes its own codes: the backend hands out the numbers and short codes, and the website draws the QR with an open-source library (<span class="mono">qrcode.react</span>). There is no paid QR service and no per-scan fee. The codes are “dynamic” because they point at Reunivo's own short links (<span class="mono">/s/K7M2QXP</span>), so an item can change without reprinting the tag.</p></div>
+      <div class="box"><h3>Scan alerts on phones: $0</h3><p class="small">Phone notifications use Web Push. Google, Apple and Mozilla deliver them for free, and our own backend encrypts and sends them. The only cost is a little backend CPU, already counted in the hosting above.</p></div>
+    </div>
+    <p class="muted">Printing the physical tags is a one-off cost for each tag you sell, not a monthly bill. These are Indian online-printer prices found on 11 Dec 2026, converted at about ₹88 to US$1. Get quotes before ordering: prices change a lot with material, size and quantity.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tag</th><th>What drives the price</th><th class="num">Per piece</th><th class="num">Per 1,000 tags</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>QR sticker (paper, non-tearable or vinyl, 2–4 cm)</td><td>Material and size. Bulk orders of about 1,000 are usually 40–70% cheaper than small runs</td><td class="num">₹1–₹2 (≈$0.01–0.02)</td><td class="num">₹1,000–₹2,000 (≈$11–23)</td><td><a href="https://printposters.in/qr-code-sticker-printing">printposters.in</a></td></tr>
+          <tr><td>PVC bag tag (card size, printed both sides)</td><td>Print quality and quantity tier (prices drop at 101–500 and 501–1,000 cards)</td><td class="num">₹7.50–₹35 (≈$0.09–0.40)</td><td class="num">₹7,500–₹35,000 (≈$85–398)</td><td><a href="https://printedcards.in/">printedcards.in</a>, <a href="https://gopvc.in/bulk-pvc-card-printing">gopvc.in</a></td></tr>
+          <tr><td>Acrylic keychain (printed, 2–4 cm)</td><td>Printing method (UV, laser, sublimation) and quantity</td><td class="num">₹5.50–₹45 (≈$0.06–0.51)</td><td class="num">₹5,500–₹45,000 (≈$63–511)</td><td><a href="https://dir.indiamart.com/impcat/acrylic-key-chain.html">indiamart.com</a>, <a href="https://www.printigly.in/personalized-acrylic-keychains/">printigly.in</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">Print QR stickers at 2 cm or more (the app warns below that) so every phone can scan them. Courier and GST are extra.</p>
+  </section>
+
+  <section aria-labelledby="s-cdn">
+    <h2 id="s-cdn">Images on a CDN: Cloudflare R2 (recommended)</h2>
+    <p>All images go into <strong>Cloudflare R2</strong> and are served through Cloudflare's CDN on your own domain. That covers studio graphics and logos, and later item photos. R2 is the cheapest fit for Reunivo for three reasons:</p>
+    <ul>
+      <li>Delivering images to visitors (egress) is <strong>free</strong>.</li>
+      <li>The first 10 GB of storage each month is free.</li>
+      <li>It's on the Cloudflare account you already use for the website, so there is no new provider.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>What R2 charges</th><th>Price</th><th>Free each month</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Storage (Standard)</td><td>$0.0185 / GB-month (from 1 Jan 2027; $0.015 before)</td><td>10 GB</td><td rowspan="4"><a href="https://developers.cloudflare.com/r2/pricing/">developers.cloudflare.com/r2/pricing</a></td></tr>
+          <tr><td>Uploads and other writes (Class A)</td><td>$4.50 / million</td><td>1 million</td></tr>
+          <tr><td>Image views and other reads (Class B)</td><td>$0.36 / million</td><td>10 million</td></tr>
+          <tr><td>Data sent to visitors (egress)</td><td>Free</td><td>Unlimited</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Assumptions: 2 images per active user (about 200 KB each after compression, so 0.4 MB per user), 2 uploads and 20 image views per user per month.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Users</th><th class="num">Stored</th><th class="num">Uploads / month</th><th class="num">Views / month</th><th class="num">R2 cost / month</th><th class="num">Same on Bunny CDN*</th></tr></thead>
+        <tbody>
+          <tr><td>100</td><td class="num">0.04 GB</td><td class="num">200</td><td class="num">2,000</td><td class="num">$0.00</td><td class="num">$1.00</td></tr>
+          <tr><td>1,000</td><td class="num">0.4 GB</td><td class="num">2,000</td><td class="num">20,000</td><td class="num">$0.00</td><td class="num">$1.00</td></tr>
+          <tr><td>10,000</td><td class="num">4 GB</td><td class="num">20,000</td><td class="num">200,000</td><td class="num">$0.00</td><td class="num">$1.20</td></tr>
+          <tr><td>100,000</td><td class="num">40 GB</td><td class="num">200,000</td><td class="num">2 million</td><td class="num">$0.56</td><td class="num">$12.00</td></tr>
+          <tr class="total"><td>1,000,000</td><td class="num">400 GB</td><td class="num">2 million</td><td class="num">20 million</td><td class="num">$15.32</td><td class="num">$120.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">How the 1 M-user R2 figure is built: storage (400 − 10 free) × $0.0185 = $7.22, uploads (2 M − 1 M free) × $4.50 = $4.50, views (20 M − 10 M free) × $0.36 = $3.60, total $15.32. * Bunny CDN is the next-cheapest option: $0.03 / GB delivered in Asia (20 views × 200 KB = 4 MB per user a month), with a $1 monthly minimum and storage on top. Price from <a href="https://bunny.net/pricing/">bunny.net/pricing</a>. Bunny only gets cheaper than R2 if most visitors are in Europe or North America ($0.01 / GB).</p>
+  </section>
+
+  <section aria-labelledby="s-extras">
+    <h2 id="s-extras">Extra services: security, email, OTP, calls, domain</h2>
+    <p class="muted">These are the services on the planning list, what each is for, and the cheapest suitable option. “At 1,000 users” uses the usage in brackets.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Need</th><th>Recommended</th><th>Price</th><th class="num">At 1,000 users / month</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Code vulnerability scanning</strong><br><span class="small muted">Finds security bugs in our code and in the libraries we use</span></td><td>Snyk Free; Team when more people work on the code</td><td>Free: 100 code tests + 200 library tests a month, 5 projects. Team: from $25 / month (1,000 code tests, up to 10 developers)</td><td class="num">$0.00</td><td><a href="https://snyk.io/plans/">snyk.io/plans</a></td></tr>
+          <tr><td><strong>Dependency updates</strong><br><span class="small muted">Automatic pull requests when a library has a known vulnerability</span></td><td>GitHub Dependabot</td><td>Security and version updates are included in GitHub Free</td><td class="num">$0.00</td><td><a href="https://github.com/pricing">github.com/pricing</a></td></tr>
+          <tr><td><strong>Email</strong><br><span class="small muted">Password resets, account and alert emails</span></td><td>AWS SES, pay as you go (à la carte)</td><td>$0.10 per 1,000 emails, + $0.12 / GB of attachments. New AWS accounts get up to $200 of free-tier credits</td><td class="num">$0.30<br><span class="small muted">(3 emails per user)</span></td><td><a href="https://aws.amazon.com/ses/pricing/">aws.amazon.com/ses/pricing</a></td></tr>
+          <tr><td><strong>OTP by SMS</strong><br><span class="small muted">Verify the mobile number at sign-up and for password resets</span></td><td>MSG91 (India)</td><td>₹0.25 / SMS in the 5,000 pack, ₹0.18 / SMS in the 30,000 pack, + 18% GST. Indian SMS also needs a one-time DLT sender registration with a telecom operator</td><td class="num">$1.42<br><span class="small muted">(0.5 OTP per user: sign-ups and resets)</span></td><td><a href="https://msg91.com/in/pricing/sms">msg91.com</a></td></tr>
+          <tr><td><strong>Voice / video calls</strong><br><span class="small muted">Optional: let a finder call the owner in the browser, no numbers shared</span></td><td>Cloudflare Realtime (same Cloudflare account). Alternatives: LiveKit Cloud, or LiveKit on a Hostinger VPS</td><td>Cloudflare Realtime: first 1,000 GB delivered each month free, then $0.05 / GB. No per-minute charge (an audio call uses about 0.7 MB a minute, so 1,000 GB ≈ 1.4 M call minutes)</td><td class="num">$0.00<br><span class="small muted">(5% of users, one 5-minute call)</span></td><td><a href="https://developers.cloudflare.com/realtime/sfu/pricing/">developers.cloudflare.com</a></td></tr>
+          <tr class="sub"><td colspan="2">LiveKit Cloud, if you want its ready-made calling and voice-agent features</td><td>Build: free, 5,000 WebRTC minutes. Ship: from $50 / month, 150,000 minutes. Voice agents $0.01 / min above the included minutes</td><td class="num">$0.00 (Build)</td><td><a href="https://livekit.com/pricing">livekit.com/pricing</a></td></tr>
+          <tr class="sub"><td colspan="2">Self-host LiveKit on a Hostinger VPS (you manage updates and uptime)</td><td>KVM 2: 2 vCPU, 8 GB RAM, 8 TB traffic, $8.79 / month on a 24-month prepay, $14.99 / month on renewal</td><td class="num">$8.79</td><td><a href="https://www.hostinger.com/vps-hosting">hostinger.com</a></td></tr>
+          <tr><td><strong>Domain name</strong></td><td>Namecheap <span class="mono">.com</span></td><td>$6.48 first year for new customers (promo), otherwise $12.28; renews at $20.18 / year (incl. $0.20 ICANN fee). WHOIS privacy included</td><td class="num">$1.68<br><span class="small muted">($20.18 ÷ 12)</span></td><td><a href="https://www.namecheap.com/domains/registration/gtld/com/">namecheap.com</a></td></tr>
+          <tr><td><strong>FakeIP, Antigravity</strong></td><td colspan="4">Not priced yet. Tell us what each is for, for example IP masking for security tests or a development tool, and we'll add the cheapest option. Dev tools don't change the monthly running cost.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">Penetration tests by an outside firm (one-off, before launch) aren't in this table. They're usually quoted per project. Snyk and Dependabot cover ongoing automated checks; a manual test is still worth doing once before going live.</div>
+  </section>
+
+  <section aria-labelledby="s-claude">
+    <h2 id="s-claude">Using Claude: building Reunivo, and optional AI in the app</h2>
+    <p>Building and maintaining Reunivo with Claude (Claude Code for coding, Claude for writing and planning) is a fixed monthly subscription per person. <strong>Recommended at basic limits: Claude Pro, $20 a month</strong> ($17 a month billed yearly). It includes Claude Code and is enough for one developer's normal daily work. Move up only when you keep hitting the limits.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Plan</th><th>Who it's for</th><th class="num">Price / month</th><th>Usage included</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Free</td><td>Trying it out</td><td class="num">$0</td><td>Limited usage every 5 hours and every week; no Claude Code</td><td rowspan="6"><a href="https://claude.com/pricing">claude.com/pricing</a></td></tr>
+          <tr class="total"><td><strong>Pro (recommended)</strong></td><td>One developer, basic limits</td><td class="num">$20 ($17 yearly)</td><td>More usage than Free, Claude Code, Projects, more models</td></tr>
+          <tr><td>Max</td><td>Heavy daily coding</td><td class="num">$100</td><td>5× Pro usage, plus $100 of API credits a month</td></tr>
+          <tr><td>Ultra</td><td>All-day agent work</td><td class="num">$200</td><td>10× Pro usage a week, no 5-hour limit, $200 of API credits a month</td></tr>
+          <tr><td>Team, standard seat</td><td>A team with shared admin and SSO</td><td class="num">$25 per seat ($20 yearly)</td><td>More usage than Pro, central billing and admin</td></tr>
+          <tr><td>Team, premium seat</td><td>Team members who code all day</td><td class="num">$125 per seat ($100 yearly)</td><td>5× a standard seat</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted"><strong>Optional, not built yet:</strong> if Reunivo later uses AI inside the app, for example to screen finder messages for abuse or suggest replies, that runs on the Claude API and is billed per token, separately from any plan. The API has no free tier (credits from $5); Max, Ultra and Team plans include some monthly API credits.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model (Claude API)</th><th class="num">Input / million tokens</th><th class="num">Output / million tokens</th><th>Good for</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Haiku 5.5</td><td class="num">$0.10</td><td class="num">$0.50</td><td>High-volume, simple jobs such as message screening</td><td rowspan="3"><a href="https://platform.claude.com/docs/en/about-claude/pricing">platform.claude.com pricing</a></td></tr>
+          <tr><td>Claude Sonnet 5.5</td><td class="num">$2.00</td><td class="num">$10.00</td><td>Everyday writing and reasoning</td></tr>
+          <tr><td>Claude Opus 5.5</td><td class="num">$4.00</td><td class="num">$20.00</td><td>The hardest tasks</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">Example: screening every finder message with Claude Haiku 5.5, at about 500 input and 100 output tokens per message, costs about $0.0001 per message. At 5 messages per user a month that's about $0.05 a month at 100 users, $0.50 at 1,000, $5 at 10,000, $50 at 100,000 and $500 at 1 million. The Batch API halves that for work that can wait. Prompt caching also cuts input cost on repeated instructions. Prices for prompts up to 100,000 tokens, as published on 11 Dec 2026.</p>
+  </section>
+
+  <section aria-labelledby="s-all">
+    <h2 id="s-all">All-in monthly total</h2>
+    <p class="muted">Recommended hosting from the top of this page, plus images on R2, email, OTP, security, calls, the domain and one Claude Pro plan for development, with the assumptions above. Optional AI inside the app isn't included. Printing physical tags is a one-off cost per tag and isn't included.</p>
+    <div class="table-wrap">
+      <table class="summary">
+        <thead><tr><th>Users</th><th class="num">Hosting</th><th class="num">Images (R2)</th><th class="num">Email (SES)</th><th class="num">OTP (MSG91)</th><th class="num">Security</th><th class="num">Calls</th><th class="num">Domain</th><th class="num">Claude Pro</th><th class="num">Total / month</th></tr></thead>
+        <tbody>
+          <tr><td>100</td><td class="num">$7.00</td><td class="num">$0.00</td><td class="num">$0.03</td><td class="num">$0.14</td><td class="num">$0.00</td><td class="num">$0.00</td><td class="num">$1.68</td><td class="num">$20.00</td><td class="num big">$28.85</td></tr>
+          <tr><td>1,000</td><td class="num">$26.40</td><td class="num">$0.00</td><td class="num">$0.30</td><td class="num">$1.42</td><td class="num">$0.00</td><td class="num">$0.00</td><td class="num">$1.68</td><td class="num">$20.00</td><td class="num big">$49.80</td></tr>
+          <tr><td>10,000</td><td class="num">$70.98</td><td class="num">$0.00</td><td class="num">$3.00</td><td class="num">$14.20</td><td class="num">$0.00</td><td class="num">$0.00</td><td class="num">$1.68</td><td class="num">$20.00</td><td class="num big">$109.86</td></tr>
+          <tr><td>100,000</td><td class="num">$349.07</td><td class="num">$0.56</td><td class="num">$30.00</td><td class="num">$102.27</td><td class="num">$25.00</td><td class="num">$0.00</td><td class="num">$1.68</td><td class="num">$20.00</td><td class="num big">$528.58</td></tr>
+          <tr><td>1,000,000</td><td class="num">$1,643.43</td><td class="num">$15.32</td><td class="num">$300.00</td><td class="num">$1,022.73</td><td class="num">$25.00</td><td class="num">$0.00</td><td class="num">$1.68</td><td class="num">$20.00</td><td class="num big">$3,028.16</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">OTP is the biggest extra at scale (₹0.25 per SMS up to 30,000 a month, ₹0.18 above, at ₹88 per US$). Sending OTPs only at sign-up and password reset, and verifying by email where possible, keeps it down. Security: Snyk Team from 100,000 users, when more developers join. Calls stay inside Cloudflare's free 1,000 GB at every size shown.</p>
   </section>
 
   <footer>
-    <p>These are estimates from the usage assumptions above, using prices published on 9 Dec 2026. Providers change prices, so check the source links before budgeting. Taxes such as GST are not included and depend on your billing country.</p>
-    <p>Not included: printing and materials for physical tags, payment fees, support tools, and staff time.</p>
+    <p>These are estimates from the usage assumptions above, using prices published on 9 Dec 2026 (hosting) and 11 Dec 2026 (QR printing, R2, Bunny, SES, Snyk, MSG91, LiveKit, Cloudflare Realtime, Hostinger, Namecheap, Claude plans and API). Providers change prices, so check the source links before budgeting. Taxes such as GST are not included and depend on your billing country.</p>
+    <p>Not included: payment fees, support tools, an outside penetration test, and staff time. Physical tag printing is listed separately as a cost per tag.</p>
   </footer>
 </div>
 

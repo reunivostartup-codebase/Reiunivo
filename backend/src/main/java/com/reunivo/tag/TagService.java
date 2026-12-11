@@ -3,14 +3,20 @@ package com.reunivo.tag;
 import com.reunivo.common.ApiException;
 import com.reunivo.common.ErrorCode;
 import com.reunivo.common.Validators;
+import com.reunivo.push.PushService;
 import com.reunivo.user.Role;
 import com.reunivo.user.User;
 import java.time.Instant;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +37,6 @@ public class TagService {
     /** Product and size keys. Must match frontend/src/constants/products.js. */
     private static final Pattern SIZE = Pattern.compile(
             "^(sticker-(square|circle)-(1|1\\.5|2|2\\.5|3|3\\.5|4)|bagtag-card|keychain-(1|1\\.5|2|2\\.5|3|3\\.5|4))$");
-    private static final Set<String> CONTEXTS = Set.of("admin_test", "end_user");
     private static final int NAME_MAX = 60;
     private static final int NOTE_MAX = 500;
     private static final int PLACE_MAX = 120;
@@ -52,11 +57,13 @@ public class TagService {
     }
 
     private final TagRepository tags;
+    private final PushService push;
     private final ShortCodes shortCodes;
 
-    public TagService(TagRepository tags, ShortCodes shortCodes) {
+    public TagService(TagRepository tags, ShortCodes shortCodes, PushService push) {
         this.tags = tags;
         this.shortCodes = shortCodes;
+        this.push = push;
     }
 
     // ---- reading ------------------------------------------------------------------------------------------
@@ -82,7 +89,7 @@ public class TagService {
 
     /** The record code behind a printed short code, e.g. K7M2QXP (or RV-K7M2QXP). */
     public String resolveShortCode(String shortCode) {
-        String value = shortCode == null ? "" : shortCode.trim().toUpperCase().replaceFirst("^RV-?", "");
+        String value = shortCode == null ? "" : shortCode.trim().toUpperCase(Locale.ROOT).replaceFirst("^RV-?", "");
         if (!ShortCodes.isValid(value)) {
             throw new ApiException(ErrorCode.TAG_NOT_FOUND);
         }
@@ -98,11 +105,8 @@ public class TagService {
 
     // ---- changing -----------------------------------------------------------------------------------------
 
-    /** A normal user links a free tag to themselves. */
+    /** A logged-in person (user or admin) links a free tag to themselves. */
     public Tag activate(String code, User user, ItemInput input) {
-        if (user.role() != Role.USER) {
-            throw new ApiException(ErrorCode.FORBIDDEN);
-        }
         TagItem item = cleanItem(input);
         if (Tag.INACTIVE.equals(get(code).status())) {
             throw new ApiException(ErrorCode.TAG_INACTIVE);
@@ -125,6 +129,24 @@ public class TagService {
             throw new ApiException(ErrorCode.FORBIDDEN);
         }
         tags.updateItem(code, user.id(), cleanItem(input));
+        return get(code);
+    }
+
+    /**
+     * The owner reports the item lost (lost = true) or back with them (lost = false).
+     * Marking an item that is already lost keeps the first time it was reported.
+     */
+    public Tag setLost(String code, User user, boolean lost) {
+        Tag tag = get(code);
+        if (!tag.isActive()) {
+            throw new ApiException(ErrorCode.TAG_NOT_ACTIVE);
+        }
+        if (!user.id().equals(tag.ownerId())) {
+            throw new ApiException(ErrorCode.FORBIDDEN);
+        }
+        if (lost != tag.isLost()) {
+            tags.setLost(code, user.id(), lost ? Instant.now() : null);
+        }
         return get(code);
     }
 
@@ -154,20 +176,26 @@ public class TagService {
         String place = Validators.truncate(Validators.clean(input.place()), PLACE_MAX);
         String finder = isMessage ? Validators.truncate(Validators.clean(input.finder()), FINDER_NAME_MAX) : null;
         tags.addEvent(code, new TagEvent(type, Instant.now(), place, finder, isMessage ? text : null));
+        // A scan alerts the owner's phone. (A finder's message alerts through the chat, so it isn't sent twice.)
+        if (!isMessage) {
+            push.scanned(tag.get().ownerId(), code, itemName(tag.get()), place);
+        }
     }
 
     /**
      * An admin generates a batch that can mix products and sizes. Every code starts inactive and gets its own short code.
+     * createdBy (users.id, or null) is recorded for the super admin's Team page.
      * @Transactional makes the whole method one unit: either all tags are created or none.
      */
     @Transactional
-    public List<Tag> generate(List<BatchLine> lines) {
+    public List<Tag> generate(List<BatchLine> lines, String createdBy) {
         if (lines == null || lines.isEmpty()) {
             throw new ApiException(ErrorCode.INVALID_REQUEST);
         }
         int total = 0;
         for (BatchLine line : lines) {
-            if (line == null || line.size() == null || !SIZE.matcher(line.size()).matches() || line.qty() < 1) {
+            // qty is checked on its own too, so a huge number can't overflow "total" past the limit below.
+            if (line == null || line.size() == null || !SIZE.matcher(line.size()).matches() || line.qty() < 1 || line.qty() > MAX_BATCH) {
                 throw new ApiException(ErrorCode.INVALID_REQUEST);
             }
             total += line.qty();
@@ -182,12 +210,33 @@ public class TagService {
         int next = 0;
         for (BatchLine line : lines) {
             for (int i = 0; i < line.qty(); i++) {
-                Tag tag = new Tag(codes.get(next++), shortCodes.next(), line.size(), Tag.INACTIVE, null, batch, null, null, null, List.of());
+                Tag tag = new Tag(codes.get(next++), shortCodes.next(), line.size(), Tag.INACTIVE, null, batch, null, null, null, List.of(), null);
                 tags.insert(tag);
                 created.add(tag);
             }
         }
+        if (createdBy != null) {
+            tags.setCreatedBy(codes, createdBy);
+        }
         return created;
+    }
+
+    /**
+     * Admin: deletes codes generated by mistake. Only unclaimed codes go (inactive, or ready with no owner);
+     * codes linked to someone's item are kept and listed in "kept". One transaction: all of them or none.
+     */
+    @Transactional
+    public DeleteResult deleteUnclaimed(List<String> codes) {
+        if (codes == null || codes.isEmpty() || codes.size() > MAX_BATCH || !codes.stream().allMatch(Validators::isTagCode)) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST);
+        }
+        List<String> unique = codes.stream().distinct().toList();
+        List<String> deleted = tags.deleteUnclaimed(unique);
+        return new DeleteResult(deleted, unique.stream().filter(code -> !deleted.contains(code)).toList());
+    }
+
+    /** deleted: removed for good. kept: linked to an item, or not found. */
+    public record DeleteResult(List<String> deleted, List<String> kept) {
     }
 
     /** Admin "Activate": the codes can now be claimed and scanned. Returns the tags as they are now. */
@@ -197,28 +246,33 @@ public class TagService {
             throw new ApiException(ErrorCode.INVALID_REQUEST);
         }
         tags.markReady(codes);
-        return codes.stream().map(tags::findByCode).flatMap(Optional::stream).toList();
+        // One query for all of them, then back in the order the admin sent (unknown codes are left out).
+        Map<String, Tag> byCode = tags.findByCodes(codes.stream().distinct().toList()).stream()
+                .collect(Collectors.toMap(Tag::code, Function.identity()));
+        return codes.stream().map(byCode::get).filter(Objects::nonNull).toList();
     }
 
-    /** Admin "Assign to Item": assign=false clears it, otherwise an item name and a context are required. */
-    public Tag assign(String code, boolean assign, String item, String context) {
+    /** Admin "Assign to Item": assign=false clears it, otherwise an item name is required. */
+    public Tag assign(String code, boolean assign, String item) {
         get(code);
         if (!assign) {
-            tags.assign(code, null, null);
+            tags.assign(code, null);
             return get(code);
         }
         String name = Validators.truncate(Validators.clean(item), NAME_MAX);
         if (name.isEmpty()) {
             throw new ApiException(ErrorCode.INVALID_ITEM_NAME);
         }
-        if (!CONTEXTS.contains(context)) {
-            throw new ApiException(ErrorCode.INVALID_REQUEST);
-        }
-        tags.assign(code, name, context);
+        tags.assign(code, name);
         return get(code);
     }
 
     // ---- helpers ------------------------------------------------------------------------------------------
+
+    /** The item's name for alerts. An active tag always has one, but old data might not, and an alert must never fail. */
+    public static String itemName(Tag tag) {
+        return tag.item() == null ? null : tag.item().name();
+    }
 
     /** Checks and cleans an item from the browser. No name is an error. An unknown category becomes "Other". */
     private static TagItem cleanItem(ItemInput input) {

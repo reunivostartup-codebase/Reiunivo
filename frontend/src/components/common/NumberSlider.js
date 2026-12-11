@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const round = (n, step) => {
   const decimals = String(step).split('.')[1]?.length ?? 0;
@@ -8,6 +9,7 @@ const round = (n, step) => {
 // A typed number and a slider that share one value. Typing can pass through invalid text ("1.", "") without losing
 // the last good value; it's applied as soon as it is a number in range, and tidied up when the box loses focus.
 export default function NumberSlider({ label, value, onChange, min, max, step = 0.1, unit = 'mm', hint }) {
+  const { t } = useTranslation(); // texts: app.numberSlider.*
   const id = useId();
   const [text, setText] = useState(String(value));
   const [error, setError] = useState('');
@@ -16,8 +18,8 @@ export default function NumberSlider({ label, value, onChange, min, max, step = 
   const fromText = (raw) => {
     setText(raw);
     const n = Number(raw);
-    if (raw.trim() === '' || !Number.isFinite(n)) return setError('Enter a number.');
-    if (n < min || n > max) return setError(`Use ${min} to ${max} ${unit}.`);
+    if (raw.trim() === '' || !Number.isFinite(n)) return setError(t('app.numberSlider.enterNumber'));
+    if (n < min || n > max) return setError(t('app.numberSlider.range', { min, max, unit }));
     setError('');
     onChange(n);
   };
@@ -27,10 +29,10 @@ export default function NumberSlider({ label, value, onChange, min, max, step = 
     <div className="field num-slider">
       <label htmlFor={id}>{label}</label>
       <div className="num-slider-row">
-        <button type="button" className="num-step" aria-label={`Decrease ${label}`} onClick={() => nudge(-1)} disabled={value <= min}>−</button>
-        <input type="range" min={min} max={max} step={step} value={value} aria-label={`${label} slider`}
+        <button type="button" className="num-step" aria-label={t('app.numberSlider.decrease', { label })} onClick={() => nudge(-1)} disabled={value <= min}>−</button>
+        <input type="range" min={min} max={max} step={step} value={value} aria-label={t('app.numberSlider.slider', { label })}
           onChange={(e) => onChange(Number(e.target.value))} />
-        <button type="button" className="num-step" aria-label={`Increase ${label}`} onClick={() => nudge(1)} disabled={value >= max}>+</button>
+        <button type="button" className="num-step" aria-label={t('app.numberSlider.increase', { label })} onClick={() => nudge(1)} disabled={value >= max}>+</button>
         <span className="num-box">
           <input id={id} type="text" inputMode="decimal" value={text} aria-invalid={!!error}
             onChange={(e) => fromText(e.target.value)} onBlur={() => { setText(String(round(value, step))); setError(''); }} />

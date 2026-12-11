@@ -1,3 +1,5 @@
+import { rmSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig, transformWithOxc } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -12,8 +14,20 @@ const jsxInJs = {
   },
 };
 
+// public/mockServiceWorker.js (the mock API's worker) is only for `npm run dev`. Vite copies everything in public/
+// into the build, so this deletes it from the output again: production never serves the mock worker.
+const dropMockWorker = () => {
+  let outDir;
+  return {
+    name: 'drop-mock-worker',
+    apply: 'build',
+    configResolved(config) { outDir = resolve(config.root, config.build.outDir); },
+    closeBundle() { rmSync(resolve(outDir, 'mockServiceWorker.js'), { force: true }); },
+  };
+};
+
 export default defineConfig({
-  plugins: [jsxInJs, react()],
+  plugins: [jsxInJs, react(), dropMockWorker()],
   // The dev-server dependency scanner has its own parser; tell it .js may contain JSX too.
   optimizeDeps: { rolldownOptions: { moduleTypes: { '.js': 'jsx' } } },
   // Calls to /api go to the Java backend (backend/, port 8080) when the mock API is off:  npm run dev:api

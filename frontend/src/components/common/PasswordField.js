@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const Eye = ({ off }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -12,12 +13,14 @@ const Eye = ({ off }) => (
 export default function PasswordField({ label, hint, error, ...props }) {
   const id = useId();
   const [shown, setShown] = useState(false);
+  const { t } = useTranslation();
+  const toggleLabel = t(shown ? 'app.passwordField.hide' : 'app.passwordField.show');
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="pw-input">
         <input id={id} type={shown ? 'text' : 'password'} aria-invalid={!!error} aria-describedby={hint || error ? `${id}-note` : undefined} {...props} />
-        <button type="button" className="pw-toggle" onClick={() => setShown(!shown)} aria-pressed={shown} aria-label={shown ? 'Hide password' : 'Show password'} title={shown ? 'Hide password' : 'Show password'}>
+        <button type="button" className="pw-toggle" onClick={() => setShown(!shown)} aria-pressed={shown} aria-label={toggleLabel} title={toggleLabel}>
           <Eye off={shown} />
         </button>
       </div>
