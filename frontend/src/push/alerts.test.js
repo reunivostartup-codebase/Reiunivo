@@ -28,12 +28,22 @@ describe('scan alerts while activating a tag', () => {
     expect(await screen.findByRole('heading', { name: 'Registration successful' })).toBeInTheDocument();
   });
 
-  it('lets the owner go on when this phone has blocked notifications, and says how to fix it', async () => {
+  it('keeps Activate off when this phone has blocked notifications, and says how to fix it', async () => {
     phone.state = 'denied';
     const { ui } = renderApp('/scanQR', { user: PRIYA });
     await ui.type(await screen.findByLabelText('Tag code'), '000000006');
     await ui.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText(/notifications are blocked/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Activate tag' })).toBeEnabled();
+    expect(screen.getByText(/required to activate a tag/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Activate tag' })).toBeDisabled();
+  });
+
+  it('keeps Activate off when this browser cannot get notifications at all', async () => {
+    phone.state = 'unsupported';
+    const { ui } = renderApp('/scanQR', { user: PRIYA });
+    await ui.type(await screen.findByLabelText('Tag code'), '000000007');
+    await ui.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText(/required to activate a tag/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Activate tag' })).toBeDisabled();
   });
 });

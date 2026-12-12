@@ -21,7 +21,8 @@ export default function PasswordField({ label, hint, error, ...props }) {
       <div className="pw-input">
         <input id={id} type={shown ? 'text' : 'password'} aria-invalid={!!error} aria-describedby={hint || error ? `${id}-note` : undefined} {...props} />
         <button type="button" className="pw-toggle" onClick={() => setShown(!shown)} aria-pressed={shown} aria-label={toggleLabel} title={toggleLabel}>
-          <Eye off={shown} />
+          {/* The icon shows the current state: an open eye while the password is visible, a crossed-out eye while it is hidden. */}
+          <Eye off={!shown} />
         </button>
       </div>
       {(error || hint) && <small id={`${id}-note`} className={error ? 'field-error' : ''}>{error || hint}</small>}

@@ -8,7 +8,7 @@ import { createEndSession } from '../routes/endSession';
 
 // Renders the real app (real routes, providers and mock data) starting at `path`.
 export function renderApp(path = '/', { user } = {}) {
-  if (user) sessionStorage.setItem('rv-user', JSON.stringify(user));
+  if (user) localStorage.setItem('rv-user', JSON.stringify(user));
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const utils = render(
     <ErrorProvider onSessionEnded={createEndSession(router)}>

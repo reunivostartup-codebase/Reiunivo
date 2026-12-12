@@ -12,7 +12,7 @@ const tagUrl = (code, action = '') => `${endpoints.tags}/${encodeURIComponent(co
 export const loginApi = (credentials) => invokeAPI({ url: endpoints.login, method: 'POST', body: credentials });
 // Who is logged in now, with their current role and access. -> { user }
 export const meApi = (userId) => invokeAPI({ url: endpoints.me, headers: who(userId) });
-export const logoutApi = () => invokeAPI({ url: endpoints.logout, method: 'POST' });
+export const logoutApi = () => invokeAPI({ url: endpoints.logout, method: 'POST', sessionCheck: false }); // 401 = already logged out
 // data = { name, email, mobile, password }. Both email and mobile are required to register. -> { user }
 export const signupApi = (data) => invokeAPI({ url: endpoints.signup, method: 'POST', body: data });
 

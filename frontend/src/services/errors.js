@@ -8,8 +8,8 @@ const known = (code) => i18n.exists(`errors.${code}`);
 const BY_STATUS = { 401: 'UNAUTHORIZED', 403: 'FORBIDDEN', 404: 'NOT_FOUND' };
 export const codeForStatus = (status) => BY_STATUS[status] ?? 'GENERIC_ERROR';
 
-// "You're not logged in / your login has ended". Closing the popup for this logs the user out and opens /login.
-export const isSessionError = (code) => code === 'UNAUTHORIZED';
+// "You're not logged in / your session has expired". Closing the popup for this logs the user out and opens /login.
+export const isSessionError = (code) => code === 'UNAUTHORIZED' || code === 'SESSION_EXPIRED';
 
 /** @returns {{code: string, message: string}} always a known error, with its text in the current language */
 export const getError = (code) => {
@@ -32,7 +32,8 @@ export class ApiError extends Error {
 // Anything caught anywhere -> { code, message, detail }. Unknown things become GENERIC_ERROR.
 // detail (reference and HTTP status) is only set for unexpected errors, so a report can be traced.
 export const toError = (err) => {
-  const info = getError(typeof err === 'string' ? err : err?.code);
+  // Only text codes are ours. Browser errors (DOMException) have a number code, which must not be looked up.
+  const info = getError(typeof err === 'string' ? err : typeof err?.code === 'string' ? err.code : undefined);
   if (info.code !== 'GENERIC_ERROR' || typeof err !== 'object' || !err) return info;
   const parts = [err.ref && `Reference ${err.ref}`, err.status > 0 && `HTTP ${err.status}`, !err.status && !err.ref && err.message].filter(Boolean);
   return parts.length ? { ...info, detail: parts.join(' · ') } : info;

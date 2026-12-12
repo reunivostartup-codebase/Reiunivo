@@ -7,9 +7,12 @@ server:
   forward-headers-strategy: framework
   servlet:
     session:
-      timeout: 8h
+      timeout: 8h            # a login ends after 8 hours without any call
       cookie:
         name: RVSESSION
+        # Without a lifetime the cookie is deleted when the browser closes, and phones close it often in the
+        # background, which logged people out long before 8 hours. With max-age it survives closing the app.
+        max-age: 8h
         http-only: true      # JavaScript can't read the session cookie
         same-site: lax       # the browser doesn't send it on cross-site POSTs
         # The cookie is only sent over HTTPS. Set RV_COOKIE_SECURE=false only for a run over plain http (not localhost).

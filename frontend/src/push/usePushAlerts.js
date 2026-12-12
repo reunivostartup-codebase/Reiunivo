@@ -23,7 +23,8 @@ export default function usePushAlerts() {
     try {
       setState(await enablePush(user.id));
     } catch (err) {
-      showError(err?.code ? err : 'PUSH_FAILED');
+      // Our API errors carry a text code. A browser error (e.g. DOMException "push service error") has a number code: show PUSH_FAILED.
+      showError(typeof err?.code === 'string' ? err : 'PUSH_FAILED');
     } finally {
       setBusy(false);
     }

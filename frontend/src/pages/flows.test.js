@@ -1,11 +1,20 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from '../mocks/node';
 import { changePerson } from '../mocks/team';
 import tagData from '../__mock__/tags.json';
 import { generateTagsApi, getTagsApi, sendChatApi } from '../services/apiCalls';
 import { ADMIN, PRIYA, renderApp } from '../test/renderApp';
+
+// Scan alerts are mandatory when activating a tag. The browser here can't get pushes, so its state is set per test.
+const phone = vi.hoisted(() => ({ state: 'unsupported' }));
+vi.mock('../push/pushClient', () => ({
+  pushState: async () => phone.state,
+  relinkPush: async () => {},
+  enablePush: async () => { phone.state = 'on'; return 'on'; },
+  registerAlertsWorker: () => {},
+}));
 
 const popup = () => screen.findByRole('alertdialog');
 const closePopup = (ui) => ui.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Close' }));
@@ -186,12 +195,12 @@ describe('logout API failure', () => {
 
     const dialog = await popup();
     expect(dialog).toHaveTextContent(/couldn't end your session safely/i);
-    expect(sessionStorage.getItem('rv-user')).not.toBeNull(); // still logged in
+    expect(localStorage.getItem('rv-user')).not.toBeNull(); // still logged in
     expect(router.state.location.pathname).toBe('/allQRsListed');
 
     await ui.click(within(dialog).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
-    expect(sessionStorage.getItem('rv-user')).toBeNull();
+    expect(localStorage.getItem('rv-user')).toBeNull();
     expect(router.state.location.pathname).toBe('/login');
   });
 
@@ -212,12 +221,12 @@ describe('login errors in the popup', () => {
     server.use(http.get('/api/tags', unauthorized));
     const { ui, router } = renderApp('/allQRsListed', { user: PRIYA });
     const dialog = await popup();
-    expect(dialog).toHaveTextContent(/session has ended/i);
+    expect(dialog).toHaveTextContent(/session has expired/i);
     expect(within(dialog).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument(); // retrying can't help
     await closePopup(ui);
     expect(router.state.location.pathname).toBe('/login');
     expect(await screen.findByText(/your session has ended/i)).toBeInTheDocument();
-    expect(sessionStorage.getItem('rv-user')).toBeNull();
+    expect(localStorage.getItem('rv-user')).toBeNull();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
@@ -228,7 +237,7 @@ describe('login errors in the popup', () => {
     expect(router.state.location.pathname).toBe('/scanFoundQr');
     await ui.keyboard('{Escape}');
     expect(router.state.location.pathname).toBe('/login');
-    expect(sessionStorage.getItem('rv-user')).toBeNull();
+    expect(localStorage.getItem('rv-user')).toBeNull();
   });
 
   it('a plain 401 with no code counts as a login error too', async () => {
@@ -237,7 +246,7 @@ describe('login errors in the popup', () => {
     await popup();
     await closePopup(ui);
     expect(router.state.location.pathname).toBe('/login');
-    expect(sessionStorage.getItem('rv-user')).toBeNull();
+    expect(localStorage.getItem('rv-user')).toBeNull();
   });
 
   it('other errors close normally and leave the user where they are', async () => {
@@ -246,7 +255,7 @@ describe('login errors in the popup', () => {
     await popup();
     await closePopup(ui);
     expect(router.state.location.pathname).toBe('/scanFoundQr');
-    expect(sessionStorage.getItem('rv-user')).not.toBeNull();
+    expect(localStorage.getItem('rv-user')).not.toBeNull();
   });
 });
 
@@ -298,7 +307,7 @@ describe('lost items and the Messages inbox', () => {
     expect(screen.queryByRole('link', { name: /house keys/i })).not.toBeInTheDocument();
     unmount();
 
-    sessionStorage.clear();
+    localStorage.removeItem('rv-user'); // logged out
     const finder = renderApp('/scanFoundQr/RV-000000003');
     expect(await screen.findByText(/the owner is looking for this/i)).toBeInTheDocument();
     finder.unmount();
@@ -327,7 +336,7 @@ describe('logout', () => {
     await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Log out' }));
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument(); // logout API has finished
     expect(router.state.location.pathname).toBe('/login');
-    expect(sessionStorage.getItem('rv-user')).toBeNull();
+    expect(localStorage.getItem('rv-user')).toBeNull();
   });
 });
 
@@ -355,6 +364,9 @@ describe('logout from a protected page', () => {
 });
 
 describe('activate a tag (/scanQR)', () => {
+  // Scan alerts are mandatory; this phone already has them on (see push/alerts.test.js for the other states).
+  beforeEach(() => { phone.state = 'on'; });
+
   it('rejects unknown and already-linked codes, then activates a new one', async () => {
     const { ui } = renderApp('/scanQR', { user: PRIYA });
     const code = await screen.findByLabelText('Tag code');
@@ -778,7 +790,7 @@ describe('QR Print Studio (/generateQR)', () => {
     expect(screen.queryByLabelText('Thank-you heading')).not.toBeInTheDocument();
     unmount();
 
-    sessionStorage.clear();
+    localStorage.removeItem('rv-user'); // logged out
     renderApp('/scanFoundQr/RV-000000002');
     expect(await screen.findByRole('heading', { name: 'Thank you for being so kind!' })).toBeInTheDocument();
     await scanSaved();
@@ -791,6 +803,9 @@ describe('QR Print Studio (/generateQR)', () => {
     await ui.click(within(await screen.findByRole('region', { name: 'QR Code Sticker' })).getByRole('button', { name: 'Add to batch' }));
     await ui.click(screen.getByRole('button', { name: /generate 100 qr codes/i }));
 
+    expect(await popup()).toHaveTextContent(/session has expired/i); // first the popup, on the same page
+    expect(router.state.location.pathname).not.toBe('/login');
+    await closePopup(ui);
     expect(await screen.findByText(/your session has ended/i)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();

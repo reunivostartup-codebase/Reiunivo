@@ -102,7 +102,8 @@
       "install": "On iPhone, alerts need Reunivo on your Home Screen: tap Share, then \"Add to Home Screen\", open it from there and turn alerts on.",
       "unsupported": "This browser can't show notifications. You'll still see every scan and message in the app.",
       "turnOn": "Turn on scan alerts",
-      "turningOn": "Turning on…"
+      "turningOn": "Turning on…",
+      "required": "Scan alerts are required to activate a tag."
     },
     "form": {
       "email": "Email",
@@ -782,12 +783,13 @@
     "GENERIC_ERROR": "Something went wrong. Please try again in a moment.",
     "NETWORK_ERROR": "We can't reach Reunivo. Check your internet connection and try again.",
     "UNAUTHORIZED": "You aren't logged in, or your session has ended. Log in and try again.",
+    "SESSION_EXPIRED": "Your session has expired. Please log in again to continue.",
     "FORBIDDEN": "You don't have permission to do that.",
     "INVALID_REQUEST": "Something in that request wasn't right. Please check it and try again.",
     "TOO_MANY_REQUESTS": "Too many attempts. Please wait a moment and try again.",
     "NOT_FOUND": "What you asked for doesn't exist or has been removed.",
     "GENERATE_NOT_ALLOWED": "Your access to generate QR codes is switched off. Ask the super admin to turn it on.",
-    "PUSH_FAILED": "We couldn't turn on scan alerts on this phone. Please try again.",
+    "PUSH_FAILED": "We couldn't turn on scan alerts on this phone. Check that notifications are allowed for this browser in your phone's settings, then try again. Using Brave? Turn on \"Use Google services for push messaging\" in Settings › Privacy first.",
     "CANT_CHANGE_SUPER_ADMIN": "The super admin's own account can't be changed here.",
     "INVALID_CREDENTIALS": "Incorrect email, mobile number or password. Please check and try again.",
     "INVALID_PASSWORD": "That password isn't right. Check it and try again.",

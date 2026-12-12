@@ -25,9 +25,10 @@ export default function ScanQR() {
   const [error, setError] = useState('');
   const [tag, setTag] = useState(null); // the tag returned by the API
   const [item, setItem] = useState({ name: '', category: 'Keys', note: '' });
-  // Scan alerts must be answered before activating: "checking" and "ask" hold the Activate button back.
+  // Scan alerts are mandatory: the Activate button stays off until this phone has allowed notifications ("on").
+  // Only the local mock API (no push server, so always "unsupported") is let through, so the flow can be tried locally.
   const [alerts, setAlerts] = useState('checking');
-  const alertsUndecided = alerts === 'checking' || alerts === 'ask';
+  const alertsMissing = alerts !== 'on' && !(MOCKS_ON && alerts === 'unsupported');
 
   // Look the code up through the API. A missing or already-used tag, or a failed call, opens the error popup.
   const check = async (e) => {
@@ -86,10 +87,10 @@ export default function ScanQR() {
           </Field>
           <Field as="textarea" rows={6} maxLength={NOTE_MAX} label={t('owner.scanQr.noteLabel')} placeholder={t('owner.scanQr.notePlaceholder')}
             value={item.note} onChange={(e) => setItem({ ...item, note: e.target.value })} hint={t('owner.scanQr.noteHint', { length: item.note.length, max: NOTE_MAX })} />
-          <AlertsSetup onState={setAlerts} />
+          <AlertsSetup onState={setAlerts} required />
           <div className="row-btns">
             <Button variant="ghost" onClick={() => setStep(0)}>{t('owner.scanQr.back')}</Button>
-            <Button type="submit" disabled={alertsUndecided} title={alertsUndecided ? t('owner.scanQr.alertsFirst') : undefined}>{t('owner.scanQr.activate')}</Button>
+            <Button type="submit" disabled={alertsMissing} title={alertsMissing ? t('owner.scanQr.alertsFirst') : undefined}>{t('owner.scanQr.activate')}</Button>
           </div>
         </Card>
       )}

@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../services/errors';
 import { loginApi, logoutApi, meApi, signupApi } from '../services/apiCalls';
-import { SESSION_ENDED_EVENT } from '../services/invokeAPI';
+import { SESSION_ENDED_EVENT, SESSION_EXPIRED_EVENT } from '../services/invokeAPI';
+import { useError } from '../components/common/ErrorDialog';
 
 const STORAGE_KEY = 'rv-user';
-const stored = () => JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+// Kept in localStorage, so the login survives closing the browser or app, like the server's 8-hour cookie does.
+// If the server has forgotten the login, the first call answers 401 and the "Session expired" popup follows.
+const stored = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { return null; } };
 
-// Who is logged in (kept in sessionStorage for this tab) and the login / sign-up / logout actions.
+// Who is logged in (kept in localStorage, see above) and the login / sign-up / logout actions.
 // onLogin reloads data for the new person; onLogout clears what the previous person could see.
 export default function useSession({ onLogin, onLogout }) {
   const [user, setUser] = useState(stored);
@@ -17,12 +20,24 @@ export default function useSession({ onLogin, onLogout }) {
   const userRef = useRef(user);
   userRef.current = user;
   const clearLoggedOut = useCallback(() => setJustLoggedOut(false), []);
+  const showError = useError();
 
   useEffect(() => {
-    user ? sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user)) : sessionStorage.removeItem(STORAGE_KEY);
+    try {
+      user ? localStorage.setItem(STORAGE_KEY, JSON.stringify(user)) : localStorage.removeItem(STORAGE_KEY);
+    } catch { /* private mode: the login then lasts only while the page is open */ }
   }, [user]);
 
-  // The API said the login is gone (see invokeAPI): forget the user.
+  // Any API call answered 401 (see invokeAPI): tell the logged-in user their session expired. The user stays until the
+  // popup is closed; closing it logs them out and opens /login (ErrorProvider -> routes/endSession.js).
+  // Several calls failing together still show one popup. Visitors who aren't logged in get no popup.
+  useEffect(() => {
+    const expired = () => { if (userRef.current) showError('SESSION_EXPIRED'); };
+    globalThis.addEventListener?.(SESSION_EXPIRED_EVENT, expired);
+    return () => globalThis.removeEventListener?.(SESSION_EXPIRED_EVENT, expired);
+  }, [showError]);
+
+  // The user was logged out after a lost session (routes/endSession.js): forget the user.
   useEffect(() => {
     const ended = () => {
       if (!userRef.current) return;
@@ -35,7 +50,7 @@ export default function useSession({ onLogin, onLogout }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reload who is logged in: the super admin may have changed their role or QR access since they logged in.
-  // A failure changes nothing (a 401 already logs them out through SESSION_ENDED_EVENT).
+  // A failure changes nothing here (a 401 already shows the "Session expired" popup through SESSION_EXPIRED_EVENT).
   const refreshUser = useCallback(() => {
     const id = userRef.current?.id;
     if (!id) return Promise.resolve();
