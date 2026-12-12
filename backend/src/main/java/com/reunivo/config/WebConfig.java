@@ -15,7 +15,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     /**
      * The largest JSON request body we read, in characters. The biggest real one is a Print Studio setting
-     * (up to 600,000 characters, see SettingsController). Without a limit, anyone could send a huge body and
+     * (up to 600,000 characters, see SettingsServiceImpl). Without a limit, anyone could send a huge body and
      * the server would read all of it into memory before any login check runs.
      */
     static final int MAX_JSON_CHARS = 2_000_000;

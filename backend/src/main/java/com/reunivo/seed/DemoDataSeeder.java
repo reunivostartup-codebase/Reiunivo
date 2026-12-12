@@ -1,13 +1,13 @@
 package com.reunivo.seed;
 
 import com.reunivo.config.AppProperties;
-import com.reunivo.tag.Tag;
-import com.reunivo.tag.TagEvent;
-import com.reunivo.tag.TagItem;
-import com.reunivo.tag.TagRepository;
-import com.reunivo.user.Role;
-import com.reunivo.user.User;
-import com.reunivo.user.UserRepository;
+import com.reunivo.tag.entity.Tag;
+import com.reunivo.tag.entity.TagEvent;
+import com.reunivo.tag.entity.TagItem;
+import com.reunivo.tag.repository.TagRepository;
+import com.reunivo.user.entity.Role;
+import com.reunivo.user.entity.User;
+import com.reunivo.user.repository.UserRepository;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.boot.ApplicationArguments;

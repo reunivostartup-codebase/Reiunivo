@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.reunivo.common.exception.ApiException;
+import com.reunivo.common.exception.ErrorCode;
+import com.reunivo.common.service.RateLimiter;
+import com.reunivo.common.serviceimpl.RateLimiterImpl;
+import com.reunivo.common.util.Validators;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +67,7 @@ class CommonTest {
 
     @Test
     void rateLimiterBlocksOnlyTheKeyThatIsOverTheLimit() {
-        RateLimiter limiter = new RateLimiter();
+        RateLimiter limiter = new RateLimiterImpl();
         Duration minute = Duration.ofMinutes(1);
         for (int i = 0; i < 3; i++) {
             limiter.check("a", 3, minute);
@@ -77,7 +82,7 @@ class CommonTest {
 
     @Test
     void rateLimiterWindowsExpire() throws InterruptedException {
-        RateLimiter limiter = new RateLimiter();
+        RateLimiter limiter = new RateLimiterImpl();
         limiter.check("a", 1, Duration.ofMillis(250));
         assertThrows(ApiException.class, () -> limiter.check("a", 1, Duration.ofMillis(250)));
         Thread.sleep(400);

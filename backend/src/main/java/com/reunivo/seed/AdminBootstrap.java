@@ -1,10 +1,10 @@
 package com.reunivo.seed;
 
-import com.reunivo.common.Validators;
+import com.reunivo.common.util.Validators;
 import com.reunivo.config.AppProperties;
-import com.reunivo.user.Role;
-import com.reunivo.user.User;
-import com.reunivo.user.UserRepository;
+import com.reunivo.user.entity.Role;
+import com.reunivo.user.entity.User;
+import com.reunivo.user.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.UUID;

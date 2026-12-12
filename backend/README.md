@@ -93,22 +93,36 @@ backend/
     │       ├── ReunivoApplication.java  starts the app
     │       ├── config/                  AppProperties (the rv: settings), WebConfig (CORS, password hasher)
     │       ├── common/                  shared helpers (see below)
-    │       ├── user/                    User, UserRepository
-    │       ├── auth/                    AuthController, AuthService (login, sign up, sessions)
-    │       ├── tag/                     Tag, TagRepository, TagService, TagController, FoundController
-    │       ├── chat/                    ChatMessage, ChatRepository, ChatService, ChatController, ThreadIds
-    │       ├── location/                LocationRecord, LocationRepository, LocationController
-    │       └── seed/                    DemoDataSeeder (demo data for the local run)
-    └── test/java/com/reunivo/           ApiFlowTest (every endpoint), tag/TagRepositoryTest (the SQL), common/CommonTest
+    │       ├── user/                    entity/User, Role · dto/UserView · repository/UserRepository
+    │       ├── auth/                    login, sign up, sessions
+    │       ├── admin/                   the super admin's Team page
+    │       ├── tag/                     tags: owners, admins, and the public finder page
+    │       ├── chat/                    finder-owner chat (serviceimpl/ThreadIds hides finder ids)
+    │       ├── location/                finders' rough positions
+    │       ├── push/                    scan alerts (serviceimpl/VapidKeys, WebPushCrypto)
+    │       ├── settings/                Print Studio settings
+    │       └── seed/                    DemoDataSeeder (demo data for the local run), AdminBootstrap
+    └── test/java/com/reunivo/           ApiFlowTest (every endpoint), tag/repository/TagRepositoryTest (the SQL), common/CommonTest
 ```
 
+**Inside each feature folder** (admin, auth, chat, location, push, settings, tag, user) the same sub-packages, where that feature needs them:
+
+| Package | What goes in it |
+|---|---|
+| `endpoint/` | `...Controller`: the HTTP routes. Reads the request, checks who is calling, calls a service. |
+| `dto/` | records the API reads or sends (`...Request`, `...Response`, inputs like `ItemInput`). |
+| `entity/` | records that match a table row (`Tag`, `User`, `ChatMessage`...). |
+| `service/` | the service **interface**: what the feature can do. Controllers and other services depend on this. |
+| `serviceimpl/` | `...ServiceImpl`: the rules, plus helpers only the implementation uses. |
+| `repository/` | `...Repository`: the SQL. |
+
 **`common/`**
-- `ErrorCode`: every error the API can answer with, and its HTTP status.
-- `ApiException`: throw it anywhere to stop and return an error.
-- `GlobalExceptionHandler`: the one place that turns errors into `{ "code": "..." }`.
-- `Validators`: the rules for emails, mobiles, tag codes, and for cleaning text.
-- `RateLimiter`: stops too many tries (login guessing, chat flooding).
-- `Db`: converts times between Java and the database.
+- `exception/ErrorCode`: every error the API can answer with, and its HTTP status.
+- `exception/ApiException`: throw it anywhere to stop and return an error.
+- `endpoint/GlobalExceptionHandler`: the one place that turns errors into `{ "code": "..." }`.
+- `util/Validators`: the rules for emails, mobiles, tag codes, and for cleaning text.
+- `service/RateLimiter` (`serviceimpl/RateLimiterImpl`): stops too many tries (login guessing, chat flooding).
+- `util/Db`: converts times between Java and the database.
 
 **Records.** `User`, `Tag`, `ChatMessage`... are Java `record`s: small read-only data holders. To change data we run SQL and load it again.
 
