@@ -5,10 +5,11 @@ import useTagList from './useTagList';
 import useSession from './useSession';
 import { createTagActions } from './tagActions';
 
-// In-memory app state. Everything resets on reload except the logged-in user (kept for this tab).
+// In-memory app state. Everything resets on reload except the logged-in user (kept on this device, see useSession).
 const AppContext = createContext(null);
 
-// Provides who is logged in, their tags and every action on them. Renders nothing until the tags first load.
+// Provides who is logged in, their tags and every action on them. Renders nothing until the tags first load and a
+// remembered login has been checked with the server.
 export function AppProvider({ children }) {
   const showError = useError();
   const { codes, setCodes, ready, refreshTags, pollTags, update } = useTagList(showError);
@@ -26,7 +27,7 @@ export function AppProvider({ children }) {
     ...createTagActions({ userId: user?.id, update, setCodes }),
   };
 
-  return <AppContext.Provider value={value}>{ready ? children : null}</AppContext.Provider>;
+  return <AppContext.Provider value={value}>{ready && !session.checking ? children : null}</AppContext.Provider>;
 }
 
 // The app state from the nearest AppProvider.

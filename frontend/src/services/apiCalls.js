@@ -11,7 +11,8 @@ const tagUrl = (code, action = '') => `${endpoints.tags}/${encodeURIComponent(co
 // credentials = { email, password } or { mobile, password } -> { user }
 export const loginApi = (credentials) => invokeAPI({ url: endpoints.login, method: 'POST', body: credentials });
 // Who is logged in now, with their current role and access. -> { user }
-export const meApi = (userId) => invokeAPI({ url: endpoints.me, headers: who(userId) });
+// sessionCheck=false: the start-up check handles a 401 itself (straight to the login page, no popup).
+export const meApi = (userId, { sessionCheck = true } = {}) => invokeAPI({ url: endpoints.me, headers: who(userId), sessionCheck });
 export const logoutApi = () => invokeAPI({ url: endpoints.logout, method: 'POST', sessionCheck: false }); // 401 = already logged out
 // data = { name, email, mobile, password }. Both email and mobile are required to register. -> { user }
 export const signupApi = (data) => invokeAPI({ url: endpoints.signup, method: 'POST', body: data });

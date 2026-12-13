@@ -9,11 +9,17 @@ const ErrorContext = createContext(() => {});
 // The text comes from the translations ("errors" in src/i18n/reunivo.json: code -> message).
 // err can be a caught error, an error object with a code, or just a code like 'INVALID_PASSWORD'.
 // With onRetry the popup shows a "Try again" button.
-// A login error (UNAUTHORIZED: not logged in, or the session ended) has no "Try again": however the popup is
-// closed (OK, Escape, clicking outside) onSessionEnded runs, which logs the user out and opens /login (see App.js).
+// A login error (UNAUTHORIZED / SESSION_EXPIRED) has no "Try again": however the popup is closed (OK, Escape,
+// clicking outside) onSessionEnded runs, which logs the user out and opens /login (see App.js).
+// On a finder's public scan page there is no popup at all: the stale login is just forgotten and the page stays.
 export function ErrorProvider({ children, onSessionEnded }) {
   const [shown, setShown] = useState(null); // { info, onRetry }
-  const showError = useCallback((err, { onRetry } = {}) => setShown({ info: toError(err), onRetry }), []);
+  const showError = useCallback((err, { onRetry } = {}) => {
+    const info = toError(err);
+    // A finder's scan page needs no login: an expired login there is forgotten quietly, without a popup or /login.
+    if (isSessionError(info.code) && onSessionEnded?.onPublicPage?.()) return onSessionEnded();
+    setShown({ info, onRetry });
+  }, [onSessionEnded]);
   const sessionError = !!shown && isSessionError(shown.info.code);
   const close = useCallback(() => {
     setShown(null);

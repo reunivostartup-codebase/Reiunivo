@@ -9,14 +9,23 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 self.addEventListener('push', (event) => {
   let alert = {};
   try { alert = event.data ? event.data.json() : {}; } catch { alert = { body: event.data?.text() }; }
-  event.waitUntil(self.registration.showNotification(alert.title || 'Reunivo', {
-    body: alert.body || 'Someone found one of your things.',
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
-    tag: alert.tag, // one alert per item: a newer one replaces the older
-    renotify: true,
-    data: { url: alert.url || '/allQRsListed' },
-  }));
+  event.waitUntil((async () => {
+    await self.registration.showNotification(alert.title || 'Reunivo', {
+      body: alert.body || 'One of your Reunivo tags has new activity.',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      lang: 'en',
+      tag: alert.tag, // one alert per item: a newer one replaces the older
+      renotify: true, // ...and still rings and vibrates, instead of replacing it silently
+      silent: false, // play the phone's notification sound
+      vibrate: [300, 120, 300, 120, 600],
+      timestamp: Date.now(),
+      data: { url: alert.url || '/allQRsListed' },
+    });
+    // With Reunivo open on screen many phones play no notification sound, so the page plays its own chime.
+    const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    tabs.filter((t) => t.visibilityState === 'visible').forEach((t) => t.postMessage({ type: 'rv-alert-sound' }));
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {

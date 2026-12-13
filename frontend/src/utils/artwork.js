@@ -6,6 +6,51 @@ import { CARD, MIN_QR_MM, MIN_TEXT_MM, ELEMENT_LABELS, REQUIRED_ELEMENTS, faceGe
 
 const SAFE = 0.8; // keep artwork this far inside the cut line
 
+// ---- Decorative shapes (the brand-colour corner waves, or arcs on a disc) --------------------------------------
+// Always printed. The admin can resize them, show all four corners or two opposite ones, and rotate the colours.
+// deco = { x, y, s, on, style: 'corners' | 'diagonal', turn: 0-3 }; s is the corner size (or the arc thickness on a disc).
+export const DECO_STYLES = ['corners', 'diagonal'];
+// mm kept between the shapes and the QR (on a disc the rim arcs sit close to the QR corners by design).
+const decoClearance = (g) => (g.shape === 'circle' ? 0.25 : 1);
+/** The default size: a corner wave 30% of the face's short side, or a rim arc 7.5% of the disc. */
+export const defaultDecoSize = (g) => (g.shape === 'circle' ? g.w * 0.075 : Math.min(g.w, g.h) * 0.3);
+const deco = (g) => ({ x: g.w / 2, y: g.h / 2, s: defaultDecoSize(g), on: true, style: 'corners', turn: 0 });
+/** Which corners have a shape, clockwise from top-left (0 TL, 1 TR, 2 BR, 3 BL). */
+export const decoCorners = (style) => (style === 'diagonal' ? [0, 2] : [0, 1, 2, 3]);
+
+// A corner wave of size a covers the dented shape (0,0) (a,0) (0.4a,0.42a) (0,a), measured from its corner.
+const inTriangle = ([px, py], [ax, ay], [bx, by], [cx, cy]) => {
+  const d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
+  const d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy);
+  const d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+};
+const inWave = (pt, a) => inTriangle(pt, [0, 0], [a, 0], [0.4 * a, 0.42 * a]) || inTriangle(pt, [0, 0], [0.4 * a, 0.42 * a], [0, a]);
+
+/** True when the decorative shapes (size s) reach into box b (a QR box grown by the clearance). */
+function decoHits(g, d, s, b) {
+  if (g.shape === 'circle') {
+    const c = g.w / 2;
+    const far = Math.max(...[[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].map(([x, y]) => Math.hypot(x - c, y - c)));
+    return far > c - s;
+  }
+  // The QR corner nearest each face corner, in that corner's own coordinates.
+  const nearest = [[b.x0, b.y0], [g.w - b.x1, b.y0], [g.w - b.x1, g.h - b.y1], [b.x0, g.h - b.y1]];
+  return decoCorners(d.style).some((i) => nearest[i][0] < s && nearest[i][1] < s && inWave(nearest[i], s));
+}
+
+/** The largest decorative size (up to the default) that keeps clear of the QR. */
+function fitDecoSize(g, d, qrBox) {
+  const most = defaultDecoSize(g);
+  if (!qrBox || !decoHits(g, d, most, qrBox)) return most;
+  let lo = 0;
+  let hi = most;
+  for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (decoHits(g, d, mid, qrBox)) hi = mid; else lo = mid; }
+  return lo;
+}
+const grown = (b, by) => ({ x0: b.x0 - by, y0: b.y0 - by, x1: b.x1 + by, y1: b.y1 + by });
+const qrBoxOf = (qr) => ({ x0: qr.x - qr.s / 2, y0: qr.y - qr.s / 2, x1: qr.x + qr.s / 2, y1: qr.y + qr.s / 2 });
+
 // The QR face layout from the brand reference: logo on top, "SCAN ME IF FOUND" down both sides, QR in the middle
 // and the short code directly below it.
 function qrFace(w, h, qr, circle) {
@@ -17,7 +62,7 @@ function qrFace(w, h, qr, circle) {
   const urlS = Math.max(MIN_TEXT_MM, Math.min(qr * 0.12, room * 0.42));
   const scanS = Math.max(1.1, Math.min(qr * 0.075, sideRoom * 0.42));
   return {
-    deco: { x: cx, y: cy, s: 0, on: true },
+    deco: deco({ w, h, shape: circle ? 'circle' : 'rounded' }),
     brand: { x: cx, y: circle ? cy - qr / 2 - room * 0.42 : room * 0.5, s: brandS, on: true },
     scan: { x: circle ? cx - qr / 2 - room * 0.36 : sideRoom / 2, y: cy, s: scanS, on: true },
     qr: { x: cx, y: cy, s: qr, on: true },
@@ -35,7 +80,7 @@ export function defaultElements(key, face) {
     const slotBottom = CARD.slot.top + CARD.slot.h;
     if (face === 'front') {
       return {
-        deco: { x: w / 2, y: h / 2, s: 0, on: true },
+        deco: deco(g),
         brand: { x: w / 2, y: h * 0.42, s: 7, on: true },
         alert: { x: w / 2, y: h * 0.74, s: 2.8, on: true },
       };
@@ -43,7 +88,7 @@ export function defaultElements(key, face) {
     const qr = 36;
     const qrY = slotBottom + 14 + qr / 2;
     return {
-      deco: { x: w / 2, y: h / 2, s: 0, on: true },
+      deco: deco(g),
       brand: { x: w / 2, y: slotBottom + 7, s: 4.5, on: true },
       scan: { x: (w - qr) / 4, y: qrY, s: 2.2, on: false },
       qr: { x: w / 2, y: qrY, s: qr, on: true },
@@ -55,7 +100,7 @@ export function defaultElements(key, face) {
   const r = w / 2;
   if (face === 'front') {
     return {
-      deco: { x: r, y: r, s: 0, on: true },
+      deco: deco(g),
       brand: { x: r, y: r, s: w * 0.13, on: true },
     };
   }
@@ -71,7 +116,10 @@ export function resolveElements(key, face, saved = {}) {
   const out = {};
   for (const [id, el] of Object.entries(base)) {
     const o = saved[id];
-    out[id] = o ? { x: o.x * w, y: o.y * h, s: o.s * w, on: o.on ?? el.on } : { ...el };
+    // Layouts saved before the shapes had a size kept s = 0: they get the default size.
+    out[id] = o ? { ...el, x: o.x * w, y: o.y * h, s: o.s ? o.s * w : el.s, on: o.on ?? el.on } : { ...el };
+    if (o?.style && DECO_STYLES.includes(o.style)) out[id].style = o.style;
+    if (Number.isInteger(o?.turn)) out[id].turn = ((o.turn % 4) + 4) % 4;
     if (required.includes(id)) out[id].on = true;
   }
   return out;
@@ -80,7 +128,34 @@ export function resolveElements(key, face, saved = {}) {
 // The opposite of resolveElements: mm -> fractions, so one saved layout fits every size of the product.
 export function toSaved(key, elements) {
   const { w, h } = faceGeometry(key);
-  return Object.fromEntries(Object.entries(elements).map(([id, e]) => [id, { x: e.x / w, y: e.y / h, s: e.s / w, on: e.on }]));
+  return Object.fromEntries(Object.entries(elements).map(([id, e]) => [id, {
+    x: e.x / w, y: e.y / h, s: e.s / w, on: e.on, ...(e.style && { style: e.style }), ...(e.turn != null && { turn: e.turn }),
+  }]));
+}
+
+/**
+ * Lays the face out around its QR, wherever the admin put it and however big it is: the logo centred in the room
+ * above, the short code in the room below, "SCAN ME IF FOUND" in the side rooms, and the decorative shapes as large
+ * as they can be without touching the QR. Sizes follow the same rules as the default layout, so an untouched face
+ * stays as it is. Faces without a QR, and the bag tag (whose QR side has its own layout), only get the shapes fitted.
+ */
+export function arrangeAroundQr(key, face, elements) {
+  const g = faceGeometry(key);
+  const out = { ...elements };
+  const qr = elements.qr;
+  if (qr && (g.product === 'sticker' || g.product === 'keychain')) {
+    const circle = g.shape === 'circle';
+    const b = qrBoxOf(qr);
+    const top = b.y0;
+    const bottom = g.h - b.y1;
+    const side = Math.min(b.x0, g.w - b.x1);
+    const k = circle ? 0.42 : 0.5; // on a disc the text sits closer to the QR, where the disc is wide enough
+    if (out.brand) out.brand = { ...out.brand, x: qr.x, y: b.y0 - top * k, s: Math.max(MIN_TEXT_MM, Math.min(qr.s * 0.15, top * 0.5)) };
+    if (out.url) out.url = { ...out.url, x: qr.x, y: b.y1 + bottom * k, s: Math.max(MIN_TEXT_MM, Math.min(qr.s * 0.12, bottom * 0.42)) };
+    if (out.scan) out.scan = { ...out.scan, x: circle ? side * 0.64 : side / 2, y: qr.y, s: Math.max(1.1, Math.min(qr.s * 0.075, side * 0.42)) };
+  }
+  if (out.deco) out.deco = { ...out.deco, s: fitDecoSize(g, out.deco, qr?.on ? grown(qrBoxOf(qr), decoClearance(g)) : null) };
+  return out;
 }
 
 // Splits a message into lines that fit `width` at font size `size`.
@@ -154,6 +229,7 @@ export function faceProblems(key, face, elements, alertMessage = '') {
       if (boxes[i][0] !== boxes[j][0] && overlaps(boxes[i][1], boxes[j][1])) add('overlap', { a: ELEMENT_LABELS[boxes[i][0]], b: ELEMENT_LABELS[boxes[j][0]] });
     }
   }
+  if (elements.deco?.on && elements.qr?.on && decoHits(g, elements.deco, elements.deco.s, qrBoxOf(elements.qr))) add('decoOverQr');
   if (elements.qr?.on && elements.qr.s < MIN_QR_MM) add('qrSmall', { size: elements.qr.s.toFixed(1), min: MIN_QR_MM });
   if (elements.url?.on && elements.url.s < MIN_TEXT_MM) add('urlSmall', { size: elements.url.s.toFixed(1), min: MIN_TEXT_MM });
   return problems.filter((p, i) => problems.findIndex((q) => q.text === p.text) === i);

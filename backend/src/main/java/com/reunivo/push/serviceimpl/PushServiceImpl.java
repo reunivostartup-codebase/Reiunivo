@@ -88,17 +88,30 @@ public class PushServiceImpl implements PushService {
         if (!scanAlertDue(code, Instant.now())) {
             return;
         }
-        String where = blank(place) || place.startsWith("Location not") ? "" : " near " + place;
-        notifyOwner(ownerId, new Alert("Your " + itemLabel(itemName) + " was just scanned", "Someone found it" + where + ". Tap to see.",
-                "/allQRsListed/" + code, "scan-" + code));
+        notifyOwner(ownerId, scanAlert(code, itemName, place));
     }
 
     /** A finder wrote to the owner. */
     @Override
     public void messaged(String ownerId, String code, String itemName, String finderName, String text) {
-        String who = blank(finderName) ? "A finder" : finderName;
+        notifyOwner(ownerId, messageAlert(code, itemName, finderName, text));
+    }
+
+    // The wording is plain and factual on purpose: Chrome on Android hides alerts that read like a lure ("Someone found
+    // your…", "Tap to see") as "possible spam" and then plays no sound. Every alert names Reunivo and the tag's code.
+
+    /** "Reunivo: tag RV-000000001 scanned" / "Your tag on House keys was scanned near Delhi." */
+    static Alert scanAlert(String code, String itemName, String place) {
+        String where = blank(place) || place.startsWith("Location not") ? "" : " near " + place;
+        return new Alert("Reunivo: tag " + code + " scanned", "Your tag on " + itemLabel(itemName) + " was scanned" + where + ".",
+                "/allQRsListed/" + code, "scan-" + code);
+    }
+
+    /** "Reunivo: new message about House keys" / "Ankit: Found them at the metro help desk." */
+    static Alert messageAlert(String code, String itemName, String finderName, String text) {
+        String who = blank(finderName) ? "Finder" : finderName;
         String preview = text.length() > 120 ? text.substring(0, 117) + "…" : text;
-        notifyOwner(ownerId, new Alert(who + " wrote about your " + itemLabel(itemName), preview, "/messages?item=" + code, "chat-" + code));
+        return new Alert("Reunivo: new message about " + itemLabel(itemName), who + ": " + preview, "/messages?item=" + code, "chat-" + code);
     }
 
     /**
@@ -142,9 +155,9 @@ public class PushServiceImpl implements PushService {
         }
     }
 
-    /** The item's name, or "item" when it has none. */
+    /** The item's name, or "your item" when it has none. */
     private static String itemLabel(String itemName) {
-        return blank(itemName) ? "item" : itemName;
+        return blank(itemName) ? "your item" : itemName;
     }
 
     private void send(Subscription s, byte[] payload) {

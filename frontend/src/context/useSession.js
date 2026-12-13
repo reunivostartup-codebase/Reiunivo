@@ -17,6 +17,9 @@ export default function useSession({ onLogin, onLogout }) {
   const [justLoggedOut, setJustLoggedOut] = useState(false);
   // True when the server ended the login (not the user): the login page explains it and returns them where they were.
   const [sessionEnded, setSessionEnded] = useState(false);
+  // True while a login remembered on this device is checked with the server, at start-up. The app shows nothing
+  // until then, so a login the server no longer knows goes straight to the login page instead of a popup.
+  const [checking, setChecking] = useState(() => Boolean(stored()));
   const userRef = useRef(user);
   userRef.current = user;
   const clearLoggedOut = useCallback(() => setJustLoggedOut(false), []);
@@ -56,7 +59,24 @@ export default function useSession({ onLogin, onLogout }) {
     if (!id) return Promise.resolve();
     return meApi(id).then(({ user: fresh }) => { if (userRef.current?.id === fresh.id) setUser(fresh); }).catch(() => {});
   }, []);
-  useEffect(() => { refreshUser(); }, [refreshUser]);
+
+  // Start-up: is the remembered login still valid on the server? Yes: use the fresh details. A 401: forget it
+  // quietly; protected pages then open the login page ("your session has ended"), public pages just carry on.
+  // Anything else (offline, server waking up) keeps the user; a later call will tell.
+  useEffect(() => {
+    const id = userRef.current?.id;
+    if (!id) return;
+    meApi(id, { sessionCheck: false })
+      .then(({ user: fresh }) => { if (userRef.current?.id === fresh.id) setUser(fresh); })
+      .catch((err) => {
+        if (err.status !== 401) return;
+        try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+        setUser(null);
+        onLogout();
+        setSessionEnded(true);
+      })
+      .finally(() => setChecking(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Log in. Throws an ApiError (INVALID_PASSWORD, NETWORK_ERROR, …) that the page shows in the popup.
   const login = async (credentials) => {
@@ -91,5 +111,5 @@ export default function useSession({ onLogin, onLogout }) {
     setJustLoggedOut(true);
   };
 
-  return { user, justLoggedOut, sessionEnded, clearLoggedOut, refreshUser, login, register, logout };
+  return { user, checking, justLoggedOut, sessionEnded, clearLoggedOut, refreshUser, login, register, logout };
 }

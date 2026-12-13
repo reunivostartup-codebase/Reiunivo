@@ -451,7 +451,8 @@
       "coversOpening": "{{label}} covers the tag opening at the top.",
       "overlap": "{{a}} and {{b}} overlap.",
       "qrSmall": "The QR is {{size}} mm wide. Below {{min}} mm it may not scan reliably.",
-      "urlSmall": "The Short URL text is {{size}} mm high. Below {{min}} mm it may be hard to read."
+      "urlSmall": "The Short URL text is {{size}} mm high. Below {{min}} mm it may be hard to read.",
+      "decoOverQr": "The decorative shapes run into the QR. Make them smaller or press \"Arrange around QR\"."
     },
     "tabs": {
       "guide": "Setup Guide",
@@ -536,6 +537,15 @@
       "title": "Design Studio",
       "sub": "Create and customise print-ready designs for Reunivo tags.",
       "resetFace": "Reset this face",
+      "arrange": "Arrange around QR",
+      "deco": {
+        "hint": "The brand-colour shapes are always printed. Resizing or moving the QR fits them again automatically.",
+        "size": "Corner size",
+        "thickness": "Arc thickness",
+        "style": "Layout",
+        "styles": { "corners": "All four corners", "diagonal": "Two opposite corners" },
+        "rotate": "Rotate colours"
+      },
       "save": "Save Design",
       "productLabel": "Product",
       "elementsLabel": "Design elements",

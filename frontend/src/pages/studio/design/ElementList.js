@@ -13,7 +13,7 @@ export default function ElementList({ elements, required, selected, onSelect, on
         {Object.keys(elements).map((id) => (
           <li key={id} className={selected === id ? 'on' : ''}>
             <span className="el-icon" aria-hidden="true">{ELEMENT_ICONS[id]}</span>
-            <button type="button" className="el-name" onClick={() => onSelect(id)} disabled={!elements[id].on || id === 'deco'} aria-pressed={selected === id}>
+            <button type="button" className="el-name" onClick={() => onSelect(id)} disabled={!elements[id].on} aria-pressed={selected === id}>
               {ELEMENT_LABELS[id]}
             </button>
             {required.includes(id)

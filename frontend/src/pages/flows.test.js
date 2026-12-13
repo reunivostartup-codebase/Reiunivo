@@ -230,11 +230,32 @@ describe('login errors in the popup', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('also redirects from a public page, and however the popup is dismissed (Escape)', async () => {
+  it('opening the app with a login the server no longer knows goes straight to the login page, without a popup', async () => {
+    server.use(http.get('/api/me', unauthorized), http.get('/api/chats', unauthorized));
+    const { router } = renderApp('/allQRsListed', { user: PRIYA });
+    expect(await screen.findByText(/your session has ended/i)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.getByLabelText('Password')).toBeInTheDocument(); // asks for the credentials
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(localStorage.getItem('rv-user')).toBeNull();
+  });
+
+  it('never asks for a login on a finder page: an expired login there is just forgotten', async () => {
+    server.use(http.get('/api/tags', unauthorized), http.get('/api/me', unauthorized));
+    for (const page of ['/scanFoundQr', '/scanFoundQr/RV-000000001']) {
+      localStorage.setItem('rv-user', JSON.stringify(PRIYA));
+      const { router, unmount } = renderApp(page, { user: PRIYA });
+      await waitFor(() => expect(localStorage.getItem('rv-user')).toBeNull());
+      expect(router.state.location.pathname).toBe(page);
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('closing the popup with Escape also logs out and opens the login page', async () => {
     server.use(http.get('/api/tags', unauthorized));
-    const { ui, router } = renderApp('/scanFoundQr', { user: PRIYA });
+    const { ui, router } = renderApp('/allQRsListed', { user: PRIYA });
     await popup();
-    expect(router.state.location.pathname).toBe('/scanFoundQr');
     await ui.keyboard('{Escape}');
     expect(router.state.location.pathname).toBe('/login');
     expect(localStorage.getItem('rv-user')).toBeNull();

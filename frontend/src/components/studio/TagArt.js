@@ -38,8 +38,9 @@ export default function TagArt({
       <defs><clipPath id={`clip-${id}`}>{outline}</clipPath></defs>
       <g clipPath={`url(#clip-${id})`}>
         <rect width={g.w} height={g.h} fill="#FFFFFF" />
-        {els.deco?.on && <TagDeco g={g} />}
-        {Object.entries(els).filter(([el, e]) => e.on && el !== 'deco').map(([el, e]) => (
+        {els.deco?.on && <TagDeco g={g} e={els.deco} />}
+        {/* The QR is drawn last, so even a crowded layout can never cover it. */}
+        {Object.entries(els).filter(([el, e]) => e.on && el !== 'deco').sort(([a], [b]) => (a === 'qr') - (b === 'qr')).map(([el, e]) => (
           <g key={el} {...pick(el)} data-element={el}>
             {el === 'qr' && (
               <QRCodeSVG value={qrValue(tag)} size={e.s} x={e.x - e.s / 2} y={e.y - e.s / 2} marginSize={0} level="M"

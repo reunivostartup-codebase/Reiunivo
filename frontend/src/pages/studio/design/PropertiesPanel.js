@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, NumberSlider } from '../../../components/common';
 import Icon from '../../../components/studio/Icon';
 import { ELEMENT_LABELS } from '../../../constants/products';
-import { elementBox, isBrandFace } from '../../../utils/artwork';
+import { DECO_STYLES, defaultDecoSize, elementBox, isBrandFace } from '../../../utils/artwork';
 
 // Smallest and largest size per element, in mm (null: capped by the face width).
 const SIZE_RANGE = { qr: [5, null], url: [1, 8], brand: [1.4, 20], scan: [0.8, 6], alert: [1.4, 6] };
@@ -23,7 +23,7 @@ function alignedPosition(where, id, elements, g, alertMessage) {
 }
 
 // Size, position and alignment of the selected element, or a hint when nothing is selected.
-export default function PropertiesPanel({ selected: sel, elements, g, alertMessage, onChange }) {
+export default function PropertiesPanel({ selected: sel, elements, g, alertMessage, onChange, onArrange }) {
   const { t } = useTranslation();
   if (!sel) {
     return (
@@ -34,6 +34,7 @@ export default function PropertiesPanel({ selected: sel, elements, g, alertMessa
     );
   }
   const e = elements[sel];
+  if (sel === 'deco') return <DecoPanel e={e} g={g} onChange={(patch) => onChange('deco', patch)} onArrange={onArrange} />;
   const [minS, maxS] = SIZE_RANGE[sel];
   return (
     <section className="card stack" aria-label={t('studio.design.properties')}>
@@ -47,6 +48,34 @@ export default function PropertiesPanel({ selected: sel, elements, g, alertMessa
         {ALIGNS.map((a) => (
           <Button key={a} variant="ghost" onClick={() => onChange(sel, alignedPosition(a, sel, elements, g, alertMessage))}>{t(`studio.design.align.${a}`)}</Button>
         ))}
+      </div>
+    </section>
+  );
+}
+
+// The decorative shapes: always printed, but their size, which corners have one and the colour order can change.
+function DecoPanel({ e, g, onChange, onArrange }) {
+  const { t } = useTranslation();
+  const disc = g.shape === 'circle';
+  const max = defaultDecoSize(g) * 1.5;
+  return (
+    <section className="card stack" aria-label={t('studio.design.properties')}>
+      <h2 className="h3"><Icon name="design" size={18} /> {ELEMENT_LABELS.deco}</h2>
+      <p className="muted small">{t('studio.design.deco.hint')}</p>
+      <NumberSlider label={disc ? t('studio.design.deco.thickness') : t('studio.design.deco.size')} min={0.5} max={mm(max)} step={0.1}
+        value={mm(e.s)} onChange={(s) => onChange({ s })} />
+      <fieldset className="chips">
+        <legend>{t('studio.design.deco.style')}</legend>
+        {DECO_STYLES.map((style) => (
+          <label key={style} className={`chip ${(e.style ?? 'corners') === style ? 'on' : ''}`}>
+            <input type="radio" name="deco-style" value={style} checked={(e.style ?? 'corners') === style} onChange={() => onChange({ style })} />
+            {t(`studio.design.deco.styles.${style}`)}
+          </label>
+        ))}
+      </fieldset>
+      <div className="row-btns">
+        <Button variant="ghost" onClick={() => onChange({ turn: ((e.turn ?? 0) + 1) % 4 })}>{t('studio.design.deco.rotate')}</Button>
+        <Button variant="ghost" onClick={onArrange}>{t('studio.design.arrange')}</Button>
       </div>
     </section>
   );

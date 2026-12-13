@@ -101,10 +101,11 @@ export function faceGeometry(key) {
 
 // The artwork elements each face must show; the admin can't hide these. (Which elements a face has at all
 // comes from its default layout in utils/artwork.js.)
+// The decorative shapes are part of the brand, so every face prints them.
 export const REQUIRED_ELEMENTS = {
-  sticker: { front: ['qr', 'url'] },
-  bagtag: { front: ['brand'], back: ['qr', 'url'] },
-  keychain: { front: ['brand'], back: ['qr', 'url'] },
+  sticker: { front: ['qr', 'url', 'deco'] },
+  bagtag: { front: ['brand', 'deco'], back: ['qr', 'url', 'deco'] },
+  keychain: { front: ['brand', 'deco'], back: ['qr', 'url', 'deco'] },
 };
 
 // Display names of the artwork elements.

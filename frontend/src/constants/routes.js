@@ -15,6 +15,10 @@ export const ROUTES = {
 export const QR_PARAM = 'qrId';
 export const qrLink = (code) => `/?${QR_PARAM}=${code}`;
 export const foundPath = (code) => `${ROUTES.SCAN_FOUND}/${code}`;
+// The pages a finder reaches by scanning a QR. They never need a login, so a lost login there is dropped quietly.
+export const isPublicPage = ({ pathname, search = '' }) =>
+  pathname === ROUTES.SCAN_FOUND || pathname.startsWith(`${ROUTES.SCAN_FOUND}/`) || pathname.startsWith(`${ROUTES.SHORT}/`)
+  || (pathname === ROUTES.HOME && new URLSearchParams(search).has(QR_PARAM));
 export const tagPath = (code) => `${ROUTES.MY_TAGS}/${code}`;
 // The owner's inbox, optionally narrowed to one item and/or with one conversation open.
 export const messagesPath = ({ item, chat } = {}) => {

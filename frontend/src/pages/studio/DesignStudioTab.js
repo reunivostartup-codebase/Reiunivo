@@ -5,7 +5,7 @@ import ProductIcon from '../../components/studio/ProductIcon';
 import StudioHeader from '../../components/studio/StudioHeader';
 import useSettings from '../../hooks/useSettings';
 import { PRODUCTS, REQUIRED_ELEMENTS, designKey, faceGeometry, sizeKey } from '../../constants/products';
-import { resolveElements, toSaved } from '../../utils/artwork';
+import { arrangeAroundQr, resolveElements, toSaved } from '../../utils/artwork';
 import DesignCanvas from './design/DesignCanvas';
 import ElementList from './design/ElementList';
 import PropertiesPanel from './design/PropertiesPanel';
@@ -33,10 +33,14 @@ export default function DesignStudioTab({ go }) {
   const elements = resolveElements(key, activeFace, draft[dk]?.[activeFace]);
   const sel = selected && elements[selected]?.on ? selected : null; // a hidden element can't stay selected
 
+  const store = (next) => setDraft((d) => ({ ...d, [dk]: { ...d[dk], [activeFace]: toSaved(key, next) } }));
+  // Resizing or moving the QR re-arranges the rest around it, so the logo, text and shapes never run into it.
   const change = (id, patch) => {
     const next = { ...elements, [id]: { ...elements[id], ...patch } };
-    setDraft((d) => ({ ...d, [dk]: { ...d[dk], [activeFace]: toSaved(key, next) } }));
+    const qrMoved = id === 'qr' && ['s', 'x', 'y'].some((k) => k in patch);
+    store(qrMoved ? arrangeAroundQr(key, activeFace, next) : next);
   };
+  const arrange = () => store(arrangeAroundQr(key, activeFace, elements));
 
   const persist = async () => {
     try {
@@ -56,6 +60,7 @@ export default function DesignStudioTab({ go }) {
   return (
     <div className="stack">
       <StudioHeader icon="design" tone="coral" title={t('studio.design.title')} sub={t('studio.design.sub')} step="design" go={go}>
+        <Button variant="ghost" onClick={arrange}>{t('studio.design.arrange')}</Button>
         <Button variant="ghost" onClick={resetFace}>{t('studio.design.resetFace')}</Button>
         <Button variant="gold" onClick={persist}>{t('studio.design.save')}</Button>
       </StudioHeader>
@@ -75,7 +80,7 @@ export default function DesignStudioTab({ go }) {
         <ElementList elements={elements} required={REQUIRED_ELEMENTS[product][activeFace]} selected={sel} onSelect={setSelected} onChange={change} />
         <DesignCanvas view={{ product, shape, size, face: activeFace, faces, key }} elements={elements} lostFound={lostFound}
           selected={sel} onSelect={setSelected} onShape={setShape} onSize={setSize} onFace={(f) => { setFace(f); setSelected(null); }} />
-        <PropertiesPanel selected={sel} elements={elements} g={faceGeometry(key)} alertMessage={lostFound.alertMessage} onChange={change} />
+        <PropertiesPanel selected={sel} elements={elements} g={faceGeometry(key)} alertMessage={lostFound.alertMessage} onChange={change} onArrange={arrange} />
       </div>
     </div>
   );

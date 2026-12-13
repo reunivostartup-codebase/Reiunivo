@@ -1,5 +1,6 @@
 import { MOCKS_ON } from '../services/mockMode';
 import { getPushKeyApi, subscribePushApi } from '../services/apiCalls';
+import { playAlertSound } from './alertSound';
 
 // Phone/browser scan alerts (Web Push). The server pushes when a finder scans or writes; public/sw.js shows it.
 // States:  on | ask (not decided yet) | denied (blocked in the browser) | install (iPhone: add to Home Screen first)
@@ -13,9 +14,11 @@ const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matc
 const pushSupported = () => !MOCKS_ON && globalThis.isSecureContext === true
   && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
-/** Registers the service worker that shows alerts. Called once at start-up (index.js). */
+/** Registers the service worker that shows alerts, and plays the chime it asks for. Called once at start-up (index.js). */
 export function registerAlertsWorker() {
-  if (pushSupported()) navigator.serviceWorker.register(WORKER_URL).catch(() => { /* alerts just stay off */ });
+  if (!pushSupported()) return;
+  navigator.serviceWorker.register(WORKER_URL).catch(() => { /* alerts just stay off */ });
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'rv-alert-sound') playAlertSound(); });
 }
 
 /** Where this browser stands right now. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoArrange, checkFace, mirrorForBack, resolveElements, toSaved } from './artwork';
+import { arrangeAroundQr, autoArrange, checkFace, defaultDecoSize, faceProblems, mirrorForBack, resolveElements, toSaved } from './artwork';
 import { faceGeometry, parseSize, sizeKey } from '../constants/products';
 
 describe('product sizes', () => {
@@ -45,6 +45,50 @@ describe('face checks', () => {
     const saved = toSaved('keychain-2', small);
     const big = resolveElements('keychain-4', 'back', saved);
     expect(big.qr.s).toBeCloseTo(small.qr.s * 2);
+  });
+});
+
+describe('arranging around the QR, and the decorative shapes', () => {
+  const qrFaces = [['sticker-square-4', 'front'], ['sticker-circle-2.5', 'front'], ['keychain-3', 'back']];
+
+  it('leaves an untouched default layout as it is', () => {
+    for (const [key, face] of qrFaces) {
+      const els = resolveElements(key, face);
+      const arranged = arrangeAroundQr(key, face, els);
+      for (const id of Object.keys(els)) {
+        for (const k of ['x', 'y', 's']) expect(arranged[id][k]).toBeCloseTo(els[id][k], 5);
+      }
+    }
+  });
+
+  it('a bigger QR moved up (the 4 cm square in the report) overlaps the logo until it is arranged', () => {
+    const key = 'sticker-square-4';
+    const els = resolveElements(key, 'front');
+    els.qr = { ...els.qr, s: 44, y: 30 };
+    expect(faceProblems(key, 'front', els).map((p) => p.code)).toContain('overlap');
+
+    const fixed = arrangeAroundQr(key, 'front', els);
+    expect(checkFace(key, 'front', fixed)).toEqual([]);
+    expect(fixed.brand.y).toBeLessThan(fixed.qr.y - fixed.qr.s / 2); // logo above the QR
+    expect(fixed.url.y).toBeGreaterThan(fixed.qr.y + fixed.qr.s / 2); // code below it
+    expect(fixed.deco.s).toBeLessThan(defaultDecoSize({ w: 62.4, h: 64.8, shape: 'rounded' })); // shapes made smaller
+    expect(fixed.qr).toEqual(els.qr); // the QR itself is never changed
+  });
+
+  it('warns when the shapes are made big enough to run into the QR', () => {
+    const els = resolveElements('sticker-square-3', 'front');
+    els.deco = { ...els.deco, s: 25 };
+    expect(faceProblems('sticker-square-3', 'front', els).map((p) => p.code)).toContain('decoOverQr');
+    expect(checkFace('sticker-square-3', 'front', arrangeAroundQr('sticker-square-3', 'front', els))).toEqual([]);
+  });
+
+  it('keeps the shapes required, and saves their layout and colour order', () => {
+    const els = resolveElements('sticker-square-3', 'front', { deco: { x: 0.5, y: 0.5, s: 0, on: false, style: 'diagonal', turn: 6 } });
+    expect(els.deco.on).toBe(true); // can't be hidden
+    expect(els.deco.s).toBeCloseTo(defaultDecoSize({ w: 46.8, h: 48.6, shape: 'rounded' })); // an old layout's s = 0 gets the default
+    expect(els.deco).toMatchObject({ style: 'diagonal', turn: 2 });
+    const again = resolveElements('sticker-square-4', 'front', toSaved('sticker-square-3', els));
+    expect(again.deco).toMatchObject({ style: 'diagonal', turn: 2 });
   });
 });
 

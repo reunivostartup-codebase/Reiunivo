@@ -1,10 +1,12 @@
 package com.reunivo.push.serviceimpl;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.reunivo.config.AppProperties;
+import com.reunivo.push.dto.Alert;
 import com.reunivo.push.repository.PushRepository;
 import java.time.Instant;
 import java.util.List;
@@ -37,5 +39,19 @@ class PushServiceImplTest {
             push.scanAlertDue(String.format("RV-%09d", i), t0.plusSeconds(i));
             assertTrue(push.rememberedScanAlerts() <= 1000); // before the fix this grew to 5000
         }
+    }
+
+    @Test
+    void alertsArePlainAndNameReunivoSoChromeDoesNotTakeThemForSpam() {
+        Alert scan = PushServiceImpl.scanAlert("RV-000000001", "House keys", "Delhi");
+        assertEquals("Reunivo: tag RV-000000001 scanned", scan.title());
+        assertEquals("Your tag on House keys was scanned near Delhi.", scan.body());
+        assertEquals("/allQRsListed/RV-000000001", scan.url());
+
+        assertEquals("Your tag on your item was scanned.", PushServiceImpl.scanAlert("RV-000000001", null, "Location not shared").body());
+
+        Alert message = PushServiceImpl.messageAlert("RV-000000001", "House keys", "", "Found them");
+        assertEquals("Reunivo: new message about House keys", message.title());
+        assertEquals("Finder: Found them", message.body());
     }
 }
