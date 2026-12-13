@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../services/errors';
-import { loginApi, logoutApi, meApi, signupApi } from '../services/apiCalls';
+import { changePasswordApi, loginApi, logoutApi, meApi, saveProfileApi, signupApi } from '../services/apiCalls';
 import { SESSION_ENDED_EVENT, SESSION_EXPIRED_EVENT } from '../services/invokeAPI';
 import { useError } from '../components/common/ErrorDialog';
 
@@ -97,6 +97,10 @@ export default function useSession({ onLogin, onLogout }) {
     return created;
   };
 
+  // Profile: saves name, email and mobile; the server sends back the user as saved. Throws an ApiError.
+  const saveProfile = async (data) => setUser((await saveProfileApi(data, user.id)).user);
+  const changePassword = (current, next) => changePasswordApi(current, next, user.id);
+
   // The server must end the session first. If that fails we stay logged in and throw, so the user is told
   // (never "looks logged out but the session is still alive"). The one exception: 401 means the session
   // is already invalid on the server, so there is nothing left to end.
@@ -111,5 +115,5 @@ export default function useSession({ onLogin, onLogout }) {
     setJustLoggedOut(true);
   };
 
-  return { user, checking, justLoggedOut, sessionEnded, clearLoggedOut, refreshUser, login, register, logout };
+  return { user, checking, justLoggedOut, sessionEnded, clearLoggedOut, refreshUser, login, register, logout, saveProfile, changePassword };
 }

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import jsQR from 'jsqr';
 import { useTranslation } from 'react-i18next';
 import { codeFromScan } from '../../utils/qr';
 import Button from './Button';
 import { useError } from './ErrorDialog';
 
 // Camera scanner. Press "Scan with camera", point at the tag's QR, and onCode(code) gets the full code
-// (e.g. "RV-000000002"). Uses the browser's built-in QR detector when it has one, and jsQR otherwise.
+// (e.g. "RV-000000002"). Uses the browser's built-in QR detector when it has one, and jsQR otherwise
+// (loaded only then, so it stays out of the main download).
 export default function QrScanner({ onCode }) {
   const { t } = useTranslation(); // texts: app.qrScanner.*
   const [active, setActive] = useState(false);
@@ -20,6 +20,7 @@ export default function QrScanner({ onCode }) {
     let stream, timer, stopped = false;
     const canvas = document.createElement('canvas');
     const detector = 'BarcodeDetector' in window ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+    const decoder = detector ? null : import('jsqr').then((m) => m.default);
 
     const read = async () => {
       const el = video.current;
@@ -35,7 +36,7 @@ export default function QrScanner({ onCode }) {
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             ctx.drawImage(el, 0, 0);
             const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            text = jsQR(img.data, img.width, img.height)?.data ?? '';
+            text = (await decoder)(img.data, img.width, img.height)?.data ?? '';
           }
         } catch { /* skip this frame */ }
       }

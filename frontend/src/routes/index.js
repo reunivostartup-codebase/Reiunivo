@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import Layout from '../components/layout/Layout';
 import { Navigate } from 'react-router-dom';
 import { ROUTES } from '../constants/routes';
@@ -9,10 +10,12 @@ import Messages from '../pages/Messages';
 import NotFound from '../pages/NotFound';
 import SignUp from '../pages/SignUp';
 import ScanFoundQr from '../pages/ScanFoundQr';
-import ScanQR from '../pages/ScanQR';
+const ScanQR = lazy(() => import('../pages/ScanQR'));
 import TagDetail from '../pages/TagDetail';
 import ShortLink from '../pages/ShortLink';
-import Studio from '../pages/studio/Studio';
+import Profile from '../pages/Profile';
+// Big pages most visitors never open load on demand: the admin studio and the camera scanner.
+const Studio = lazy(() => import('../pages/studio/Studio'));
 
 // Every route in one place. Add a page: create it in pages/ and add a line here.
 // Any logged-in person (admins use the same pages as users). Admin pages need the admin role.
@@ -34,6 +37,7 @@ export const routes = [
       { path: ROUTES.MY_TAGS, element: user(<AllQRsListed />) },
       { path: `${ROUTES.MY_TAGS}/:code`, element: user(<TagDetail />) },
       { path: ROUTES.MESSAGES, element: user(<Messages />) },
+      { path: ROUTES.PROFILE, element: user(<Profile />) },
       { path: `${ROUTES.SHORT}/:short`, element: <ShortLink /> },
       { path: ROUTES.GENERATE, element: admin(<Studio />) },
       { path: '*', element: <NotFound /> },

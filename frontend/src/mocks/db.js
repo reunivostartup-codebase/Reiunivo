@@ -55,7 +55,7 @@ export const findTag = (code) => savedTag(code) ?? (isValidCode(code) ? newTag(c
 // as a generic item owned by Priya (u1), so the finder page and chat always work.
 export const foundTag = (code) => {
   const tag = findTag(code);
-  if (!tag || tag.status === 'active' || tag.status === 'inactive') return tag;
+  if (!tag || tag.status === 'active') return tag;
   return { ...tag, status: 'active', ownerId: 'u1', item: { name: `Item ${tag.code}`, category: 'Other', note: 'Thank you for helping me find my way home!' }, events: [] };
 };
 

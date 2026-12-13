@@ -6,7 +6,7 @@ import { printedCode } from '../../../utils/qr';
 import { assignedText, savedFace } from './tags';
 
 // One code in the QR Inventory table: checkbox, QR thumbnail, details and quick actions.
-// `act` holds the row's handlers: { toggle, copyLink, preview, activate, print, assign }, each given the tag.
+// `act` holds the row's handlers: { toggle, copyLink, preview, print, assign }, each given the tag.
 export default function InventoryRow({ tag, checked, design, act }) {
   const { t } = useTranslation();
   const code = printedCode(tag);
@@ -23,7 +23,6 @@ export default function InventoryRow({ tag, checked, design, act }) {
       <td>
         <span className="row-actions">
           <button type="button" aria-label={t('studio.inventory.previewCode', { code: tag.code })} title={t('studio.inventory.preview')} onClick={() => act.preview(tag)}><Icon name="eye" size={18} /></button>
-          <button type="button" aria-label={t('studio.inventory.activateCode', { code: tag.code })} title={t('studio.inventory.activate')} onClick={() => act.activate(tag)} disabled={tag.status !== 'inactive'}><Icon name="power" size={18} /></button>
           <button type="button" aria-label={t('studio.inventory.printCode', { code: tag.code })} title={t('studio.inventory.print')} onClick={() => act.print(tag)}><Icon name="print" size={18} /></button>
           <button type="button" aria-label={t('studio.inventory.assignCode', { code: tag.code })} title={t('studio.inventory.assignToItem')} onClick={() => act.assign(tag)}><Icon name="tag" size={18} /></button>
         </span>

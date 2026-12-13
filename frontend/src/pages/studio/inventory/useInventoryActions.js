@@ -5,30 +5,16 @@ import { useError, useToast } from '../../../components/common';
 import { printedCode, qrValue } from '../../../utils/qr';
 import { unclaimed } from './tags';
 
-// What QR Inventory can do to codes: activate, delete, assign to an item and copy the link.
+// What QR Inventory can do to codes: delete, assign to an item and copy the link.
 // Each outcome is toasted and kept in `result` for the status line under the table.
 export default function useInventoryActions({ selected, setSelected }) {
   const { t } = useTranslation();
-  const { markReady, assign: saveAssignment, deleteTags } = useApp();
+  const { assign: saveAssignment, deleteTags } = useApp();
   const toast = useToast();
   const showError = useError();
   const [result, setResult] = useState('');
   const report = (text) => { setResult(text); toast(text); };
   const plus = (extra) => (extra ? ` ${extra}` : ''); // appends a second sentence when there is one
-
-  // Activates the Inactive codes in `list`; the rest are already active.
-  const activate = async (list) => {
-    const inactive = list.filter((tag) => tag.status === 'inactive').map((tag) => tag.code);
-    const already = list.length - inactive.length;
-    if (!inactive.length) return report(t('studio.inventory.nothingToActivate', { count: already }));
-    try {
-      const done = await markReady(inactive);
-      report(`${t('studio.inventory.activated', { count: done.length })}${plus(already && t('studio.inventory.alreadyActive', { count: already }))}`);
-    } catch (err) {
-      setResult(t('studio.inventory.activationFailed'));
-      showError(err, { onRetry: () => activate(list) });
-    }
-  };
 
   // Only codes nobody has claimed can be deleted; ones linked to an item are kept (the server checks this too).
   const remove = async (list) => {
@@ -63,5 +49,5 @@ export default function useInventoryActions({ selected, setSelected }) {
     try { await navigator.clipboard.writeText(qrValue(tag)); toast(t('studio.inventory.linkCopied', { code: printedCode(tag) })); } catch { toast(qrValue(tag)); }
   };
 
-  return { result, activate, remove, assign, copyLink };
+  return { result, remove, assign, copyLink };
 }

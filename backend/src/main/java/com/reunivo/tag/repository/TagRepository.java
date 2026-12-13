@@ -22,7 +22,7 @@ public class TagRepository {
 
     private static final int MAX_EVENTS_PER_TAG = 200;
 
-    private static final String TAG_COLUMNS = "code, short_code, size, product, status, ready, owner_id, batch, activated_at, "
+    private static final String TAG_COLUMNS = "code, short_code, size, product, status, owner_id, batch, activated_at, "
             + "item_name, item_category, item_note, assigned_item, assign_context";
     private static final String EVENT_COLUMNS = "tag_code, type, place, finder, text, created_at";
 
@@ -50,15 +50,11 @@ public class TagRepository {
         TagItem item = itemName == null ? null : new TagItem(itemName, row.getString("item_category"), row.getString("item_note"));
         String assignedItem = row.getString("assigned_item");
         Tag.Assignment assignment = assignedItem == null ? null : new Tag.Assignment(assignedItem);
-        String status = row.getString("status");
-        if (Tag.UNASSIGNED.equals(status) && !row.getBoolean("ready")) {
-            status = Tag.INACTIVE;
-        }
         return new Tag(
                 row.getString("code"),
                 row.getString("short_code"),
                 productOf(row.getString("product"), row.getString("size")),
-                status,
+                row.getString("status"),
                 row.getString("owner_id"),
                 row.getString("batch"),
                 Db.instant(row, "activated_at"),
@@ -108,11 +104,6 @@ public class TagRepository {
         return find("WHERE code = ?", code).stream().findFirst();
     }
 
-    /** These tags (unknown codes are skipped), with their events, newest code first. Two queries, whatever the count. */
-    public List<Tag> findByCodes(List<String> codes) {
-        return codes.isEmpty() ? List.of() : find("WHERE code IN (" + marks(codes.size()) + ")", codes.toArray());
-    }
-
     /** The record code behind a printed short code. */
     public Optional<String> codeForShortCode(String shortCode) {
         return jdbc.queryForList("SELECT code FROM tags WHERE short_code = ?", String.class, shortCode).stream().findFirst();
@@ -160,11 +151,9 @@ public class TagRepository {
     public void insert(Tag tag) {
         TagItem item = tag.item();
         Tag.Assignment assignment = tag.assignment();
-        boolean ready = !Tag.INACTIVE.equals(tag.status());
-        String status = ready ? tag.status() : Tag.UNASSIGNED;
         jdbc.update(
-                "INSERT INTO tags (" + TAG_COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                tag.code(), tag.shortCode(), legacySizeOf(tag.size()), tag.size(), status, ready, tag.ownerId(), tag.batch(),
+                "INSERT INTO tags (" + TAG_COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                tag.code(), tag.shortCode(), legacySizeOf(tag.size()), tag.size(), tag.status(), tag.ownerId(), tag.batch(),
                 Db.time(tag.activatedAt()),
                 item == null ? null : item.name(),
                 item == null ? null : item.category(),
@@ -179,24 +168,17 @@ public class TagRepository {
     }
 
     /**
-     * Links a ready, unassigned tag to an owner. Returns false if it was not free any more.
+     * Links a free (unassigned) tag to an owner.
+     * Returns false if it was not free any more.
      * One UPDATE with the conditions in its WHERE is atomic: if two people try at the same moment,
      * the database lets exactly one of them win.
      */
     public boolean activate(String code, String ownerId, TagItem item, Instant at) {
         int changed = jdbc.update(
                 "UPDATE tags SET status = 'active', owner_id = ?, activated_at = ?, item_name = ?, item_category = ?, item_note = ? "
-                        + "WHERE code = ? AND status = 'unassigned' AND ready = TRUE",
+                        + "WHERE code = ? AND status = 'unassigned'",
                 ownerId, Db.time(at), item.name(), item.category(), item.note(), code);
         return changed == 1;
-    }
-
-    /** Admin "Activate": generated codes become claimable. Returns how many changed. */
-    public int markReady(List<String> codes) {
-        if (codes.isEmpty()) {
-            return 0;
-        }
-        return jdbc.update("UPDATE tags SET ready = TRUE WHERE ready = FALSE AND code IN (" + marks(codes.size()) + ")", codes.toArray());
     }
 
     /**
@@ -222,6 +204,23 @@ public class TagRepository {
         jdbc.update("DELETE FROM chat_messages WHERE tag_code IN (" + goneMarks + ")", args);
         jdbc.update("DELETE FROM tags WHERE status <> 'active' AND owner_id IS NULL AND code IN (" + goneMarks + ")", args);
         return gone;
+    }
+
+    /**
+     * A deleted account's tags become free again (claimable, no owner, no item), and what was recorded on them
+     * (scans, finder chats) is removed, since it belonged to that person. Call it inside a transaction.
+     */
+    public void releaseOwnedBy(String ownerId) {
+        String owned = "SELECT code FROM tags WHERE owner_id = ?";
+        jdbc.update("DELETE FROM tag_events WHERE tag_code IN (" + owned + ")", ownerId);
+        jdbc.update("DELETE FROM chat_messages WHERE tag_code IN (" + owned + ")", ownerId);
+        jdbc.update("UPDATE tags SET status = 'unassigned', owner_id = NULL, activated_at = NULL, item_name = NULL, "
+                + "item_category = NULL, item_note = NULL, lost_since = NULL WHERE owner_id = ?", ownerId);
+    }
+
+    /** A deleted admin's generated codes stay, counted as "untracked" on the Team page. */
+    public void forgetCreator(String userId) {
+        jdbc.update("UPDATE tags SET created_by = NULL WHERE created_by = ?", userId);
     }
 
     /** Records which admin generated these codes. */

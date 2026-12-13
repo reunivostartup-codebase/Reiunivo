@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Field } from '../../../components/common';
 import { PRODUCTS, STATUS_LABELS } from '../../../constants/products';
 
-const STATUS_TABS = ['all', 'active', 'unassigned', 'inactive']; // 'all', then the STATUS_LABELS keys
+const STATUS_TABS = ['all', 'active', 'unassigned']; // 'all', then the STATUS_LABELS keys
 
 // QR Inventory's filters: status pills (with counts), a search box and a product picker.
 // `filters` is { q, status, product }; onChange(patch) updates it.

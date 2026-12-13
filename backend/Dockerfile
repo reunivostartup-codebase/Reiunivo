@@ -6,11 +6,12 @@ RUN mvn -q dependency:go-offline
 COPY src ./src
 RUN mvn -q -DskipTests package
 
-# Stage 2: a small image that only has Java and the jar.
-FROM eclipse-temurin:17-jre
+# Stage 2: a small image with only a Java runtime (Alpine, about a third of the Ubuntu one) and the jar.
+FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-RUN useradd --system --no-create-home appuser
-COPY --from=build /app/target/reunivo-backend-*.jar app.jar
-USER appuser
+RUN addgroup -S app && adduser -S -G app -H app
+COPY --from=build --chown=app:app /app/target/reunivo-backend-*.jar app.jar
+USER app
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# MaxRAMPercentage: use the container's memory limit sensibly. Small hosts (Render free) have little memory.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]

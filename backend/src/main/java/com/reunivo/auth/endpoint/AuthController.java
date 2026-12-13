@@ -1,6 +1,8 @@
 package com.reunivo.auth.endpoint;
 
 import com.reunivo.auth.dto.LoginRequest;
+import com.reunivo.auth.dto.PasswordRequest;
+import com.reunivo.auth.dto.ProfileRequest;
 import com.reunivo.auth.dto.SignupRequest;
 import com.reunivo.auth.dto.UserResponse;
 import com.reunivo.auth.service.AuthService;
@@ -52,6 +54,20 @@ public class AuthController {
     @GetMapping("/api/me")
     public UserResponse me(HttpServletRequest request) {
         return new UserResponse(auth.view(auth.require(request)));
+    }
+
+    /** POST /api/me { name, email, mobile } -> { user }: the logged-in person edits their own profile. */
+    @PostMapping("/api/me")
+    public UserResponse updateProfile(@RequestBody ProfileRequest body, HttpServletRequest request) {
+        User user = auth.require(request);
+        return new UserResponse(auth.view(auth.updateProfile(user, body.name(), body.email(), body.mobile())));
+    }
+
+    /** POST /api/me/password { currentPassword, newPassword } -> { ok: true }. 400 WRONG_PASSWORD when the current one is wrong. */
+    @PostMapping("/api/me/password")
+    public Map<String, Boolean> changePassword(@RequestBody PasswordRequest body, HttpServletRequest request) {
+        auth.changePassword(auth.require(request), body.currentPassword(), body.newPassword());
+        return Map.of("ok", true);
     }
 
     /** GET /api/health for load balancers and uptime checks. */

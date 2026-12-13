@@ -72,6 +72,18 @@ public class TeamServiceImpl implements TeamService {
         return member(updated, tags.batchCountsBy(userId));
     }
 
+    @Override
+    @Transactional
+    public void delete(String userId) {
+        User user = users.findById(userId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+        if (auth.isSuperAdmin(user)) {
+            throw new ApiException(ErrorCode.CANT_CHANGE_SUPER_ADMIN);
+        }
+        tags.releaseOwnedBy(userId);
+        tags.forgetCreator(userId);
+        users.delete(userId); // push subscriptions are removed with it (ON DELETE CASCADE)
+    }
+
     /** Same fields as the user's own UserView (role, superAdmin, canGenerate), plus their batches. */
     private Member member(User u, List<BatchCount> batches) {
         UserView v = auth.view(u);

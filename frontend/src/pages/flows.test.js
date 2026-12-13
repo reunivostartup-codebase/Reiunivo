@@ -545,12 +545,6 @@ describe('finder (/scanFoundQr)', () => {
     await scanSaved();
   }, 10000);
 
-  it('says an inactive tag is not switched on yet', async () => {
-    server.use(http.get('/api/found/:code', () => HttpResponse.json({ tag: { code: 'RV-000000050', size: 'keychain-3', status: 'inactive' } })));
-    renderApp('/scanFoundQr/RV-000000050');
-    expect(await screen.findByRole('heading', { name: /isn't active yet/i })).toBeInTheDocument();
-  });
-
   it('prefills a ready-made message the finder sends with one tap, with a typed place', async () => {
     const { ui } = renderApp('/scanFoundQr/RV-000000002');
     const message = await screen.findByLabelText('Your message');
@@ -662,7 +656,7 @@ describe('QR Print Studio (/generateQR)', () => {
     expect(router.state.location.search).toBe('?tab=products');
   });
 
-  it('generates a mixed batch: every code starts Inactive with its own 10-character short URL', async () => {
+  it('generates a mixed batch: every code is Ready to claim with its own 10-character short URL', async () => {
     const { ui } = studio('products');
     const keychain = await screen.findByRole('region', { name: 'Circular Keychain' });
     await ui.click(within(keychain).getByRole('radio', { name: '3 cm' }));
@@ -677,16 +671,16 @@ describe('QR Print Studio (/generateQR)', () => {
 
     expect(await screen.findByRole('heading', { name: 'QR Inventory' })).toBeInTheDocument();
     expect(screen.getByText(/3 QR codes generated · Batch B-/)).toBeInTheDocument(); // a clear confirmation
-    expect(screen.getByRole('button', { name: /activate all 3/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /activate all/i })).not.toBeInTheDocument(); // no admin step
     expect(screen.getByRole('toolbar')).toHaveTextContent(/3 selected/);
     const table = screen.getByRole('table');
-    expect(within(table).getAllByText('Inactive')).toHaveLength(3);
+    expect(within(table).getAllByText('Ready').length).toBeGreaterThanOrEqual(3);
     const shortUrls = within(table).getAllByRole('button', { name: /^copy link for RV-/i });
     expect(shortUrls).toHaveLength(tagData.tags.length + 3);
     shortUrls.forEach((b) => expect(b.textContent).toMatch(/^RV-[2-9A-HJKMNP-Z]{7}$/));
   });
 
-  it('activates, assigns and previews selected codes', async () => {
+  it('assigns and previews selected codes (no admin Activate step)', async () => {
     const { tags } = await generateTagsApi([{ size: 'sticker-circle-2.5', qty: 2 }], 'a1');
     const { ui } = studio('inventory');
     await screen.findByRole('table');
@@ -694,11 +688,8 @@ describe('QR Print Studio (/generateQR)', () => {
     await ui.click(within(rowOf(tags[1].code)).getByRole('checkbox'));
     expect(screen.getByRole('button', { name: /^assign to item/i })).toBeDisabled(); // one code protects one item
 
-    await ui.click(screen.getByRole('button', { name: /^activate \(/i }));
-    expect((await screen.findAllByText('2 codes activated.')).length).toBeGreaterThan(0);
-    expect(within(rowOf(tags[0].code)).getByText('Ready')).toBeInTheDocument();
-    await ui.click(screen.getByRole('button', { name: /^activate \(/i }));
-    expect((await screen.findAllByText(/nothing to activate/i)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^activate \(/i })).not.toBeInTheDocument();
+    expect(within(rowOf(tags[0].code)).getByText('Ready')).toBeInTheDocument(); // claimable straight away
 
     await ui.click(within(rowOf(tags[1].code)).getByRole('checkbox'));
     await ui.click(screen.getByRole('button', { name: /^assign to item/i }));
@@ -795,6 +786,43 @@ describe('QR Print Studio (/generateQR)', () => {
     await ui.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove admin' }));
     expect(await within(rahul()).findByRole('button', { name: 'Make admin' })).toBeInTheDocument();
     expect(within(people).getByText('Reunivo Team').closest('li')).not.toHaveTextContent(/make admin|remove admin/i); // the super admin can't be changed
+  });
+
+  it('a user sees their profile, edits their details and changes their password', async () => {
+    const { ui } = renderApp('/profile', { user: PRIYA });
+    const card = await screen.findByRole('form', { name: 'Your details' });
+    expect(card).toHaveTextContent('priya@demo.com');
+    await ui.click(within(card).getByRole('button', { name: 'Edit details' }));
+    await ui.clear(within(card).getByLabelText('Full name'));
+    await ui.type(within(card).getByLabelText('Full name'), 'Priya S');
+    await ui.clear(within(card).getByLabelText('Mobile number'));
+    await ui.type(within(card).getByLabelText('Mobile number'), '9876500001'); // Rahul's
+    await ui.click(within(card).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/already registered|already used|in use/i)).toBeInTheDocument();
+    await ui.click(screen.getAllByRole('button', { name: /close|ok|got it/i })[0]);
+    await ui.clear(within(card).getByLabelText('Mobile number'));
+    await ui.type(within(card).getByLabelText('Mobile number'), '9876511111');
+    await ui.click(within(card).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Your details were saved')).toBeInTheDocument();
+    expect(card).toHaveTextContent('Priya S');
+
+    const pw = screen.getByRole('form', { name: 'Change password' });
+    await ui.type(within(pw).getByLabelText('Current password'), 'nope');
+    await ui.type(within(pw).getByLabelText('New password'), 'newpass1');
+    await ui.type(within(pw).getByLabelText('Confirm password'), 'newpass1');
+    await ui.click(within(pw).getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText('Your current password is wrong.')).toBeInTheDocument();
+  });
+
+  it('the super admin deletes a user after confirming, and can never delete themselves', async () => {
+    const { ui } = studio('team');
+    const people = await screen.findByRole('list', { name: 'People' });
+    expect(within(people).getByText('Reunivo Team').closest('li')).not.toHaveTextContent(/delete user/i);
+    await ui.click(within(people).getByRole('button', { name: 'Delete Rahul Verma' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete Rahul Verma?' });
+    await ui.click(within(dialog).getByRole('button', { name: 'Delete user' }));
+    expect(await screen.findByText('Rahul Verma was deleted')).toBeInTheDocument();
+    expect(within(people).queryByText('Rahul Verma')).not.toBeInTheDocument();
   });
 
   it('only the super admin has the Team section, and an admin without QR access is told why', async () => {

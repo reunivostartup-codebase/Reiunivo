@@ -127,7 +127,7 @@ export const OLD_CATEGORY_ICONS = { Wallet: '👛', Bag: '🎒', Phone: '📱', 
 export const categoryIcon = (name) => ITEM_CATEGORIES[name] ?? OLD_CATEGORY_ICONS[name] ?? '📦';
 
 // Display names of a tag's status.
-export const STATUS_LABELS = textsFor('studio.status', ['inactive', 'unassigned', 'active']);
+export const STATUS_LABELS = textsFor('studio.status', ['unassigned', 'active']);
 
 // Saved artwork layouts are per product (and per sticker shape), shared by every size of it.
 export const designKey = (key) => {

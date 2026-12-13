@@ -8,7 +8,6 @@ export const endpoints = {
   team: '/api/admin/team',
   tags: '/api/tags',
   generate: '/api/tags/generate',
-  ready: '/api/tags/ready',
   deleteTags: '/api/tags/delete',
   short: '/api/s',
   settings: '/api/settings',

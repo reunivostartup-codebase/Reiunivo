@@ -8,8 +8,7 @@ import java.util.List;
  * code:       "RV-" plus 9 digits, the record id, for example RV-000000001
  * shortCode:  7 characters printed as RV-XXXXXXX under the QR. The QR holds <site>/s/XXXXXXX
  * size:       product and size key, for example sticker-square-2.5, bagtag-card, keychain-3
- * status:     "inactive" (generated, an admin has not activated it), "unassigned" (ready to be claimed)
- *             or "active" (linked to an owner and an item)
+ * status:     "unassigned" (anyone can claim it) or "active" (linked to an owner and an item)
  * assignment: what an admin assigned the code to before it ships, or null
  * lostSince:  when the owner reported the item lost, or null while it is safe with them
  */
@@ -26,7 +25,6 @@ public record Tag(
         List<TagEvent> events,
         Instant lostSince) {
 
-    public static final String INACTIVE = "inactive";
     public static final String UNASSIGNED = "unassigned";
     public static final String ACTIVE = "active";
 

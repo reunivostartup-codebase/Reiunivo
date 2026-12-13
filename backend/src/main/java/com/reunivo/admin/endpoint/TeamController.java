@@ -6,6 +6,7 @@ import com.reunivo.admin.dto.Team;
 import com.reunivo.admin.service.TeamService;
 import com.reunivo.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,5 +39,13 @@ public class TeamController {
     public MemberResponse change(@PathVariable String userId, @RequestBody Change body, HttpServletRequest request) {
         auth.requireSuperAdmin(request);
         return new MemberResponse(team.change(userId, body));
+    }
+
+    /** POST /api/admin/team/{userId}/delete -> { deleted: userId }. 404 unknown, 400 CANT_CHANGE_SUPER_ADMIN for the super admin. */
+    @PostMapping("/{userId}/delete")
+    public Map<String, String> delete(@PathVariable String userId, HttpServletRequest request) {
+        auth.requireSuperAdmin(request);
+        team.delete(userId);
+        return Map.of("deleted", userId);
     }
 }

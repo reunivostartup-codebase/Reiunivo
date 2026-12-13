@@ -63,6 +63,21 @@ public class UserRepository {
         jdbc.update("UPDATE users SET can_generate = ? WHERE id = ?", canGenerate, id);
     }
 
+    /** Removes the account. Its tags must be released first (tags.owner_id refers to it); push subscriptions go with it. */
+    public void delete(String id) {
+        jdbc.update("DELETE FROM users WHERE id = ?", id);
+    }
+
+    /** Changes the name, email (lower-case) and mobile. Throws DuplicateKeyException if the email or mobile is taken. */
+    public void updateProfile(String id, String name, String email, String mobile) {
+        jdbc.update("UPDATE users SET name = ?, email = ?, mobile = ? WHERE id = ?", name, email, mobile, id);
+    }
+
+    /** Replaces the password hash. */
+    public void setPasswordHash(String id, String passwordHash) {
+        jdbc.update("UPDATE users SET password_hash = ? WHERE id = ?", passwordHash, id);
+    }
+
     /** How many accounts exist (DemoDataSeeder only seeds an empty database). */
     public long count() {
         Long total = jdbc.queryForObject("SELECT COUNT(*) FROM users", Long.class);

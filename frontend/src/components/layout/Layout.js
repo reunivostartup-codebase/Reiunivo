@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ROUTES } from '../../constants/routes';
@@ -9,7 +9,7 @@ import ViewSwitch from './ViewSwitch';
 import { InboxProvider, useInbox } from '../../features/messages';
 
 // The same links for everyone who is logged in (labels: app.nav.*). Admins also get the Admin view switch.
-const LINKS = [[ROUTES.MY_TAGS, 'myTags'], [ROUTES.MESSAGES, 'messages'], [ROUTES.SCAN_QR, 'activate']];
+const LINKS = [[ROUTES.MY_TAGS, 'myTags'], [ROUTES.MESSAGES, 'messages'], [ROUTES.SCAN_QR, 'activate'], [ROUTES.PROFILE, 'profile']];
 
 // The frame around every page: header with nav (for logged-in people), the page itself, and the footer.
 export default function Layout() {
@@ -53,7 +53,7 @@ export default function Layout() {
     return (
       <>
         <a className="skip" href="#main">{t('app.nav.skip')}</a>
-        <main id="main" className="app-shell"><Outlet context={{ askLogout: () => setConfirmLogout(true) }} /></main>
+        <main id="main" className="app-shell"><Suspense fallback={null}><Outlet context={{ askLogout: () => setConfirmLogout(true) }} /></Suspense></main>
         {logoutDialog}
       </>
     );
@@ -80,7 +80,7 @@ export default function Layout() {
         </div>
       </header>
       <main id="main" className="wrap page">
-        <Outlet />
+        <Suspense fallback={null}><Outlet /></Suspense>
       </main>
       <footer className="foot wrap">
         <span className="hand">{t('app.nav.tagline')}</span>

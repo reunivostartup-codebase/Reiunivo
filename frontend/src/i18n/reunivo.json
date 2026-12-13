@@ -62,6 +62,7 @@
       "myTags": "My tags",
       "messages": "Messages",
       "activate": "Activate a tag",
+      "profile": "Profile",
       "unread": ", {{count}} new",
       "skip": "Skip to content",
       "logIn": "Log in",
@@ -143,6 +144,22 @@
       "enterName": "Enter your name",
       "shortPassword": "Use at least {{min}} characters",
       "mismatch": "Passwords do not match"
+    },
+    "profile": {
+      "eyebrow": "Your account",
+      "title": "Profile",
+      "details": "Your details",
+      "edit": "Edit details",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Your details were saved",
+      "superEmail": "The super admin's email can't be changed here.",
+      "password": "Change password",
+      "current": "Current password",
+      "newPassword": "New password",
+      "changePassword": "Change password",
+      "enterCurrent": "Enter your current password",
+      "passwordChanged": "Your password was changed"
     },
     "notFound": {
       "title": "This page got lost",
@@ -305,8 +322,6 @@
     },
     "found": {
       "loading": "Looking up your tag…",
-      "inactiveTitle": "This tag isn't active yet",
-      "inactiveText": "It hasn't been switched on by Reunivo. Please hand the item in at the nearest reception or help desk.",
       "unlinkedTitle": "This tag isn't linked to anyone yet",
       "unlinkedText": "Please hand the item in at the nearest reception or help desk.",
       "tryAnother": "Try another code",
@@ -386,7 +401,7 @@
       "wholeNumber": "{{product}}: enter a whole number, 1 or more.",
       "batchLimitLeft": "One batch can hold up to {{max}} codes. {{left}} left.",
       "batchLimit": "One batch can hold up to {{max}} codes.",
-      "generated": "{{n}} QR codes generated. They are Inactive until you activate them.",
+      "generated": "{{n}} QR codes generated. Each one is ready: whoever scans it first can activate it.",
       "preview": "{{product}} preview",
       "shapeLegend": "Shape / Variant",
       "formatLegend": "Size / Format",
@@ -432,7 +447,6 @@
     },
     "scanText": "SCAN ME IF FOUND",
     "status": {
-      "inactive": "Inactive",
       "unassigned": "Ready",
       "active": "In use"
     },
@@ -493,7 +507,7 @@
         },
         "generate": {
           "title": "Generate QR codes",
-          "text": "Each code gets its own 10-character short code, printed under the QR. New codes start Inactive until you activate them."
+          "text": "Each code gets its own 10-character short code, printed under the QR. New codes are ready straight away: whoever scans one first activates it for their item."
         },
         "design": {
           "title": "Design the faces",
@@ -505,7 +519,7 @@
         },
         "inventory": {
           "title": "Manage codes",
-          "text": "In QR Inventory, select one or many codes to preview, activate, print or assign them to an item. It is the source of truth for every code."
+          "text": "In QR Inventory, select one or many codes to preview, print or assign them to an item. It is the source of truth for every code."
         }
       },
       "numbered": "{{n}}. {{title}}",
@@ -649,13 +663,6 @@
     "inventory": {
       "owner": "{{name}} (owner)",
       "all": "All",
-      "nothingToActivate_one": "Nothing to activate: that code is already active.",
-      "nothingToActivate_other": "Nothing to activate: all {{count}} codes are already active.",
-      "activated_one": "{{count}} code activated.",
-      "activated_other": "{{count}} codes activated.",
-      "alreadyActive_one": "{{count}} was already active.",
-      "alreadyActive_other": "{{count}} were already active.",
-      "activationFailed": "Activation failed. Nothing was changed.",
       "deleted_one": "{{count}} code deleted.",
       "deleted_other": "{{count}} codes deleted.",
       "keptLinked_one": "{{count}} linked to an item was kept.",
@@ -663,7 +670,7 @@
       "deleteFailed": "Delete failed. Nothing was changed.",
       "linkCopied": "Link for {{code}} copied",
       "title": "QR Inventory",
-      "sub": "Manage, preview, activate, print and assign your Reunivo QR codes.",
+      "sub": "Manage, preview, print and assign your Reunivo QR codes.",
       "generateBatch": "+ Generate QR Batch",
       "totalCodes": "Total QR Codes",
       "filterStatus": "Filter by status",
@@ -688,11 +695,9 @@
       "copyLinkFor": "Copy link for {{code}}",
       "copyLink": "Copy the QR link",
       "previewCode": "Preview {{code}}",
-      "activateCode": "Activate {{code}}",
       "printCode": "Print {{code}}",
       "assignCode": "Assign {{code}}",
       "preview": "Preview",
-      "activate": "Activate",
       "print": "Print",
       "assign": "Assign",
       "assignToItem": "Assign to Item",
@@ -702,7 +707,6 @@
       "actionsLabel": "Actions for selected codes",
       "selectedSummary": "<b>{{n}}</b> selected · {{total}} total",
       "previewN": "Preview ({{n}})",
-      "activateN": "Activate ({{n}})",
       "printN": "Print ({{n}})",
       "deleteN": "Delete ({{n}})",
       "assignOne": "A code can be assigned to one item only. Select a single code.",
@@ -717,9 +721,7 @@
       "bySizeItem": "{{n}} × {{label}}",
       "bannerTitle_one": "{{count}} QR code generated · Batch {{batch}}",
       "bannerTitle_other": "{{count}} QR codes generated · Batch {{batch}}",
-      "bannerInactive": "{{sizes}}. {{n}} still Inactive: activate them before they ship.",
-      "bannerAllActive": "{{sizes}}. All of them are active.",
-      "activateAll": "Activate all {{n}}",
+      "bannerReady": "{{sizes}}. All ready: anyone who scans one can activate it.",
       "printThese": "Print these",
       "dismiss": "Dismiss",
       "previewMany": "Preview {{n}} codes",
@@ -771,6 +773,11 @@
       "cancel": "Cancel",
       "removeAdmin": "Remove admin",
       "makeAdmin": "Make admin",
+      "deleteUser": "Delete user",
+      "deleteUserOf": "Delete {{name}}",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteBody": "Their account is removed for good and they can no longer log in. Their tags become free for anyone to claim again, and their chats on those tags are deleted. QR codes they generated stay in the inventory.",
+      "deleted": "{{name}} was deleted",
       "roles": {
         "superAdmin": "Super admin",
         "admin": "Admin",
@@ -807,6 +814,7 @@
     "INVALID_NAME": "Please enter your name.",
     "INVALID_EMAIL": "Enter an email like name@example.com.",
     "INVALID_MOBILE": "Enter a 10-digit mobile number, digits only.",
+    "WRONG_PASSWORD": "Your current password is wrong.",
     "WEAK_PASSWORD": "Use at least 6 characters for your password.",
     "PASSWORD_TOO_LONG": "That password is too long. Use 72 characters or fewer.",
     "EMAIL_EXISTS": "This email is already registered. Try logging in instead.",
@@ -816,7 +824,6 @@
     "TAG_NOT_ACTIVE": "This tag isn't active yet, so it can't be edited. Activate it first.",
     "INVALID_ITEM_NAME": "Give the item a name, like \"House keys\".",
     "TAG_ALREADY_LINKED": "This tag is already linked to an item. Try a different tag.",
-    "TAG_INACTIVE": "This tag hasn't been activated by Reunivo yet. Please try again later, or contact support.",
     "INVALID_LOCATION": "We couldn't read that location. Please try again.",
     "CAMERA_UNAVAILABLE": "The camera isn't available. Allow camera access in your browser, or type the code printed under the QR instead.",
     "MESSAGE_EMPTY": "Write a message before sending.",

@@ -7,6 +7,7 @@ export const ROUTES = {
   SCAN_QR: '/scanQR',
   MY_TAGS: '/allQRsListed',
   MESSAGES: '/messages',
+  PROFILE: '/profile',
   GENERATE: '/generateQR',
   SHORT: '/s',
 };

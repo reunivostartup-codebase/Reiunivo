@@ -71,7 +71,7 @@ function qrFace(w, h, qr, circle) {
 }
 
 // Where each element sits by default on a face of this exact size.
-export function defaultElements(key, face) {
+function defaultElements(key, face) {
   const g = faceGeometry(key);
   const { product } = parseSize(key);
   const { w, h } = g;

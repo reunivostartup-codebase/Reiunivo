@@ -94,7 +94,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .badge { display: inline-block; font-size: .78rem; font-weight: 650; padding: 3px 10px; border-radius: 999px; background: var(--paper); color: var(--ink-soft); vertical-align: middle; }
 .badge--active { background: #D9F3F3; color: var(--ink); }
 .badge--unassigned { background: var(--gold-soft); color: var(--ink); }
-.badge--inactive { background: #FBE2E4; color: var(--red); }
 .chip { border: 1.5px solid var(--line); background: var(--sheet); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: .9rem; cursor: pointer; }
 .chip:hover { border-color: var(--ink); }
 .demo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
@@ -437,7 +436,6 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .status-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .status-pill--active { background: var(--turquoise-soft); color: #1F7F7F; }
 .status-pill--unassigned { background: var(--lavender-soft); color: #6E4FA3; }
-.status-pill--inactive { background: var(--red-soft); color: var(--red); }
 .row-actions { display: inline-flex; gap: 4px; }
 .row-actions button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; }
 .row-actions button:hover { background: var(--lavender-soft); }
@@ -758,3 +756,6 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .alerts-setup--on { background: var(--turquoise-soft); }
 .alerts-setup--denied, .alerts-setup--install { background: #FFF4E5; color: #7A4B00; }
 .alerts-setup p { margin: 0; }
+.details { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.details dt { color: var(--ink-soft); }
+.details dd { margin: 0; overflow-wrap: anywhere; }

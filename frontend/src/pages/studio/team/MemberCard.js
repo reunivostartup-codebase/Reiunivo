@@ -1,7 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 
 // One person on the Team page: who they are, their role, what they generated, and what the super admin can change.
-export default function MemberCard({ member: m, onChange, onRemoveAdmin }) {
+export default function MemberCard({ member: m, onChange, onRemoveAdmin, onDelete }) {
   const { t } = useTranslation();
   const admin = m.role === 'admin';
   return (
@@ -36,6 +36,7 @@ export default function MemberCard({ member: m, onChange, onRemoveAdmin }) {
           {admin
             ? <button type="button" className="act act--danger" onClick={() => onRemoveAdmin(m)}>{t('studio.team.removeAdmin')}</button>
             : <button type="button" className="act act--lavender" onClick={() => onChange(m, { role: 'admin' })}>{t('studio.team.makeAdmin')}</button>}
+          <button type="button" className="act act--danger" onClick={() => onDelete(m)} aria-label={t('studio.team.deleteUserOf', { name: m.name })}>{t('studio.team.deleteUser')}</button>
         </div>
       )}
     </li>

@@ -50,4 +50,12 @@ public interface AuthService {
 
     /** Creates a normal (non-admin) account. Both an email and a mobile number are required and must be unique. */
     User signup(String name, String email, String mobile, String password);
+
+    // ---- profile ---------------------------------------------------------------------------------------------
+
+    /** The person changes their own name, email and mobile (same rules as sign-up). Returns the updated account. */
+    User updateProfile(User user, String name, String email, String mobile);
+
+    /** Changes the person's password after checking the current one. */
+    void changePassword(User user, String currentPassword, String newPassword);
 }

@@ -181,24 +181,10 @@ public class AuthServiceImpl implements AuthService {
     /** Creates a normal (non-admin) account. Both an email and a mobile number are required and must be unique. */
     @Override
     public User signup(String name, String email, String mobile, String password) {
-        String cleanName = Validators.clean(name);
-        if (cleanName.isEmpty() || cleanName.length() > NAME_MAX) {
-            throw new ApiException(ErrorCode.INVALID_NAME);
-        }
-        if (!Validators.isEmail(email)) {
-            throw new ApiException(ErrorCode.INVALID_EMAIL);
-        }
-        if (!Validators.isMobile(mobile)) {
-            throw new ApiException(ErrorCode.INVALID_MOBILE);
-        }
-        if (password == null || password.length() < PASSWORD_MIN) {
-            throw new ApiException(ErrorCode.WEAK_PASSWORD);
-        }
-        if (tooLong(password)) {
-            throw new ApiException(ErrorCode.PASSWORD_TOO_LONG);
-        }
-        String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
-        String cleanMobile = mobile.trim();
+        String cleanName = checkedName(name);
+        String cleanEmail = checkedEmail(email);
+        String cleanMobile = checkedMobile(mobile);
+        checkNewPassword(password);
         if (users.findByEmail(cleanEmail).isPresent()) {
             throw new ApiException(ErrorCode.EMAIL_EXISTS);
         }
@@ -213,6 +199,80 @@ public class AuthServiceImpl implements AuthService {
             throw new ApiException(users.findByEmail(cleanEmail).isPresent() ? ErrorCode.EMAIL_EXISTS : ErrorCode.MOBILE_EXISTS);
         }
         return user;
+    }
+
+    // ---- profile ---------------------------------------------------------------------------------------------
+
+    /**
+     * The person changes their own name, email and mobile, with the same rules as sign-up. The email and mobile must not
+     * belong to anyone else. The super admin can't change their email: it is what makes them the super admin.
+     */
+    @Override
+    public User updateProfile(User user, String name, String email, String mobile) {
+        String cleanName = checkedName(name);
+        String cleanEmail = checkedEmail(email);
+        String cleanMobile = checkedMobile(mobile);
+        if (isSuperAdmin(user) && !cleanEmail.equals(user.email())) {
+            throw new ApiException(ErrorCode.CANT_CHANGE_SUPER_ADMIN);
+        }
+        if (users.findByEmail(cleanEmail).filter(other -> !other.id().equals(user.id())).isPresent()) {
+            throw new ApiException(ErrorCode.EMAIL_EXISTS);
+        }
+        if (users.findByMobile(cleanMobile).filter(other -> !other.id().equals(user.id())).isPresent()) {
+            throw new ApiException(ErrorCode.MOBILE_EXISTS);
+        }
+        try {
+            users.updateProfile(user.id(), cleanName, cleanEmail, cleanMobile);
+        } catch (DuplicateKeyException e) {
+            // Someone else took the email or mobile at the very same moment.
+            boolean emailTaken = users.findByEmail(cleanEmail).filter(other -> !other.id().equals(user.id())).isPresent();
+            throw new ApiException(emailTaken ? ErrorCode.EMAIL_EXISTS : ErrorCode.MOBILE_EXISTS);
+        }
+        return users.findById(user.id()).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+    }
+
+    /** Changes the password after checking the current one (WRONG_PASSWORD). Limited like logins, against guessing. */
+    @Override
+    public void changePassword(User user, String currentPassword, String newPassword) {
+        limiter.check("password:" + user.id(), props.rateLimit().loginAttempts(), LOGIN_WINDOW);
+        if (currentPassword == null || tooLong(currentPassword) || !encoder.matches(currentPassword, user.passwordHash())) {
+            throw new ApiException(ErrorCode.WRONG_PASSWORD);
+        }
+        checkNewPassword(newPassword);
+        users.setPasswordHash(user.id(), encoder.encode(newPassword));
+    }
+
+    // ---- the rules shared by sign-up and the profile ----------------------------------------------------------
+
+    private static String checkedName(String name) {
+        String clean = Validators.clean(name);
+        if (clean.isEmpty() || clean.length() > NAME_MAX) {
+            throw new ApiException(ErrorCode.INVALID_NAME);
+        }
+        return clean;
+    }
+
+    private static String checkedEmail(String email) {
+        if (!Validators.isEmail(email)) {
+            throw new ApiException(ErrorCode.INVALID_EMAIL);
+        }
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String checkedMobile(String mobile) {
+        if (!Validators.isMobile(mobile)) {
+            throw new ApiException(ErrorCode.INVALID_MOBILE);
+        }
+        return mobile.trim();
+    }
+
+    private static void checkNewPassword(String password) {
+        if (password == null || password.length() < PASSWORD_MIN) {
+            throw new ApiException(ErrorCode.WEAK_PASSWORD);
+        }
+        if (tooLong(password)) {
+            throw new ApiException(ErrorCode.PASSWORD_TOO_LONG);
+        }
     }
 
     private static boolean tooLong(String password) {

@@ -28,6 +28,8 @@ public enum ErrorCode {
     INVALID_MOBILE(HttpStatus.BAD_REQUEST),
     WEAK_PASSWORD(HttpStatus.BAD_REQUEST),
     PASSWORD_TOO_LONG(HttpStatus.BAD_REQUEST),
+    /** Changing the password: the current password typed is not right. 400, not 401: the person is still logged in. */
+    WRONG_PASSWORD(HttpStatus.BAD_REQUEST),
     EMAIL_EXISTS(HttpStatus.CONFLICT),
     MOBILE_EXISTS(HttpStatus.CONFLICT),
 
@@ -35,7 +37,6 @@ public enum ErrorCode {
     TAG_NOT_ACTIVE(HttpStatus.CONFLICT),
     TAG_ALREADY_LINKED(HttpStatus.CONFLICT),
     /** Generated but not activated by an admin yet. */
-    TAG_INACTIVE(HttpStatus.CONFLICT),
     INVALID_ITEM_NAME(HttpStatus.BAD_REQUEST),
 
     MESSAGE_EMPTY(HttpStatus.BAD_REQUEST),

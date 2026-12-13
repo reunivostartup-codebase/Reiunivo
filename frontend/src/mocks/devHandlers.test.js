@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { server } from './node';
 import { devHandlers } from './handlers';
-import { activateTagApi, generateTagsApi, getFoundTagApi, getTagApi, loginApi, markReadyApi, resolveShortApi, saveSettingsApi, sendChatApi, sendLocationApi, signupApi, updateTagApi } from '../services/apiCalls';
+import { activateTagApi, generateTagsApi, getFoundTagApi, getTagApi, loginApi, resolveShortApi, saveSettingsApi, sendChatApi, sendLocationApi, signupApi, updateTagApi } from '../services/apiCalls';
 
 // The browser worker for local runs answers 200 to any input; the strict handlers (used by every other test) don't.
 describe('devHandlers (local mock worker)', () => {
@@ -15,8 +15,7 @@ describe('devHandlers (local mock worker)', () => {
     await expect(activateTagApi('RV-000000001', { name: 'Keys' }, 'u1')).resolves.toHaveProperty('tag.status', 'active'); // already linked
     await expect(getTagApi('RV-000000001')).resolves.toHaveProperty('tag.status', 'unassigned'); // linked, but offered as free locally
     await expect(updateTagApi('RV-000000009', {}, 'someone-else')).resolves.toHaveProperty('tag.item.name', 'Item');
-    await expect(generateTagsApi([{ size: 'huge', qty: -3 }])).resolves.toMatchObject({ tags: [{ size: 'sticker-square-2', status: 'inactive' }] });
-    await expect(markReadyApi(['bad'])).resolves.toHaveProperty('tags');
+    await expect(generateTagsApi([{ size: 'huge', qty: -3 }])).resolves.toMatchObject({ tags: [{ size: 'sticker-square-2', status: 'unassigned' }] });
     await expect(saveSettingsApi('nope', null)).resolves.toEqual({ value: null });
     await expect(sendChatApi('RV-000000001', { from: 'nobody', text: '' })).resolves.toHaveProperty('message.id');
     await expect(sendLocationApi({ code: 'x', lat: 999, lng: 0 })).resolves.toEqual({ ok: true });

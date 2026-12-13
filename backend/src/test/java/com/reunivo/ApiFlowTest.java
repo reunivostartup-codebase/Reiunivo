@@ -131,12 +131,10 @@ class ApiFlowTest {
         return Map.of("lines", List.of(Map.of("size", size, "qty", qty)));
     }
 
-    /** The admin generates one tag and activates it, so a user can claim it. Its code is returned. */
+    /** The admin generates one tag, which a user can claim straight away. Its code is returned. */
     private String newUnassignedTag() throws Exception {
         JsonNode created = body(postJson("/api/tags/generate", batch("sticker-square-2", 1), admin()).andExpect(status().isCreated()));
-        String code = created.at("/tags/0/code").asText();
-        postJson("/api/tags/ready", Map.of("codes", List.of(code)), admin()).andExpect(status().isOk());
-        return code;
+        return created.at("/tags/0/code").asText();
     }
 
     /** A tag that is active and owned by this user. */
@@ -301,7 +299,7 @@ class ApiFlowTest {
         long first = Long.parseLong(tags.get(0).get("code").asText().substring(3));
         assertEquals(first + 1, Long.parseLong(tags.get(1).get("code").asText().substring(3)));
         assertEquals(first + 2, Long.parseLong(tags.get(2).get("code").asText().substring(3)));
-        assertEquals("inactive", tags.get(0).get("status").asText());
+        assertEquals("unassigned", tags.get(0).get("status").asText()); // claimable straight away
         assertEquals("keychain-3", tags.get(0).get("size").asText());
         assertEquals("bagtag-card", tags.get(2).get("size").asText());
         assertTrue(tags.get(0).get("code").asText().matches("RV-\\d{9}"));
@@ -309,17 +307,15 @@ class ApiFlowTest {
     }
 
     @Test
-    void anInactiveTagCantBeClaimedUntilAnAdminActivatesIt() throws Exception {
+    void anyUserCanClaimANewlyGeneratedCodeWithoutAnAdminStep() throws Exception {
         Account owner = newUser();
         JsonNode tag = body(postJson("/api/tags/generate", batch("keychain-2", 1), admin())).at("/tags/0");
         String code = tag.get("code").asText();
         Map<String, Object> item = Map.of("name", "Keys", "category", "Keys");
 
-        postJson("/api/tags/activate", Map.of("code", code, "item", item), owner.session()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TAG_INACTIVE"));
-        getJson("/api/found/" + code, null).andExpect(jsonPath("$.tag.status").value("inactive"));
-        postJson("/api/tags/ready", Map.of("codes", List.of(code)), owner.session()).andExpect(status().isForbidden());
-        postJson("/api/tags/ready", Map.of("codes", List.of(code)), admin()).andExpect(status().isOk()).andExpect(jsonPath("$.tags[0].status").value("unassigned"));
-        postJson("/api/tags/activate", Map.of("code", code, "item", item), owner.session()).andExpect(status().isOk());
+        getJson("/api/found/" + code, null).andExpect(jsonPath("$.tag.status").value("unassigned"));
+        postJson("/api/tags/activate", Map.of("code", code, "item", item), owner.session())
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tag.ownerId").value(owner.id()));
     }
 
     @Test
@@ -586,7 +582,7 @@ class ApiFlowTest {
 
         // demote back to a user
         postJson("/api/admin/team/" + helper.id(), Map.of("role", "user"), admin()).andExpect(jsonPath("$.member.role").value("user"));
-        postJson("/api/tags/ready", Map.of("codes", List.of(made.get("tags").get(0).get("code").asText())), helper.session()).andExpect(status().isForbidden());
+        postJson("/api/tags/generate", generate, helper.session()).andExpect(status().isForbidden());
 
         // the super admin can't be changed, and bad input is refused
         JsonNode superAdmin = body(getJson("/api/me", admin())).get("user");
@@ -748,5 +744,90 @@ class ApiFlowTest {
         }
         postJson("/api/sendlocation", Map.of("lat", "x", "lng", 1), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         assertEquals(before, locations.count()); // nothing bad was stored
+    }
+
+    // ---- profile -------------------------------------------------------------------------------------------
+
+    @Test
+    void aUserCanEditTheirOwnProfileWithTheSignUpRules() throws Exception {
+        Account me = newUser();
+        Account other = newUser();
+        long n = COUNTER.incrementAndGet();
+        Map<String, Object> changes = Map.of("name", "  Priya  S ", "email", "Priya" + n + "@Example.com", "mobile", String.valueOf(n));
+
+        postJson("/api/me", changes, null).andExpect(status().isUnauthorized());
+        postJson("/api/me", changes, me.session()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.name").value("Priya  S"))
+                .andExpect(jsonPath("$.user.email").value("priya" + n + "@example.com")) // stored in lower case
+                .andExpect(jsonPath("$.user.mobile").value(String.valueOf(n)));
+        getJson("/api/me", me.session()).andExpect(jsonPath("$.user.email").value("priya" + n + "@example.com"));
+        // Keeping your own email and mobile is fine; taking someone else's is not.
+        postJson("/api/me", changes, me.session()).andExpect(status().isOk());
+        postJson("/api/me", Map.of("name", "X", "email", other.email(), "mobile", String.valueOf(n)), me.session())
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EMAIL_EXISTS"));
+        postJson("/api/me", Map.of("name", "X", "email", "x" + n + "@example.com", "mobile", other.mobile()), me.session())
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MOBILE_EXISTS"));
+        postJson("/api/me", Map.of("name", "", "email", "x" + n + "@example.com", "mobile", String.valueOf(n)), me.session())
+                .andExpect(jsonPath("$.code").value("INVALID_NAME"));
+        postJson("/api/me", Map.of("name", "X", "email", "nope", "mobile", String.valueOf(n)), me.session())
+                .andExpect(jsonPath("$.code").value("INVALID_EMAIL"));
+        postJson("/api/me", Map.of("name", "X", "email", "x" + n + "@example.com", "mobile", "123"), me.session())
+                .andExpect(jsonPath("$.code").value("INVALID_MOBILE"));
+    }
+
+    @Test
+    void theSuperAdminCantChangeTheEmailThatMakesThemSuperAdmin() throws Exception {
+        JsonNode admin = body(getJson("/api/me", admin())).get("user");
+        postJson("/api/me", Map.of("name", admin.get("name").asText(), "email", "someone.else@example.com", "mobile", admin.get("mobile").asText()), admin())
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CANT_CHANGE_SUPER_ADMIN"));
+        getJson("/api/me", admin()).andExpect(jsonPath("$.user.superAdmin").value(true));
+    }
+
+    @Test
+    void aUserCanChangeTheirPasswordAfterTypingTheCurrentOne() throws Exception {
+        Account me = newUser();
+        postJson("/api/me/password", Map.of("currentPassword", "wrong1", "newPassword", "better1"), me.session())
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("WRONG_PASSWORD"));
+        postJson("/api/me/password", Map.of("currentPassword", "secret1", "newPassword", "abc"), me.session())
+                .andExpect(jsonPath("$.code").value("WEAK_PASSWORD"));
+        postJson("/api/me/password", Map.of("currentPassword", "secret1", "newPassword", "better1"), me.session())
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true));
+
+        postJson("/api/login", Map.of("email", me.email(), "password", "secret1"), null).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        login(me.email(), "better1"); // the new password works
+    }
+
+    // ---- deleting a user -----------------------------------------------------------------------------------
+
+    @Test
+    void theSuperAdminCanDeleteAUserAndTheirTagsBecomeFreeAgain() throws Exception {
+        Account gone = newUser();
+        Account next = newUser();
+        String code = newUnassignedTag();
+        Map<String, Object> item = Map.of("name", "Old keys", "category", "Keys");
+        postJson("/api/tags/activate", Map.of("code", code, "item", item), gone.session()).andExpect(status().isOk());
+        postJson("/api/chats/" + code + "/messages", Map.of("from", "finder", "finderId", "finder-delete-1", "name", "A", "text", "Found them"), null)
+                .andExpect(status().isCreated());
+
+        postJson("/api/admin/team/" + gone.id() + "/delete", Map.of(), null).andExpect(status().isUnauthorized());
+        postJson("/api/admin/team/" + gone.id() + "/delete", Map.of(), next.session()).andExpect(status().isForbidden());
+        postJson("/api/admin/team/" + gone.id() + "/delete", Map.of(), admin()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(gone.id()));
+
+        getJson("/api/me", gone.session()).andExpect(status().isUnauthorized()); // their login no longer works
+        postJson("/api/login", Map.of("email", gone.email(), "password", "secret1"), null).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        JsonNode team = body(getJson("/api/admin/team", admin()));
+        team.get("members").forEach(m -> assertNotEquals(gone.id(), m.get("id").asText()));
+
+        // The tag is free again, without the old item or the old conversations, and someone else can claim it.
+        getJson("/api/found/" + code, null).andExpect(jsonPath("$.tag.status").value("unassigned")).andExpect(jsonPath("$.tag.item").isEmpty());
+        postJson("/api/tags/activate", Map.of("code", code, "item", Map.of("name", "New bag", "category", "Backpacks")), next.session())
+                .andExpect(status().isOk());
+        getJson("/api/chats/" + code + "?finderId=finder-delete-1", null).andExpect(jsonPath("$.messages").isEmpty());
+
+        postJson("/api/admin/team/" + gone.id() + "/delete", Map.of(), admin()).andExpect(status().isNotFound());
+        JsonNode superAdmin = body(getJson("/api/me", admin())).get("user");
+        postJson("/api/admin/team/" + superAdmin.get("id").asText() + "/delete", Map.of(), admin())
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CANT_CHANGE_SUPER_ADMIN"));
     }
 }

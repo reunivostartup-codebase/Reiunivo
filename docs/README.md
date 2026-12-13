@@ -70,7 +70,7 @@ after logging in.
 - Every tag also has a **short code** of 7 characters, printed under the QR as `RV-K7M2QXP`. The alphabet has no
   `0 1 I L O`, so it can't be misread. The QR itself holds `<site>/s/K7M2QXP`.
 - Old links still work: `/?qrId=RV-000000001`, `/scanFoundQr/RV-000000001`.
-- **Status:** `inactive` (generated, not released yet) → `unassigned` / "Ready" (can be claimed) → `active` / "In use"
+- **Status:** `unassigned` / "Ready" (any user who scans it can claim it, no admin step) → `active` / "In use"
   (linked to an owner and an item).
 
 ### 1.3 Admin: the Print Studio (`/generateQR`)
@@ -78,17 +78,17 @@ after logging in.
 | Section | What it does |
 |---|---|
 | **Setup Guide** | A five-step walkthrough: choose products → generate → design → print → manage codes |
-| **Products** | Pick QR stickers (square or circle, 1–4 cm), PVC bag tags (card size) or keychains (1–4 cm), set quantities, and generate one mixed batch (up to 500 codes). New codes start **Inactive**. Admins whose generation is switched off see why and can't generate |
+| **Products** | Pick QR stickers (square or circle, 1–4 cm), PVC bag tags (card size) or keychains (1–4 cm), set quantities, and generate one mixed batch (up to 500 codes). New codes are **Ready** straight away: whoever scans one first activates it. Admins whose generation is switched off see why and can't generate |
 | **Design Studio** | Place and size elements on each face: QR, short code, REUNIVO logo, scan instruction, alert message, decorative shapes. Stickers are front only; bag tags and keychains have a branded front and a QR back. Warns when a QR is too small to scan |
 | **Print Setup** | Sheet size (A4, A3, US Letter, SRA3), orientation, margins, gaps, bleed, cut lines; auto-arrange; front and back sheets aligned for double-sided printing |
-| **QR Inventory** | Every code, with search and filters by status and product. Select one or many to **Preview, Activate, Print, Assign to Item or Delete** |
-| **Team** (super admin only) | Everyone with an account: make admin / remove admin, the "can generate QR codes" switch, QR codes generated per admin (per batch, with how many are in use) |
+| **QR Inventory** | Every code, with search and filters by status and product. Select one or many to **Preview, Print, Assign to Item or Delete** |
+| **Team** (super admin only) | Everyone with an account: make admin / remove admin, the "can generate QR codes" switch, QR codes generated per admin (per batch, with how many are in use), and **Delete user** (their tags become free to claim again) |
 
 **Business rules**
 
-- **Activate** releases inactive codes so owners can claim them.
+- **No admin activation:** any logged-in user can claim a newly generated code by scanning it.
 - **Assign to Item** pre-selects the item category a customer gets when they activate that code ("No item" clears it).
-- **Delete** removes only **unclaimed** codes (inactive, or ready with no owner). A code linked to someone's item is
+- **Delete** removes only **unclaimed** codes (no owner). A code linked to someone's item is
   always kept, and the server enforces this too. Deleted numbers are never handed out again, so a QR printed by
   mistake can never point at someone else's item.
 - Every generated code records **which admin generated it** (`tags.created_by`), for the Team page.
@@ -235,7 +235,7 @@ The caller catches the error and calls `showError(err)`, which opens the popup w
 
 ### 4.4 State
 
-- **`AppContext`:** the logged-in user (kept in `sessionStorage` for the tab, and refreshed from `/api/me` on start
+- **`AppContext`:** the logged-in user (kept in `localStorage`, so it survives closing the app, and refreshed from `/api/me` on start
   and when the studio opens), the tag list, and every tag action.
 - **`InboxProvider`:** the owner's whole inbox, polled once for the whole app.
 - **Studio settings** (design, print) come from `/api/settings/:name` through `useSettings`.
@@ -287,15 +287,16 @@ All paths start with `/api`. Bodies and answers are JSON. Errors are `{ "code" }
 | `POST /signup` | anyone | `{ name, email, mobile, password }` → 201 `{ user }` | |
 | `POST /logout` | logged in | → `{ message }` | |
 | `GET /me` | logged in | → `{ user }` | `user`: `id, name, email, mobile, role, superAdmin, canGenerate` |
+| `POST /me` | logged in | `{ name, email, mobile }` → `{ user }` | Profile page. Sign-up rules; 409 `EMAIL_EXISTS` / `MOBILE_EXISTS` |
+| `POST /me/password` | logged in | `{ currentPassword, newPassword }` → `{ ok }` | 400 `WRONG_PASSWORD`. Rate limited |
 | `GET /health` | anyone | → `{ status }` | For the host's health check |
 | `GET /tags` | logged in | → `{ tags }` | Admins: all tags; users: their own |
 | `GET /tags/{code}` | logged in | → `{ tag }` | Full details for the owner and admins; status only for others |
-| `POST /tags/activate` | logged in | `{ code, item }` → `{ tag }` | 409 `TAG_INACTIVE` / `TAG_ALREADY_LINKED` |
+| `POST /tags/activate` | logged in | `{ code, item }` → `{ tag }` | 409 `TAG_ALREADY_LINKED` |
 | `POST /tags/{code}/update` | owner | `{ item }` → `{ tag }` | Rename or reuse the tag |
 | `POST /tags/{code}/lost` | owner | `{ lost }` → `{ tag }` | Sets or clears `lostSince` |
 | `POST /tags/{code}/events` | public | `{ event: { type: scan\|message, place, finder, text } }` → `{ ok }` | Scans trigger a push. Rate limited per address |
 | `POST /tags/generate` | admin allowed to generate | `{ lines: [{ size, qty }] }` → 201 `{ tags }` | ≤ 500 codes. 403 `GENERATE_NOT_ALLOWED` |
-| `POST /tags/ready` | admin | `{ codes }` → `{ tags }` | Inactive codes become claimable |
 | `POST /tags/delete` | admin | `{ codes }` → `{ deleted, kept }` | Unclaimed codes only |
 | `POST /tags/{code}/assign` | admin | `{ assign, item }` → `{ tag }` | |
 | `GET /s/{shortCode}` | public | → `{ code }` | Resolves a printed short code |
@@ -308,6 +309,7 @@ All paths start with `/api`. Bodies and answers are JSON. Errors are `{ "code" }
 | `PUT /settings/{name}` | admin | `{ value }` → `{ value }` | |
 | `GET /admin/team` | super admin | → `{ members, untracked }` | Members carry `generated`, `inUse` and `batches[]` |
 | `POST /admin/team/{userId}` | super admin | `{ role?, canGenerate? }` → `{ member }` | 400 `CANT_CHANGE_SUPER_ADMIN` |
+| `POST /admin/team/{userId}/delete` | super admin | → `{ deleted }` | Their tags become unclaimed; their chats on them are removed |
 | `GET /push/key` | public | → `{ key }` | VAPID public key |
 | `POST /push/subscribe` | logged in | `PushSubscription.toJSON()` → 201 | Only known push services are accepted |
 | `POST /push/unsubscribe` | logged in | `{ endpoint }` → `{ ok }` | |
@@ -430,7 +432,7 @@ finder scans or writes
 | | Command | What's covered |
 |---|---|---|
 | Frontend | `cd frontend && npm test` | 161 tests: every page flow (login, sign-up, activation and the alerts step, finder report and chat, inbox, lost, studio generate/activate/assign/delete/design/print, team and access, admin view), routes and guards, error popup, session end, mock API rules, utils |
-| Backend | `cd backend && mvn test` | 62 tests: every endpoint through MockMvc on H2 (auth, roles, team, generate/delete/ready/assign, activation, lost, chat privacy, rate limits, push subscribe), repository SQL, Web Push crypto against the RFC example |
+| Backend | `cd backend && mvn test` | 62 tests: every endpoint through MockMvc on H2 (auth, roles, team, generate/delete/assign, profile, delete user, activation, lost, chat privacy, rate limits, push subscribe), repository SQL, Web Push crypto against the RFC example |
 
 The frontend tests use the **strict** mock handlers, which apply the real API rules. Local dev uses the always-200
 `devHandlers`.
@@ -527,9 +529,9 @@ Browser ──► Cloudflare Worker (frontend/worker.js + static dist/)
 
 ## 15. Known limits and decisions to make
 
-- **Proxy headers:** `forward-headers-strategy: framework` trusts `X-Forwarded-For`. Behind a proxy that doesn't
-  overwrite it, per-address rate limits can be bypassed. Consider `native` with trusted proxies on Render.
-- **Admin rights:** any admin, even one with generation off, can mark codes ready, delete unclaimed codes and assign
+- **Proxy headers:** `forward-headers-strategy: framework` trusts `X-Forwarded-For`. The Cloudflare worker overwrites
+  it with the visitor's real address, but someone calling the Render URL directly could still set it.
+- **Admin rights:** any admin, even one with generation off, can delete unclaimed codes and assign
   codes. Newly promoted admins can generate by default (`can_generate` defaults to true).
 - **No paging:** the admin `GET /tags` and the Team list return everything.
 - **Missing limits:** sign-up has no per-address limit, and push subscriptions per user are unlimited.

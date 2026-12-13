@@ -36,6 +36,39 @@ export const teamOf = (tags) => ({
   untracked: tags.filter((t) => !t.createdBy).length,
 });
 
+/** POST /api/me: same rules as sign-up. Returns an error code, or { user }. */
+export function saveDetails(id, { name = '', email = '', mobile = '' } = {}, rules) {
+  const p = findPerson((x) => x.id === id);
+  if (!p) return { error: ['UNAUTHORIZED', 401] };
+  const error = rules({ name, email, mobile });
+  if (error) return { error };
+  const mail = email.trim().toLowerCase();
+  if (isSuper(p) && mail !== p.email) return { error: ['CANT_CHANGE_SUPER_ADMIN', 400] };
+  if (people.some((x) => x.id !== id && x.email === mail)) return { error: ['EMAIL_EXISTS', 409] };
+  if (people.some((x) => x.id !== id && x.mobile === mobile)) return { error: ['MOBILE_EXISTS', 409] };
+  Object.assign(p, { name: name.trim(), email: mail, mobile });
+  return { user: viewOf(p) };
+}
+
+/** POST /api/me/password. Returns an error code, or {}. */
+export function setPassword(id, { currentPassword = '', newPassword = '' } = {}) {
+  const p = findPerson((x) => x.id === id);
+  if (!p) return { error: ['UNAUTHORIZED', 401] };
+  if (currentPassword !== p.password) return { error: ['WRONG_PASSWORD', 400] };
+  if (newPassword.length < 6) return { error: ['WEAK_PASSWORD', 400] };
+  p.password = newPassword;
+  return {};
+}
+
+/** POST /api/admin/team/:id/delete. Returns an error code, or { deleted }. The caller frees their tags. */
+export function deletePerson(id) {
+  const p = findPerson((x) => x.id === id);
+  if (!p) return { error: ['NOT_FOUND', 404] };
+  if (isSuper(p)) return { error: ['CANT_CHANGE_SUPER_ADMIN', 400] };
+  people = people.filter((x) => x.id !== id);
+  return { deleted: id };
+}
+
 /** POST /api/admin/team/:id. Returns an error code, or { member }. */
 export function changePerson(id, { role, canGenerate } = {}, tags) {
   const p = findPerson((x) => x.id === id);

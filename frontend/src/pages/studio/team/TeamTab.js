@@ -11,12 +11,19 @@ const SHOW = ['all', 'admin', 'user']; // labels in studio.team.show
 // and see how many QR codes each admin generated, batch by batch.
 export default function TeamTab() {
   const { t } = useTranslation();
-  const { team, change } = useTeam();
+  const { team, change, remove } = useTeam();
   const toast = useToast();
   const [q, setQ] = useState('');
   const [show, setShow] = useState('all');
   const [removing, setRemoving] = useState(null); // the admin waiting for "Remove admin" confirmation
   const closeRemove = useCallback(() => setRemoving(null), []);
+  const [deleting, setDeleting] = useState(null); // the person waiting for "Delete user" confirmation
+  const closeDelete = useCallback(() => setDeleting(null), []);
+  const confirmDelete = async () => {
+    const m = deleting;
+    setDeleting(null);
+    if (await remove(m)) toast(t('studio.team.deleted', { name: m.name }));
+  };
 
   const members = team?.members ?? [];
   const admins = members.filter((m) => m.role === 'admin');
@@ -52,7 +59,7 @@ export default function TeamTab() {
 
       {!team ? <p className="muted center">{t('studio.team.loading')}</p> : (
         <ul className="member-list" aria-label={t('studio.team.people')}>
-          {shown.map((m) => <MemberCard key={m.id} member={m} onChange={update} onRemoveAdmin={setRemoving} />)}
+          {shown.map((m) => <MemberCard key={m.id} member={m} onChange={update} onRemoveAdmin={setRemoving} onDelete={setDeleting} />)}
           {!shown.length && <li className="muted center">{t('studio.team.nobody')}</li>}
         </ul>
       )}
@@ -62,6 +69,14 @@ export default function TeamTab() {
         <div className="row-btns">
           <Button variant="ghost" onClick={closeRemove}>{t('studio.team.cancel')}</Button>
           <Button variant="danger" onClick={() => { const m = removing; setRemoving(null); update(m, { role: 'user' }); }}>{t('studio.team.removeAdmin')}</Button>
+        </div>
+      </Modal>
+
+      <Modal open={!!deleting} title={deleting ? t('studio.team.deleteTitle', { name: deleting.name }) : ''} onClose={closeDelete}>
+        <p className="muted">{t('studio.team.deleteBody')}</p>
+        <div className="row-btns">
+          <Button variant="ghost" onClick={closeDelete}>{t('studio.team.cancel')}</Button>
+          <Button variant="danger" onClick={confirmDelete}>{t('studio.team.deleteUser')}</Button>
         </div>
       </Modal>
     </div>

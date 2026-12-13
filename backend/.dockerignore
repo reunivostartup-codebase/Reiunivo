@@ -4,3 +4,6 @@ neon.env
 .idea/
 .vscode/
 .DS_Store
+Dockerfile
+.dockerignore
+README.md

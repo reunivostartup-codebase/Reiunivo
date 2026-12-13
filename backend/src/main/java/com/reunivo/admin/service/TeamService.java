@@ -18,4 +18,10 @@ public interface TeamService {
      * Saved together or not at all.
      */
     Member change(String userId, Change change);
+
+    /**
+     * Deletes an account for good. Its tags become free to claim again, and its scans, chats and alert subscriptions go.
+     * The super admin's own account can't be deleted. All of it or nothing.
+     */
+    void delete(String userId);
 }
