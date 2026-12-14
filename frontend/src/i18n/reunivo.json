@@ -175,6 +175,11 @@
     "mocks": {
       "insecure": "[mocks] Not started: {{origin}} can't use service workers (they need https:// or localhost). Open http://localhost:5173 on this computer, or run \"npm run dev:api\" so /api goes to the backend.",
       "failed": "[mocks] The mock service worker failed to start. In DevTools > Application > Service workers, unregister old workers and reload."
+    },
+    "startup": {
+      "label": "Opening Reunivo",
+      "connecting": "Connecting to Reunivo…",
+      "waking": "The server is waking up after a quiet spell. This can take a minute or two — please keep this page open."
     }
   },
   "owner": {
@@ -918,6 +923,7 @@
     "INVALID_SENDER": "We couldn't tell who sent that message. Reload the page and try again.",
     "UNKNOWN_THREAD": "That conversation no longer exists. Reload the page and try again.",
     "TAG_INACTIVE": "This tag hasn't been activated by Reunivo yet. Please try again later, or contact support.",
-    "INVALID_ASSIGN_CONTEXT": "Choose who this code is for: Admin Test or End User."
+    "INVALID_ASSIGN_CONTEXT": "Choose who this code is for: Admin Test or End User.",
+    "SERVER_TIMEOUT": "Reunivo is taking too long to answer. Please try again in a moment."
   }
 }

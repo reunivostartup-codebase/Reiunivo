@@ -21,7 +21,7 @@ the item is back home. Nobody's phone number is ever shared.
 | **Database** | PostgreSQL on **Neon** (H2 in memory for local runs and tests) |
 | **Phone alerts** | Web Push (VAPID). The server encrypts and signs pushes itself, using only the JDK |
 | **Texts** | Every visible text is in [`frontend/src/i18n/reunivo.json`](../frontend/src/i18n/reunivo.json) |
-| **Tests** | Frontend: 171 (vitest + Testing Library + msw). Backend: 64 (JUnit + MockMvc on H2) |
+| **Tests** | Frontend: 174 (vitest + Testing Library + msw). Backend: 64 (JUnit + MockMvc on H2) |
 
 **The core loop:** an admin generates codes and prints them, an owner activates a code for an item, a finder scans it
 and messages the owner, the owner gets a push and chats, and the item comes home.
@@ -153,6 +153,10 @@ after logging in.
   instant 302.
 - **Errors:** every API error has a `code`, and the popup shows that code's text from `reunivo.json`. Unexpected
   errors also show a reference that matches a line in the backend log.
+- **Slow start (sleeping backend):** on Render's free plan the backend sleeps after 15 minutes without traffic and
+  takes a minute or two to wake. While the app checks a remembered login it shows a start-up screen ("Connecting…",
+  then "The server is waking up…"), never a blank page. Finder pages don't wait for it. Every API call gives up after
+  3 minutes with `SERVER_TIMEOUT` ("Reunivo is taking too long to answer") instead of waiting forever.
 - **Expired session:** if the server says the login has ended (401 `UNAUTHORIZED`), closing the popup logs the user
   out and opens `/login`. Logging in again returns them to where they were.
 
@@ -440,7 +444,7 @@ finder scans or writes
 
 | | Command | What's covered |
 |---|---|---|
-| Frontend | `cd frontend && npm test` | 171 tests: every page flow (login, sign-up, activation and the alerts step, finder report and chat, inbox, lost, studio generate/activate/assign/delete/design/print, team and access, admin view), routes and guards, error popup, session end, mock API rules, utils |
+| Frontend | `cd frontend && npm test` | 174 tests: every page flow (login, sign-up, activation and the alerts step, finder report and chat, inbox, lost, studio generate/activate/assign/delete/design/print, team and access, admin view), routes and guards, error popup, session end, mock API rules, utils |
 | Backend | `cd backend && mvn test` | 64 tests: every endpoint through MockMvc on H2 (auth, roles, team, generate/delete/assign, profile, delete user, activation, lost, chat privacy, rate limits, push subscribe), repository SQL, Web Push crypto against the RFC example |
 
 The frontend tests use the **strict** mock handlers, which apply the real API rules. Local dev uses the always-200

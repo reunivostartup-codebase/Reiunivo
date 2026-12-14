@@ -7,7 +7,7 @@ The React app for owners, finders and admins. **The full guide (features, archit
 npm install
 npm run dev        # http://localhost:5173 with the mock API (every call answers; demo data)
 npm run dev:api    # same, but /api goes to the real backend on http://localhost:8080
-npm test           # 171 tests (vitest + Testing Library + msw)
+npm test           # 174 tests (vitest + Testing Library + msw)
 npm run build      # production build in dist/ (no mock code)
 ```
 

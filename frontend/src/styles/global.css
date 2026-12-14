@@ -182,8 +182,19 @@ th { font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color:
   .sheets { display: block; }
   .sheet-pair { display: block; }
   .sheet-fig { margin: 0; break-after: page; }
+  .sheets > .sheet-pair:last-child > .sheet-fig:last-of-type { break-after: auto; }   /* no blank page at the end */
   .print-sheet { width: var(--print-w); height: var(--print-h); display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .print-sheet .no-print-svg { display: none; }
+  /* The Print Studio's layout must not shrink or move the sheets: on paper 960px or wider (A3 is 1123px, A4 794px)
+     the sidebar's grid column, the section grids, paddings, the card frame and max-width: 100% all applied, so an A3
+     sheet printed at about 12% of its size and an A4 one at 88%. Every wrapper is flattened, so each sheet starts at
+     the page's top-left corner at its real size in mm. */
+  .app-shell, .studio, .studio-body, .studio-main, .studio-main > .stack, .print-grid, .print-preview, .sheets, .sheet-pair {
+    display: block !important; min-height: 0; padding: 0 !important; margin: 0 !important; border: 0 !important;
+    background: none !important; box-shadow: none !important; container-type: normal;
+  }
+  .studio-main > .stack > * + * { margin-top: 0; }
+  .print-sheet, .sheet-fig { max-width: none !important; box-shadow: none !important; }
 }
 
 @media (max-width: 400px) { .nav .logo { font-size: 0; gap: 0; } }
@@ -896,3 +907,15 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
   .inventory tbody td[data-label]::before { width: 66px; }
   .action-bar .act { font-size: .82rem; gap: 5px; }
 }
+
+/* ---------- Start-up screen (while a remembered login is checked; never a blank page) ---------- */
+.startup { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: var(--paper); }
+.startup-mark { width: 56px; height: 66px; }
+.startup-text { margin: 0; max-width: 34ch; font-weight: 650; }
+.startup-text.small { font-weight: 500; }
+.startup-dots { display: flex; gap: 6px; }
+.startup-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); animation: startup-dot 1.2s ease-in-out infinite; }
+.startup-dots i:nth-child(2) { background: var(--lavender); animation-delay: .15s; }
+.startup-dots i:nth-child(3) { background: var(--turquoise); animation-delay: .3s; }
+@keyframes startup-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .startup-dots i { animation: none; opacity: .7; } }

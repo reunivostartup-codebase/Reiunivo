@@ -1,4 +1,6 @@
 import { createContext, useContext } from 'react';
+import { isPublicPage } from '../constants/routes';
+import StartupScreen from '../components/layout/StartupScreen';
 import { useError } from '../components/common/ErrorDialog';
 import { normalize } from '../utils/qr';
 import useTagList from './useTagList';
@@ -8,8 +10,9 @@ import { createTagActions } from './tagActions';
 // In-memory app state. Everything resets on reload except the logged-in user (kept on this device, see useSession).
 const AppContext = createContext(null);
 
-// Provides who is logged in, their tags and every action on them. Renders nothing until the tags first load and a
-// remembered login has been checked with the server.
+// Provides who is logged in, their tags and every action on them. Until the tags first load and a remembered login
+// has been checked with the server, other pages show the start-up screen (never a blank page: an idle backend can
+// take about a minute to wake up). Finder pages (a scanned QR) never wait for this: they open straight away.
 export function AppProvider({ children }) {
   const showError = useError();
   const { codes, setCodes, ready, refreshTags, pollTags, update } = useTagList(showError);
@@ -27,7 +30,9 @@ export function AppProvider({ children }) {
     ...createTagActions({ userId: user?.id, update, setCodes }),
   };
 
-  return <AppContext.Provider value={value}>{ready && !session.checking ? children : null}</AppContext.Provider>;
+  const starting = !ready || session.checking;
+  const finderPage = typeof window !== 'undefined' && isPublicPage(window.location);
+  return <AppContext.Provider value={value}>{!starting || finderPage ? children : <StartupScreen />}</AppContext.Provider>;
 }
 
 // The app state from the nearest AppProvider.

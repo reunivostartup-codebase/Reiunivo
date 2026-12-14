@@ -1,5 +1,6 @@
 package com.reunivo.tag.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.Instant;
 import java.util.List;
 
@@ -45,7 +46,8 @@ public record Tag(
         return ACTIVE.equals(status);
     }
 
-    /** Generated, but not activated by an admin yet: nobody can claim it. */
+    /** Generated, but not activated by an admin yet: nobody can claim it. (Not sent to the browser: status says it.) */
+    @JsonIgnore
     public boolean isInactive() {
         return INACTIVE.equals(status);
     }
