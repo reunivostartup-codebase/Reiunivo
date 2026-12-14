@@ -5,7 +5,7 @@ import { ELEMENT_LABELS } from '../../../constants/products';
 import { DECO_STYLES, defaultDecoSize, elementBox, isBrandFace } from '../../../utils/artwork';
 
 // Smallest and largest size per element, in mm (null: capped by the face width).
-const SIZE_RANGE = { qr: [5, null], url: [1, 8], brand: [1.4, 20], scan: [0.8, 6], alert: [1.4, 6] };
+const SIZE_RANGE = { qr: [5, null], url: [1, 8], brand: [1.4, 20], scan: [0.8, 6], alert: [1.4, 6], graphic: [3, 25] };
 const ALIGNS = ['left', 'center', 'right', 'top', 'middle', 'bottom'];
 const EDGE = 1; // mm kept clear of the face edge when aligning
 const mm = (n) => Number(n.toFixed(1)); // one decimal for the sliders
@@ -39,7 +39,7 @@ export default function PropertiesPanel({ selected: sel, elements, g, alertMessa
   return (
     <section className="card stack" aria-label={t('studio.design.properties')}>
       <h2 className="h3"><Icon name="design" size={18} /> {ELEMENT_LABELS[sel]}</h2>
-      <NumberSlider label={sel === 'qr' ? t('studio.design.qrSize') : t('studio.design.textSize')} min={minS}
+      <NumberSlider label={sel === 'qr' ? t('studio.design.qrSize') : sel === 'graphic' ? t('studio.lostfound.graphicSize') : t('studio.design.textSize')} min={minS}
         max={mm(maxS ?? g.w)} step={0.1} value={mm(e.s)} onChange={(s) => onChange(sel, { s })} />
       <NumberSlider label={sel === 'scan' ? t('studio.design.edgeDistance') : t('studio.design.positionX')} min={0} max={mm(g.w)} step={0.1} value={mm(e.x)} onChange={(x) => onChange(sel, { x })} />
       <NumberSlider label={t('studio.design.positionY')} min={0} max={mm(g.h)} step={0.1} value={mm(e.y)} onChange={(y) => onChange(sel, { y })} />

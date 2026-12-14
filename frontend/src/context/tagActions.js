@@ -1,4 +1,4 @@
-import { activateTagApi, addTagEventApi, assignTagApi, deleteTagsApi, generateTagsApi, setLostApi, updateTagApi } from '../services/apiCalls';
+import { activateTagApi, addTagEventApi, assignTagApi, deleteTagsApi, generateTagsApi, markReadyApi, setLostApi, updateTagApi } from '../services/apiCalls';
 
 // Everything that changes a tag: calls the API, then updates the in-memory list (from useTagList).
 // Each action throws an ApiError on failure (except addEvent, which saves in the background).
@@ -25,7 +25,7 @@ export function createTagActions({ userId, update, setCodes }) {
       update(code, (c) => ({ events: [full, ...c.events] }));
       addTagEventApi(code, full).catch(() => {});
     },
-    // Admin: lines = [{ size, qty }]. Returns the new tags, ready for anyone to claim.
+    // Admin: lines = [{ size, qty }]. Returns the new (inactive) tags.
     async generate(lines) {
       const { tags } = await generateTagsApi(lines, userId);
       setCodes((all) => [...[...tags].reverse(), ...all]);
@@ -37,6 +37,12 @@ export function createTagActions({ userId, update, setCodes }) {
       const gone = new Set(result.deleted);
       setCodes((all) => all.filter((t) => !gone.has(t.code)));
       return result;
+    },
+    // Admin "Activate": the codes become claimable. Returns the tags as they are now.
+    async markReady(list) {
+      const { tags } = await markReadyApi(list, userId);
+      tags.forEach(replace);
+      return tags;
     },
     // Admin "Assign to Item". body = { assign: false } or { assign: true, item }. Returns the tag.
     async assign(code, body) {

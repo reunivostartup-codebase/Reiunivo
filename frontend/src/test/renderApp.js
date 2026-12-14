@@ -23,4 +23,4 @@ export function renderApp(path = '/', { user } = {}) {
 }
 
 export const PRIYA = { id: 'u1', name: 'Priya Sharma', email: 'priya@demo.com', role: 'user' };
-export const ADMIN = { id: 'a1', name: 'Reunivo Team', email: 'admin@reunivo.app', mobile: '9876500002', role: 'admin', superAdmin: true, canGenerate: true };
+export const ADMIN = { id: 'a1', name: 'Reunivo Team', email: 'admin@reunivo.app', mobile: '9876500002', role: 'admin', isAdmin: true, superAdmin: true, canGenerate: true };

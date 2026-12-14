@@ -8,8 +8,9 @@ import java.util.List;
  * code:       "RV-" plus 9 digits, the record id, for example RV-000000001
  * shortCode:  7 characters printed as RV-XXXXXXX under the QR. The QR holds <site>/s/XXXXXXX
  * size:       product and size key, for example sticker-square-2.5, bagtag-card, keychain-3
- * status:     "unassigned" (anyone can claim it) or "active" (linked to an owner and an item)
- * assignment: what an admin assigned the code to before it ships, or null
+ * status:     "inactive" (generated, waiting for an admin to activate it), "unassigned" (activated: anyone can claim it)
+ *             or "active" (linked to an owner and an item)
+ * assignment: what an admin assigned the code to before it ships, and for whom (admin_test or end_user), or null
  * lostSince:  when the owner reported the item lost, or null while it is safe with them
  */
 public record Tag(
@@ -25,16 +26,28 @@ public record Tag(
         List<TagEvent> events,
         Instant lostSince) {
 
+    public static final String INACTIVE = "inactive";
     public static final String UNASSIGNED = "unassigned";
     public static final String ACTIVE = "active";
 
-    /** The item an admin assigned the code to before it ships (pre-selected when a customer activates it). */
-    public record Assignment(String item) {
+    /** Who an assignment is for: an admin's own test code, or a code going to an end user. */
+    public static final java.util.Set<String> ASSIGN_CONTEXTS = java.util.Set.of("admin_test", "end_user");
+
+    /**
+     * The item an admin assigned the code to before it ships (pre-selected when a customer activates it), and the
+     * context: admin_test or end_user. Assignments saved before the context came back have a null context.
+     */
+    public record Assignment(String item, String context) {
     }
 
     /** Linked to an owner and an item. */
     public boolean isActive() {
         return ACTIVE.equals(status);
+    }
+
+    /** Generated, but not activated by an admin yet: nobody can claim it. */
+    public boolean isInactive() {
+        return INACTIVE.equals(status);
     }
 
     /** The owner has reported the item lost. */

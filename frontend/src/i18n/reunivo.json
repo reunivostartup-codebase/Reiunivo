@@ -333,7 +333,9 @@
       "sentTitle": "Thank you! The owner has been told.",
       "sentText": "Chat with them right here. You never need to share your number.",
       "chatTitle": "Your chat with the owner",
-      "backHome": "Back to Reunivo"
+      "backHome": "Back to Reunivo",
+      "inactiveTitle": "This tag isn't active yet",
+      "inactiveText": "It hasn't been switched on by Reunivo. Please hand the item in at the nearest reception or help desk."
     },
     "report": {
       "title": "Message the owner",
@@ -401,7 +403,7 @@
       "wholeNumber": "{{product}}: enter a whole number, 1 or more.",
       "batchLimitLeft": "One batch can hold up to {{max}} codes. {{left}} left.",
       "batchLimit": "One batch can hold up to {{max}} codes.",
-      "generated": "{{n}} QR codes generated. Each one is ready: whoever scans it first can activate it.",
+      "generated": "{{n}} QR codes generated. They are Inactive until you activate them.",
       "preview": "{{product}} preview",
       "shapeLegend": "Shape / Variant",
       "formatLegend": "Size / Format",
@@ -443,10 +445,12 @@
       "brand": "REUNIVO logo",
       "scan": "Scan instruction",
       "alert": "Alert message",
-      "deco": "Decorative shapes"
+      "deco": "Decorative shapes",
+      "graphic": "Graphic"
     },
     "scanText": "SCAN ME IF FOUND",
     "status": {
+      "inactive": "Inactive",
       "unassigned": "Ready",
       "active": "In use"
     },
@@ -471,6 +475,7 @@
     "tabs": {
       "guide": "Setup Guide",
       "products": "Products",
+      "lostfound": "Lost & Found",
       "design": "Design Studio",
       "print": "Print Setup",
       "inventory": "QR Inventory",
@@ -486,6 +491,7 @@
     "header": {
       "flow": {
         "products": "Products",
+        "lostfound": "Lost & Found",
         "design": "Design",
         "print": "Print"
       },
@@ -507,7 +513,11 @@
         },
         "generate": {
           "title": "Generate QR codes",
-          "text": "Each code gets its own 10-character short code, printed under the QR. New codes are ready straight away: whoever scans one first activates it for their item."
+          "text": "Each code gets its own 10-character short code, printed under the QR. New codes start Inactive until you activate them in QR Inventory."
+        },
+        "lostfound": {
+          "title": "Set up Lost & Found",
+          "text": "Write what a finder sees after scanning: the thank-you, the alert message, a graphic, the four starter messages from the owner and the ready-made message the finder can send. Set the QR size and spacing for the printed tag and check both live previews."
         },
         "design": {
           "title": "Design the faces",
@@ -519,7 +529,7 @@
         },
         "inventory": {
           "title": "Manage codes",
-          "text": "In QR Inventory, select one or many codes to preview, print or assign them to an item. It is the source of truth for every code."
+          "text": "In QR Inventory, select one or many codes to preview, activate, print or assign them to an item. It is the source of truth for every code."
         }
       },
       "numbered": "{{n}}. {{title}}",
@@ -557,7 +567,10 @@
         "size": "Corner size",
         "thickness": "Arc thickness",
         "style": "Layout",
-        "styles": { "corners": "All four corners", "diagonal": "Two opposite corners" },
+        "styles": {
+          "corners": "All four corners",
+          "diagonal": "Two opposite corners"
+        },
         "rotate": "Rotate colours"
       },
       "save": "Save Design",
@@ -670,7 +683,7 @@
       "deleteFailed": "Delete failed. Nothing was changed.",
       "linkCopied": "Link for {{code}} copied",
       "title": "QR Inventory",
-      "sub": "Manage, preview, print and assign your Reunivo QR codes.",
+      "sub": "Manage, preview, activate, print and assign your Reunivo QR codes.",
       "generateBatch": "+ Generate QR Batch",
       "totalCodes": "Total QR Codes",
       "filterStatus": "Filter by status",
@@ -721,7 +734,6 @@
       "bySizeItem": "{{n}} × {{label}}",
       "bannerTitle_one": "{{count}} QR code generated · Batch {{batch}}",
       "bannerTitle_other": "{{count}} QR codes generated · Batch {{batch}}",
-      "bannerReady": "{{sizes}}. All ready: anyone who scans one can activate it.",
       "printThese": "Print these",
       "dismiss": "Dismiss",
       "previewMany": "Preview {{n}} codes",
@@ -743,7 +755,29 @@
       "linkedKept_other": "{{count}} selected codes are linked to someone's item and will be kept.",
       "ok": "OK",
       "deleteButton_one": "Delete code",
-      "deleteButton_other": "Delete {{count}} codes"
+      "deleteButton_other": "Delete {{count}} codes",
+      "activate": "Activate",
+      "activateN": "Activate ({{n}})",
+      "activateCode": "Activate {{code}}",
+      "nothingToActivate_one": "Nothing to activate: that code is already active.",
+      "nothingToActivate_other": "Nothing to activate: all {{count}} codes are already active.",
+      "activated_one": "{{count}} code activated.",
+      "activated_other": "{{count}} codes activated.",
+      "alreadyActive_one": "{{count}} was already active.",
+      "alreadyActive_other": "{{count}} were already active.",
+      "activationFailed": "Activation failed. Nothing was changed.",
+      "alreadyActiveHint": "Only Inactive codes need activating.",
+      "bannerInactive": "{{sizes}}. {{n}} still Inactive: activate them before they ship.",
+      "bannerAllActive": "{{sizes}}. All of them are active.",
+      "activateAll": "Activate all {{n}}",
+      "assignQuestion": "Assign this code to an item?",
+      "yes": "Yes",
+      "no": "No",
+      "pickItem": "Choose an item…",
+      "chooseItem": "Choose the item this code is for.",
+      "context": "Assigned for",
+      "chooseContext": "Choose Admin Test or End User.",
+      "assignedWithContext": "{{item}} · {{context}}"
     },
     "team": {
       "show": {
@@ -794,6 +828,58 @@
       "labelSelected": "{{face}} of {{code}}, {{element}} selected",
       "qrTitle": "QR code for {{code}}",
       "opening": "Tag opening"
+    },
+    "assignContext": {
+      "admin_test": "Admin Test",
+      "end_user": "End User"
+    },
+    "lostfound": {
+      "title": "Lost & Found",
+      "accent": "configuration",
+      "sub": "What a finder sees after scanning, and the alert block printed with the QR.",
+      "save": "Save Lost & Found",
+      "saved": "Lost & Found saved. Finders see it on their next scan.",
+      "alertTitle": "Alert message",
+      "alertHint": "Shown on the first screen after a scan, and printed with the QR where the design turns it on.",
+      "alertLabel": "Alert message",
+      "count": "{{n}} / {{max}}",
+      "graphicTitle": "Graphic",
+      "graphicHint": "Shown above the thank-you, and printable on the bag tag.",
+      "chooseGraphic": "Choose a graphic",
+      "upload": "Or upload an image",
+      "uploadHint": "PNG, JPG, WebP or SVG, under 200 KB.",
+      "badType": "Use a PNG, JPG, WebP or SVG image.",
+      "tooBig": "Use an image under 200 KB.",
+      "removeImage": "Remove uploaded image",
+      "thanksTitle": "Thank-you screen",
+      "thanksHint": "A warm message to appreciate the finder's help. People who turn off motion see it without animation.",
+      "thankTitle": "Thank-you heading",
+      "thankText": "Thank-you message",
+      "chatTitle": "Finder conversation",
+      "chatHint": "Every QR holds its own short link (for example {{link}}) that opens the anonymous chat for that tag.",
+      "finderTemplate": "Finder's ready-made message",
+      "finderTemplateHint": "Sent with one tap, or edited first. {item} becomes the item’s name.",
+      "startersTitle": "Owner's first 4 scripted messages",
+      "startersHint": "Shown one after another until the finder writes or leaves. They are fixed texts, not an automatic chat. Owners also add their own note to each tag.",
+      "starter": "Starter message {{n}}",
+      "delay": "Delay between messages",
+      "spacingTitle": "Printed item spacing",
+      "spacingHint": "How the QR, alert message and graphic sit together on the bag tag back.",
+      "qrSize": "QR size",
+      "gapQrMessage": "Space between QR and message",
+      "messageSize": "Message text size",
+      "gapMessageGraphic": "Space between message and graphic",
+      "graphicSize": "Graphic size",
+      "finderPreview": "Live preview · finder",
+      "itemPreview": "Live preview · bag tag back",
+      "reportBtn": "Report found item →",
+      "contactBtn": "Contact owner",
+      "ownerAuto": "Owner · scripted",
+      "readyToSend": "Ready to send",
+      "sampleItem": "House keys",
+      "fits": "✓ Everything fits.",
+      "useOnTag": "Use this layout on the bag tag back",
+      "usedOnTag": "This layout is now the bag tag back in Design Studio."
     }
   },
   "errors": {
@@ -830,6 +916,8 @@
     "MESSAGE_TOO_LONG": "Messages can be up to 1000 characters.",
     "INVALID_FINDER": "We couldn't identify this chat. Reload the page and try again.",
     "INVALID_SENDER": "We couldn't tell who sent that message. Reload the page and try again.",
-    "UNKNOWN_THREAD": "That conversation no longer exists. Reload the page and try again."
+    "UNKNOWN_THREAD": "That conversation no longer exists. Reload the page and try again.",
+    "TAG_INACTIVE": "This tag hasn't been activated by Reunivo yet. Please try again later, or contact support.",
+    "INVALID_ASSIGN_CONTEXT": "Choose who this code is for: Admin Test or End User."
   }
 }

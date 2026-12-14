@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ELEMENT_LABELS } from '../../../constants/products';
 
-const ELEMENT_ICONS = { deco: '〰', brand: 'R', scan: 'Aa', qr: '▦', url: '🔗', alert: 'T' };
+const ELEMENT_ICONS = { deco: '〰', brand: 'R', scan: 'Aa', qr: '▦', url: '🔗', alert: 'T', graphic: '🖼' };
 
 // The Design Studio's list of artwork elements on this face: pick one to edit it, or switch an optional one on or off.
 export default function ElementList({ elements, required, selected, onSelect, onChange }) {

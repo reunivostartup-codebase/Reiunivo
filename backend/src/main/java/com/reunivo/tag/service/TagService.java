@@ -31,7 +31,7 @@ public interface TagService {
 
     // ---- changing -----------------------------------------------------------------------------------------
 
-    /** A logged-in person (user or admin) links a free tag to themselves. */
+    /** A logged-in person (user or admin) links a free tag to themselves. TAG_INACTIVE until an admin activates it. */
     Tag activate(String code, User user, ItemInput input);
 
     /** The owner changes what the tag protects, so the tag can be reused for something else. */
@@ -50,8 +50,8 @@ public interface TagService {
     void addEvent(String code, EventInput input);
 
     /**
-     * An admin generates a batch that can mix products and sizes. Every code can be claimed by any user straight away
-     * (no admin activation step) and gets its own short code.
+     * An admin generates a batch that can mix products and sizes. Every code starts Inactive (an admin activates it
+     * before anyone can claim it) and gets its own short code.
      * createdBy (users.id, or null) is recorded for the super admin's Team page. Either all tags are created or none.
      */
     List<Tag> generate(List<BatchLine> lines, String createdBy);
@@ -62,8 +62,11 @@ public interface TagService {
      */
     DeleteResult deleteUnclaimed(List<String> codes);
 
-    /** Admin "Assign to Item": assign=false clears it, otherwise an item name is required. */
-    Tag assign(String code, boolean assign, String item);
+    /** Admin "Activate": the selected Inactive codes become claimable; others are left alone. Returns them as they are now. */
+    List<Tag> markReady(List<String> codes);
+
+    /** Admin "Assign to Item": assign=false clears it, otherwise an item name and a context (admin_test / end_user) are required. */
+    Tag assign(String code, boolean assign, String item, String context);
 
     // ---- helpers ------------------------------------------------------------------------------------------
 

@@ -3,7 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 // One person on the Team page: who they are, their role, what they generated, and what the super admin can change.
 export default function MemberCard({ member: m, onChange, onRemoveAdmin, onDelete }) {
   const { t } = useTranslation();
-  const admin = m.role === 'admin';
+  const admin = m.isAdmin === true;
   return (
     <li className="card member">
       <div className="member-who">

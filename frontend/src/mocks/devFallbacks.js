@@ -25,7 +25,7 @@ export const OK_ANYWAY = {
     const sizes = asked.flatMap((l) => Array(Math.max(1, Math.trunc(Number(l?.qty)) || 1)).fill(SIZE_RE.test(l?.size) ? l.size : 'sticker-square-2')).slice(0, 500);
     if (!sizes.length) sizes.push('sticker-square-2');
     const batch = batchId();
-    return { tags: nextCodes(store.tags, sizes.length).map((code, i) => saveTag(newTag(code, { shortCode: uniqueShort(), size: sizes[i], status: 'unassigned', batch }))) };
+    return { tags: nextCodes(store.tags, sizes.length).map((code, i) => saveTag(newTag(code, { shortCode: uniqueShort(), size: sizes[i], status: 'inactive', batch }))) };
   },
   'post /api/tags/delete': async ({ request }) => {
     const { codes } = await bodyOf(request);
@@ -33,9 +33,13 @@ export const OK_ANYWAY = {
     store.tags = store.tags.filter((t) => !list.includes(t.code)); // locally anything selected can go
     return { deleted: list, kept: [] };
   },
+  'post /api/tags/ready': async ({ request }) => {
+    const { codes } = await bodyOf(request);
+    return { tags: (Array.isArray(codes) ? codes : []).map((c) => saveTag({ ...anyTag(c), status: 'unassigned' })) };
+  },
   'post /api/tags/:code/assign': async ({ params, request }) => {
-    const { assign, item } = await bodyOf(request);
-    return { tag: saveTag({ ...anyTag(params.code), assignment: assign ? { item: clean(item, ITEM_NAME_MAX) || 'Item' } : null }) };
+    const { assign, item, context } = await bodyOf(request);
+    return { tag: saveTag({ ...anyTag(params.code), assignment: assign ? { item: clean(item, ITEM_NAME_MAX) || 'Item', context: context === 'admin_test' ? 'admin_test' : 'end_user' } : null }) };
   },
   'post /api/tags/activate': async ({ request }) => {
     const { code, item, ownerId } = await bodyOf(request);

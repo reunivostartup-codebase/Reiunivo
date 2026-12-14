@@ -106,7 +106,9 @@ public class TagServiceImpl implements TagService {
     @Override
     public Tag activate(String code, User user, ItemInput input) {
         TagItem item = cleanItem(input);
-        get(code); // TAG_NOT_FOUND for a code that doesn't exist. Every generated code can be claimed: no admin step.
+        if (get(code).isInactive()) { // TAG_NOT_FOUND for a code that doesn't exist
+            throw new ApiException(ErrorCode.TAG_INACTIVE); // an admin hasn't activated it yet
+        }
 
         boolean linked = tags.activate(code, user.id(), item, Instant.now());
         if (!linked) {
@@ -182,8 +184,8 @@ public class TagServiceImpl implements TagService {
     }
 
     /**
-     * An admin generates a batch that can mix products and sizes. Every code is ready to be claimed straight away (no admin
-     * activation step) and gets its own short code.
+     * An admin generates a batch that can mix products and sizes. Every code starts Inactive (an admin activates it
+     * before anyone can claim it) and gets its own short code.
      * createdBy (users.id, or null) is recorded for the super admin's Team page.
      * @Transactional makes the whole method one unit: either all tags are created or none.
      */
@@ -211,7 +213,7 @@ public class TagServiceImpl implements TagService {
         int next = 0;
         for (BatchLine line : lines) {
             for (int i = 0; i < line.qty(); i++) {
-                Tag tag = new Tag(codes.get(next++), shortCodes.next(), line.size(), Tag.UNASSIGNED, null, batch, null, null, null, List.of(), null);
+                Tag tag = new Tag(codes.get(next++), shortCodes.next(), line.size(), Tag.INACTIVE, null, batch, null, null, null, List.of(), null);
                 tags.insert(tag);
                 created.add(tag);
             }
@@ -237,19 +239,40 @@ public class TagServiceImpl implements TagService {
         return new DeleteResult(deleted, unique.stream().filter(code -> !deleted.contains(code)).toList());
     }
 
-    /** Admin "Assign to Item": assign=false clears it, otherwise an item name is required. */
+    /**
+     * Admin "Activate": the selected Inactive codes become claimable. Codes that are already claimable or in use are
+     * left alone (nothing else is activated). Returns the codes as they are now.
+     */
     @Override
-    public Tag assign(String code, boolean assign, String item) {
+    @Transactional
+    public List<Tag> markReady(List<String> codes) {
+        if (codes == null || codes.isEmpty() || codes.size() > MAX_BATCH || !codes.stream().allMatch(Validators::isTagCode)) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST);
+        }
+        List<String> unique = codes.stream().distinct().toList();
+        tags.markReady(unique);
+        return unique.stream().map(tags::findByCode).flatMap(Optional::stream).toList();
+    }
+
+    /**
+     * Admin "Assign to Item": assign=false clears it. Otherwise an item name and a context (admin_test or end_user)
+     * are both required.
+     */
+    @Override
+    public Tag assign(String code, boolean assign, String item, String context) {
         get(code);
         if (!assign) {
-            tags.assign(code, null);
+            tags.assign(code, null, null);
             return get(code);
         }
         String name = Validators.truncate(Validators.clean(item), NAME_MAX);
         if (name.isEmpty()) {
             throw new ApiException(ErrorCode.INVALID_ITEM_NAME);
         }
-        tags.assign(code, name);
+        if (context == null || !Tag.ASSIGN_CONTEXTS.contains(context)) {
+            throw new ApiException(ErrorCode.INVALID_ASSIGN_CONTEXT);
+        }
+        tags.assign(code, name, context);
         return get(code);
     }
 

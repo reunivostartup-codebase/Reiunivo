@@ -12,6 +12,7 @@ const STEPS = [
   { id: 'welcome', icon: '👋', tab: null },
   { id: 'products', icon: '🏷️', tab: 'products' },
   { id: 'generate', icon: '✨', tab: 'products' },
+  { id: 'lostfound', icon: '💬', tab: 'lostfound' },
   { id: 'design', icon: '🎨', tab: 'design' },
   { id: 'print', icon: '🖨️', tab: 'print' },
   { id: 'inventory', icon: '📋', tab: 'inventory' },

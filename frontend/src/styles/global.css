@@ -34,7 +34,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .nav-inner { display: flex; align-items: center; gap: 22px; height: 64px; }
 .nav nav { display: flex; gap: 4px; margin-left: auto; }
-.nav nav a { text-decoration: none; font-weight: 600; color: var(--ink-soft); padding: 7px 12px; border-radius: 999px; }
+.nav nav a { white-space: nowrap; text-decoration: none; font-weight: 600; color: var(--ink-soft); padding: 7px 12px; border-radius: 999px; }
 .nav nav a:hover { color: var(--ink); }
 .nav nav a.active { background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
 .nav-inner > .btn { margin-left: auto; }
@@ -298,7 +298,6 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 
 /* Inventory */
 .inventory-filters { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: end; }
-@media (min-width: 700px) { .inventory-filters { grid-template-columns: minmax(0, 2fr) 1fr 1fr; } }
 .action-bar { position: sticky; top: 72px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 16px; background: var(--sheet); border: 1.5px solid var(--line); }
 .action-bar .btn { padding: 8px 14px; }
 .inventory tr.is-selected td { background: var(--gold-soft); }
@@ -337,7 +336,7 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 
 /* ---------- Print Studio theme (from the Admin UI Workflow deck) ---------- */
 .app-shell { flex: 1; display: flex; min-height: 100dvh; }
-.studio { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--paper); }
+.studio { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; background: var(--paper); }
 @media (min-width: 960px) { .studio { grid-template-columns: 248px minmax(0, 1fr); } }
 .studio-side { position: relative; overflow: hidden; background: linear-gradient(180deg, #302039, #292332); color: #EDE6F5; padding: 22px 16px; display: flex; flex-direction: column; gap: 22px; }
 @media (min-width: 960px) { .studio-side { position: sticky; top: 0; height: 100dvh; } }
@@ -420,7 +419,6 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .stat-icon--turquoise { background: var(--turquoise-soft); color: #1F8F8F; }
 .stat-icon--red { background: var(--red-soft); color: var(--red); }
 .inventory-layout { display: grid; gap: 16px; align-items: start; }
-@media (min-width: 1440px) { .inventory-layout.has-panel { grid-template-columns: minmax(0, 1fr) 300px; } .selected-panel { position: sticky; top: 16px; } }
 .inventory-card { padding: 18px; }
 .pill-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill-tab { border: 0; background: transparent; padding: 8px 16px; border-radius: 999px; font: 600 .92rem var(--sans); color: var(--ink-soft); cursor: pointer; }
@@ -464,8 +462,6 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .product-tab[aria-selected="true"] { background: var(--lavender); border-color: var(--lavender); color: var(--plum); }
 .product-tab[aria-selected="true"] small { color: var(--plum); }
 .design-grid { display: grid; gap: 16px; align-items: start; }
-@media (min-width: 1180px) { .design-grid { grid-template-columns: 250px minmax(0, 1fr) 300px; } }
-@media (min-width: 760px) and (max-width: 1179px) { .design-grid { grid-template-columns: 1fr 1fr; } .design-grid .design-canvas { grid-column: 1 / -1; } }
 .element-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .element-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; }
 .element-list li.on { background: var(--lavender-soft); }
@@ -511,8 +507,6 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .job-cell b { display: block; }
 .job-bar .btn { margin-left: auto; }
 .print-grid { display: grid; gap: 16px; align-items: start; }
-@media (min-width: 1000px) { .print-grid { grid-template-columns: 300px minmax(0, 1fr); } .print-grid .print-preview { grid-row: span 2; } }
-@media (min-width: 1600px) { .print-grid { grid-template-columns: 300px minmax(0, 1fr) 260px; } .print-grid .print-preview { grid-row: auto; } }
 .job-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .job-lines li { display: flex; align-items: center; gap: 10px; }
 .job-line-name { flex: 1; min-width: 0; }
@@ -597,8 +591,9 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .chat-day span { background: var(--sheet); padding: 3px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
 .inbox-view > .empty { align-self: center; }
 
-/* Phones: the nav links get their own scrollable row under the logo (there are three of them now). */
-@media (max-width: 720px) {
+/* Phones and tablets: the nav links get their own scrollable row under the logo. Four links, the Admin view switch,
+   the bell and Log out need about 860px on one row, so they split below 900px. */
+@media (max-width: 900px) {
   .nav-inner { flex-wrap: wrap; height: auto; row-gap: 6px; padding-top: 10px; padding-bottom: 8px; }
   .nav nav { order: 3; width: 100%; margin-left: 0; overflow-x: auto; scrollbar-width: none; }
   .nav nav a { white-space: nowrap; display: inline-flex; align-items: center; }
@@ -684,7 +679,7 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .view-switch[aria-checked="true"] .view-switch-track { background: var(--coral); }
 .view-switch[aria-checked="true"] .view-switch-thumb { transform: translateX(16px); }
 .studio-top .view-switch { margin-right: auto; }
-@media (max-width: 720px) { .nav-inner > .view-switch { margin-left: auto; } .nav-inner > .view-switch ~ .bell { margin-left: 0; } }
+@media (max-width: 900px) { .nav-inner > .view-switch { margin-left: auto; } .nav-inner > .view-switch ~ .bell { margin-left: 0; } }
 
 /* ---------- Team & access (super admin) ---------- */
 .member-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -759,3 +754,145 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .details { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
 .details dt { color: var(--ink-soft); }
 .details dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---------- Responsive Print Studio ----------
+   The studio's sections lay themselves out by the width of the content area (a container query), not the window:
+   the sidebar takes 248px on desktop, so a 1000px window and a 750px tablet give the content the same room. */
+.studio-main { container: studio / inline-size; }
+.status-pill--inactive { background: var(--red-soft); color: var(--red); }
+.field-error { color: var(--rose); }
+.select-all { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.select-all-text { display: none; font: 600 .9rem var(--sans); color: var(--ink-soft); text-transform: none; letter-spacing: 0; }
+
+/* Shell: below 960px the sidebar is a top bar with one scrolling row of tabs. */
+@media (max-width: 959px) {
+  .studio-side { padding: 12px 12px 10px; gap: 10px; }
+  .studio-brand-mark { width: 26px; height: 31px; }
+  .studio-brand b { font-size: 1.2rem; }
+  .studio-nav { margin: 0 -12px; padding: 0 12px; scroll-snap-type: x proximity; scrollbar-width: none;
+    mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent); }
+  .studio-nav::-webkit-scrollbar { display: none; }
+  .studio-tab { padding: 9px 12px; gap: 8px; font-size: .92rem; scroll-snap-align: center; }
+  .studio-top { flex-wrap: wrap; gap: 8px 12px; padding-top: 12px; }
+}
+@media (max-width: 560px) {
+  .user-chip-text small { display: none; }
+  .user-chip b { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .studio-head-main { gap: 12px; flex-basis: 100%; }
+  .studio-head .icon-tile { width: 44px; height: 44px; border-radius: 14px; }
+  .studio-head-actions { width: 100%; }
+  .studio-head-actions .btn { flex: 1 1 auto; }
+  .flow-steps button { min-width: 0; font-size: .72rem; }
+  .flow-dot { width: 28px; height: 28px; font-size: .8rem; }
+  .flow-steps li + li::before { top: 14px; right: calc(50% + 18px); left: calc(-50% + 18px); }
+}
+/* Log out shrinks to its icon on the smallest phones (the button keeps its name for screen readers). */
+.nav-logout { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 420px) {
+  .nav-logout { padding: 8px 10px; }
+  .nav-logout-label { display: none; }
+  .user-chip b { display: none; }
+}
+@media (min-width: 421px) { .nav .nav-logout svg { display: none; } }   /* the owner nav shows the word only, as before */
+
+/* Setup guide: six steps, two or three per row on phones. */
+@container studio (max-width: 560px) {
+  .guide-map { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .guide-map button { padding: 10px 4px; font-size: .74rem; }
+  .guide-slide { min-height: 0; }
+  .guide-controls .btn { flex: 1 1 40%; }
+}
+
+/* Product pickers (Design Studio): three compact tiles side by side on phones. */
+@container studio (max-width: 600px) {
+  .product-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .product-tab { flex-direction: column; text-align: center; gap: 6px; padding: 10px 6px; font-size: .85rem; }
+  .product-tab small { font-size: .72rem; }
+}
+
+/* Design Studio: the face first on narrow screens, then elements and properties (side by side once there's room);
+   the classic three columns on wide screens. Children: 1 element list, 2 canvas, 3 properties. */
+.design-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "canvas" "elements" "props"; }
+.design-grid > :nth-child(1) { grid-area: elements; }
+.design-grid > :nth-child(2) { grid-area: canvas; }
+.design-grid > :nth-child(3) { grid-area: props; }
+@container studio (min-width: 640px) {
+  .design-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "canvas canvas" "elements props"; }
+}
+@container studio (min-width: 1060px) {
+  .design-grid { grid-template-columns: 240px minmax(0, 1fr) 290px; grid-template-areas: "elements canvas props"; }
+  .design-grid > :nth-child(3) { position: sticky; top: 16px; }
+}
+@container studio (max-width: 480px) {
+  .canvas-bar .field { min-width: 0; flex: 1 1 120px; }
+  .canvas-stage { padding: 18px 6px; }
+  .align-btns { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Lost & Found: settings and the two live previews side by side on wide screens, previews kept in view. */
+.lf-layout { display: grid; gap: 16px; align-items: start; }
+.lf-pair { align-items: start; }
+@container studio (min-width: 700px) {
+  .lf-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+  .lf-previews { position: sticky; top: 16px; }
+}
+@container studio (min-width: 1100px) { .lf-layout { grid-template-columns: minmax(0, 1fr) 340px; } }
+@container studio (max-width: 480px) { .phone { border-width: 7px; border-radius: 28px; padding: 22px 12px 14px; } }
+
+/* Print Setup: settings beside the preview once there's room, options in a third column on very wide screens. */
+@container studio (min-width: 900px) {
+  .print-grid { grid-template-columns: 290px minmax(0, 1fr); }
+  .print-grid .print-preview { grid-row: span 2; }
+}
+@container studio (min-width: 1320px) {
+  .print-grid { grid-template-columns: 290px minmax(0, 1fr) 260px; }
+  .print-grid .print-preview { grid-row: auto; }
+}
+@container studio (max-width: 560px) {
+  .job-bar { gap: 10px 18px; padding: 12px 14px; }
+  .job-bar .btn { margin-left: 0; width: 100%; }
+}
+
+/* QR Inventory */
+.stat-row { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+@container studio (max-width: 600px) {
+  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat { padding: 12px; gap: 10px; }
+  .stat-icon { width: 38px; height: 38px; }
+  .stat b { font-size: 1.35rem; }
+  .stat small { font-size: .8rem; }
+}
+@container studio (min-width: 700px) { .inventory-filters { grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr); } }
+@container studio (min-width: 1180px) {
+  .inventory-layout.has-panel { grid-template-columns: minmax(0, 1fr) 300px; }
+  .selected-panel { position: sticky; top: 16px; }
+}
+/* Narrow: each code becomes a card (checkbox and QR on the left, labelled details on the right, actions below).
+   The header row keeps only "Select all shown codes". */
+@container studio (max-width: 720px) {
+  .inventory-card { padding: 14px; }
+  .inventory-card .table-wrap { overflow: visible; }
+  .inventory, .inventory tbody { display: block; }
+  .inventory thead tr { display: block; }
+  .inventory thead th { display: none; }
+  .inventory thead th:first-child { display: block; padding: 4px 2px 10px; border: 0; }
+  .select-all-text { display: inline; }
+  .inventory tbody tr { display: grid; grid-template-columns: 24px 46px minmax(0, 1fr); column-gap: 10px; row-gap: 4px;
+    padding: 12px; margin-bottom: 10px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--sheet); }
+  .inventory tbody tr.is-selected { border-color: var(--lavender); background: #F6F1FB; }
+  .inventory tbody td { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; background: none !important; grid-column: 3; font-size: .9rem; }
+  .inventory tbody td[data-label]::before { content: attr(data-label); flex: none; width: 82px; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); }
+  .inventory tbody td.inv-check { grid-column: 1; grid-row: 1 / span 3; align-items: flex-start; padding-top: 2px; }
+  .inventory tbody td.inv-thumb { grid-column: 2; grid-row: 1 / span 3; align-items: flex-start; }
+  .inventory tbody td.inv-thumb .tag-art { width: 46px; }
+  .inventory tbody td.inv-actions { grid-column: 1 / -1; justify-content: flex-end; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .row-actions button { width: 38px; height: 38px; }
+  .action-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); bottom: 8px; padding: 10px; }
+  .action-bar > .muted, .action-bar > .link-btn { grid-column: 1 / -1; margin: 0; }
+  .action-bar .act { justify-content: center; padding: 10px 8px; }
+  .panel-actions .act { padding: 10px 8px; }
+}
+@container studio (max-width: 360px) {
+  .inventory tbody td[data-label]::before { width: 66px; }
+  .action-bar .act { font-size: .82rem; gap: 5px; }
+}

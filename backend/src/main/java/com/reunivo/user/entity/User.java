@@ -9,9 +9,10 @@ import java.util.Locale;
  */
 public record User(String id, String name, String email, String mobile, String passwordHash, Role role, boolean canGenerate) {
 
-    /** What the API may show: everything except the password hash. The super admin may always generate. */
+    /** What the API may show: everything except the password hash. isAdmin turns on the Admin view. The super admin may always generate. */
     public UserView view(boolean superAdmin) {
-        return new UserView(id, name, email, mobile, role.name().toLowerCase(Locale.ROOT), superAdmin, role == Role.ADMIN && (canGenerate || superAdmin));
+        return new UserView(id, name, email, mobile, role.name().toLowerCase(Locale.ROOT), role == Role.ADMIN, superAdmin,
+                role == Role.ADMIN && (canGenerate || superAdmin));
     }
 
     /** Keeps the hash out of logs. */

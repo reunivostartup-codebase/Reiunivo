@@ -26,7 +26,7 @@ export default function TeamTab() {
   };
 
   const members = team?.members ?? [];
-  const admins = members.filter((m) => m.role === 'admin');
+  const admins = members.filter((m) => m.isAdmin);
   const shown = useMemo(() => members.filter((m) => (show === 'all' || m.role === show)
     && `${m.name} ${m.email} ${m.mobile}`.toLowerCase().includes(q.trim().toLowerCase())), [members, show, q]);
 

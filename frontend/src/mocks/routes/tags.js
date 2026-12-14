@@ -10,11 +10,12 @@ export const tagRoutes = [
     const tag = findTag(params.code);
     return tag ? ok({ tag }) : fail('TAG_NOT_FOUND', 404);
   }),
-  // 404 unknown code | 409 already linked. Any new code can be claimed, no admin step.
+  // 404 unknown code | 409 not activated by an admin yet | 409 already linked.
   api.post('/api/tags/activate', async ({ request }) => {
     const { code, item, ownerId } = await request.json();
     const tag = findTag(code);
     if (!tag) return fail('TAG_NOT_FOUND', 404);
+    if (tag.status === 'inactive') return fail('TAG_INACTIVE', 409);
     if (tag.status !== 'unassigned') return fail('TAG_ALREADY_LINKED', 409);
     return ok({ tag: saveTag({ ...tag, status: 'active', ownerId, item, activatedAt: new Date().toISOString() }) });
   }),

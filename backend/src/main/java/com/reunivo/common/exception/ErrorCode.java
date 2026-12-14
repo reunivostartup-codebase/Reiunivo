@@ -35,6 +35,8 @@ public enum ErrorCode {
 
     TAG_NOT_FOUND(HttpStatus.NOT_FOUND),
     TAG_NOT_ACTIVE(HttpStatus.CONFLICT),
+    TAG_INACTIVE(HttpStatus.CONFLICT),
+    INVALID_ASSIGN_CONTEXT(HttpStatus.BAD_REQUEST),
     TAG_ALREADY_LINKED(HttpStatus.CONFLICT),
     /** Generated but not activated by an admin yet. */
     INVALID_ITEM_NAME(HttpStatus.BAD_REQUEST),

@@ -39,6 +39,7 @@ export default function ScanQR() {
     try {
       const recordCode = !known ? anyCode(code) : isShortCode(code) ? (await resolveShortApi(normalizeAny(code))).code : normalize(code);
       const { tag: found } = await getTagApi(recordCode);
+      if (found.status === 'inactive') return showError('TAG_INACTIVE');
       if (found.status !== 'unassigned') return showError('TAG_ALREADY_LINKED');
       // An admin may have set the item already: start from it, the owner can rename it.
       if (found.assignment && ITEM_CATEGORIES[found.assignment.item]) setItem((it) => ({ ...it, category: found.assignment.item }));

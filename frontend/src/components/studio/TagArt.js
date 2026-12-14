@@ -11,6 +11,7 @@ const INK = '#302039';
 
 // One printable face, drawn in millimetres, in the REUNIVO style: corner waves in the four brand colours, the logo,
 // "SCAN ME IF FOUND" on both sides, and a black-and-white QR with the 10-character code centred under it.
+// `lostFound` (the Lost & Found settings) supplies the alert message and the graphic (emoji or uploaded image).
 // Pass `elements` to draw an exact layout (Design Studio), or `saved` to use the admin's saved layout.
 // `asGroup` draws it inside a parent <svg> (print sheets) at (x, y) instead of as its own <svg>.
 export default function TagArt({
@@ -55,6 +56,9 @@ export default function TagArt({
               <text key={turn} x={sx} y={e.y} fontSize={e.s} textAnchor="middle" dominantBaseline="central" fill={INK}
                 fontFamily="system-ui, sans-serif" fontWeight="800" letterSpacing={e.s * 0.06} transform={`rotate(${turn} ${sx} ${e.y})`}>{scanText()}</text>
             ))}
+            {el === 'graphic' && (lostFound.graphicImage
+              ? <image href={lostFound.graphicImage} x={e.x - e.s / 2} y={e.y - e.s / 2} width={e.s} height={e.s} preserveAspectRatio="xMidYMid meet" />
+              : <text x={e.x} y={e.y} fontSize={e.s * 0.85} textAnchor="middle" dominantBaseline="central">{lostFound.graphic || '💛'}</text>)}
             {el === 'alert' && (
               <text x={e.x} fontSize={e.s} textAnchor="middle" fill={INK} fontFamily="system-ui, sans-serif" fontWeight="600">
                 {wrapText(alertMessage, e.s, g.w * 0.84).map((line, i, all) => (

@@ -21,7 +21,7 @@ export default function FoundTag({ code }) {
   const [first, setFirst] = useState('');
 
   if (tag === undefined) return <p className="center muted">{t('finder.found.loading')}</p>;
-  if (tag?.status !== 'active') return <FoundUnavailable />;
+  if (tag?.status !== 'active') return <FoundUnavailable inactive={tag?.status === 'inactive'} />;
 
   const onSent = (text, name) => {
     saveThread(tag.code, name);

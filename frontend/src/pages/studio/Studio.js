@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
@@ -7,6 +7,7 @@ import Icon from '../../components/studio/Icon';
 import ViewSwitch from '../../components/layout/ViewSwitch';
 import SetupGuide, { GUIDE_SEEN_KEY } from './SetupGuide';
 import ProductsTab from './ProductsTab';
+import LostFoundTab from './LostFoundTab';
 import DesignStudioTab from './DesignStudioTab';
 import PrintSetupTab from './PrintSetupTab';
 import InventoryTab from './InventoryTab';
@@ -14,7 +15,7 @@ import TeamTab from './team/TeamTab';
 
 // The studio's sections. Each key is the ?tab= value, the studio.tabs text and the icon name.
 // Team is the super admin's own section.
-const TABS = ['guide', 'products', 'design', 'print', 'inventory'];
+const TABS = ['guide', 'products', 'lostfound', 'design', 'print', 'inventory'];
 const tabsFor = (user) => (user.superAdmin ? [...TABS, 'team'] : TABS);
 
 // Whether this browser has finished or skipped the setup guide.
@@ -37,6 +38,11 @@ export default function Studio() {
 
   // Fresh tags, and fresh access (the super admin may have switched QR generation on or off).
   useEffect(() => { refreshTags(); refreshUser(); }, [refreshTags, refreshUser]);
+  // On phones and tablets the tabs are one scrolling row: bring the open one into view.
+  const navRef = useRef(null);
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [tab]);
   const go = useCallback((key) => setParams({ tab: key }), [setParams]);
 
   return (
@@ -46,7 +52,7 @@ export default function Studio() {
           <LogoMark className="studio-brand-mark" />
           <span><b>{t('studio.brand')}</b><small>{t('studio.shell.brandSub')}</small></span>
         </div>
-        <nav className="studio-nav" aria-label={t('studio.shell.nav')}>
+        <nav ref={navRef} className="studio-nav" aria-label={t('studio.shell.nav')}>
           {tabs.map((key) => (
             <button key={key} type="button" className="studio-tab" aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}>
               <Icon name={key} /> {t(`studio.tabs.${key}`)}
@@ -60,13 +66,16 @@ export default function Studio() {
           <ViewSwitch on />
           <span className="user-chip">
             <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
-            <span><b>{user.name}</b><small>{user.superAdmin ? t('studio.shell.superAdmin') : t('studio.shell.administrator')}</small></span>
+            <span className="user-chip-text"><b>{user.name}</b><small>{user.superAdmin ? t('studio.shell.superAdmin') : t('studio.shell.administrator')}</small></span>
           </span>
-          <button type="button" className="btn btn--ghost" onClick={askLogout}><Icon name="logout" size={18} /> {t('studio.shell.logOut')}</button>
+          <button type="button" className="btn btn--ghost nav-logout" onClick={askLogout} aria-label={t('studio.shell.logOut')}>
+            <Icon name="logout" size={18} /><span className="nav-logout-label">{t('studio.shell.logOut')}</span>
+          </button>
         </div>
         <section key={tab} className="studio-main" aria-label={t(`studio.tabs.${tab}`)}>  {/* key: each section plays its entrance */}
           {tab === 'guide' && <SetupGuide go={go} />}
           {tab === 'products' && <ProductsTab go={go} onGenerated={(tags) => { setSelected(tags.map((t) => t.code)); setLastBatch(tags); go('inventory'); }} />}
+          {tab === 'lostfound' && <LostFoundTab go={go} />}
           {tab === 'design' && <DesignStudioTab go={go} />}
           {tab === 'print' && <PrintSetupTab codes={printCodes} setCodes={setPrintCodes} go={go} />}
           {tab === 'inventory' && (

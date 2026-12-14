@@ -12,7 +12,7 @@ function Stat({ icon, tone, value, label }) {
   );
 }
 
-// The totals above QR Inventory: all codes, then how many are Active and Ready (free for anyone to claim).
+// The totals above QR Inventory: all codes, then how many are Active, Ready and Inactive.
 // count(status) returns how many codes have that status ('all' for every code).
 export default function StatCards({ count }) {
   const { t } = useTranslation();
@@ -21,6 +21,7 @@ export default function StatCards({ count }) {
       <Stat icon="inventory" tone="lavender" value={count('all')} label={t('studio.inventory.totalCodes')} />
       <Stat icon="check" tone="turquoise" value={count('active')} label={STATUS_LABELS.active} />
       <Stat icon="layers" tone="lavender" value={count('unassigned')} label={STATUS_LABELS.unassigned} />
+      <Stat icon="alert" tone="red" value={count('inactive')} label={STATUS_LABELS.inactive} />
     </div>
   );
 }

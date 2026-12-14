@@ -51,7 +51,7 @@ public class TagController {
         return new TagsResponse(tags.visibleTo(auth.current(request)));
     }
 
-    /** POST /api/tags/generate (admin with generate access) { lines: [{ size, qty }] } -> { tags } the new tags, claimable straight away. */
+    /** POST /api/tags/generate (admin with generate access) { lines: [{ size, qty }] } -> { tags } the new tags, Inactive until activated. */
     @PostMapping("/generate")
     @ResponseStatus(HttpStatus.CREATED)
     public TagsResponse generate(@RequestBody GenerateRequest body, HttpServletRequest request) {
@@ -70,10 +70,17 @@ public class TagController {
     @PostMapping("/{code}/assign")
     public TagResponse assign(@PathVariable String code, @RequestBody AssignRequest body, HttpServletRequest request) {
         auth.requireAdmin(request);
-        return new TagResponse(tags.assign(code, body.assign(), body.item()));
+        return new TagResponse(tags.assign(code, body.assign(), body.item(), body.context()));
     }
 
-    /** POST /api/tags/activate { code, item } -> { tag }: links an unassigned tag to the logged-in user. */
+    /** POST /api/tags/ready (admin) { codes } -> { tags }: "Activate". Inactive codes become claimable; others are unchanged. */
+    @PostMapping("/ready")
+    public TagsResponse ready(@RequestBody CodesRequest body, HttpServletRequest request) {
+        auth.requireAdmin(request);
+        return new TagsResponse(tags.markReady(body.codes()));
+    }
+
+    /** POST /api/tags/activate { code, item } -> { tag }: links an activated, unassigned tag to the logged-in user (409 TAG_INACTIVE before). */
     @PostMapping("/activate")
     public TagResponse activate(@RequestBody ActivateRequest body, HttpServletRequest request) {
         User user = auth.require(request);

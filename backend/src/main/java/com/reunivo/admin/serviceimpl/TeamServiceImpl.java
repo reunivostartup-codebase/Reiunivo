@@ -88,7 +88,7 @@ public class TeamServiceImpl implements TeamService {
     private Member member(User u, List<BatchCount> batches) {
         UserView v = auth.view(u);
         List<Batch> list = batches.stream().map(b -> new Batch(b.batch(), b.codes(), b.inUse())).toList();
-        return new Member(v.id(), v.name(), v.email(), v.mobile(), v.role(), v.superAdmin(), v.canGenerate(),
+        return new Member(v.id(), v.name(), v.email(), v.mobile(), v.role(), v.isAdmin(), v.superAdmin(), v.canGenerate(),
                 list.stream().mapToLong(Batch::codes).sum(), list.stream().mapToLong(Batch::inUse).sum(), list);
     }
 }

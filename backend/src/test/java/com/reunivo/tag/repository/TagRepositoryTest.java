@@ -9,11 +9,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.reunivo.common.exception.ApiException;
 import com.reunivo.tag.dto.BatchCount;
 import com.reunivo.tag.dto.BatchLine;
+import com.reunivo.tag.dto.ItemInput;
 import com.reunivo.tag.entity.Tag;
 import com.reunivo.tag.entity.TagEvent;
 import com.reunivo.tag.entity.TagItem;
 import com.reunivo.tag.service.TagService;
 import com.reunivo.tag.serviceimpl.ShortCodes;
+import com.reunivo.user.entity.Role;
+import com.reunivo.user.entity.User;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -126,24 +129,30 @@ class TagRepositoryTest {
     }
 
     @Test
-    void aBatchCanMixSizesAndEveryCodeIsClaimableWithItsOwnShortCode() {
+    void aBatchCanMixSizesAndEveryCodeStartsInactiveWithItsOwnShortCode() {
         List<Tag> created = generate(List.of(
                 new BatchLine("sticker-circle-2.5", 2), new BatchLine("bagtag-card", 1)));
 
         assertEquals(3, created.size());
         assertEquals(3, created.stream().map(Tag::shortCode).distinct().count());
         Tag saved = tags.findByCode(created.get(0).code()).orElseThrow();
-        assertEquals("unassigned", saved.status());
+        assertEquals("inactive", saved.status());
+        assertFalse(tags.activate(saved.code(), "u1", new TagItem("Keys", "Keys", ""), Instant.now())); // not activated yet
+        assertEquals(1, tags.markReady(List.of(saved.code())));
+        assertEquals("unassigned", tags.findByCode(saved.code()).orElseThrow().status());
+        assertEquals(0, tags.markReady(List.of(saved.code()))); // already claimable: nothing changes
         assertEquals("sticker-circle-2.5", saved.size());
         assertTrue(ShortCodes.isValid(saved.shortCode()));
         assertEquals("bagtag-card", tags.findByCode(created.get(2).code()).orElseThrow().size());
     }
 
     @Test
-    void aNewCodeCanBeClaimedStraightAwayButOnlyOnce() {
+    void aNewCodeCanBeClaimedOnceAnAdminActivatesItAndOnlyOnce() {
         String code = generate(List.of(new BatchLine("keychain-3", 1))).get(0).code();
         TagItem item = new TagItem("Keys", "Keys", "");
 
+        assertThrows(ApiException.class, () -> tagService.activate(code, new User("u1", "A", "a@x.in", "9876543210", null, Role.USER, false), new ItemInput("Keys", "Keys", "")));
+        tagService.markReady(List.of(code));
         assertTrue(tags.activate(code, "u1", item, Instant.now()));
         assertFalse(tags.activate(code, "u2", item, Instant.now()));
     }
@@ -161,10 +170,12 @@ class TagRepositoryTest {
     void anAdminCanAssignAnItemAndClearItAgain() {
         String code = newFreeTag();
 
-        Tag assigned = tagService.assign(code, true, "Keys");
+        Tag assigned = tagService.assign(code, true, "Keys", "admin_test");
         assertEquals("Keys", assigned.assignment().item());
-        assertThrows(ApiException.class, () -> tagService.assign(code, true, " "));
-        assertNull(tagService.assign(code, false, null).assignment());
+        assertEquals("admin_test", assigned.assignment().context());
+        assertThrows(ApiException.class, () -> tagService.assign(code, true, " ", "end_user"));
+        assertThrows(ApiException.class, () -> tagService.assign(code, true, "Keys", null));
+        assertNull(tagService.assign(code, false, null, null).assignment());
     }
 
     @Test

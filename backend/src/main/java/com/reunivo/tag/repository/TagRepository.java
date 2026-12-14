@@ -49,12 +49,17 @@ public class TagRepository {
         String itemName = row.getString("item_name");
         TagItem item = itemName == null ? null : new TagItem(itemName, row.getString("item_category"), row.getString("item_note"));
         String assignedItem = row.getString("assigned_item");
-        Tag.Assignment assignment = assignedItem == null ? null : new Tag.Assignment(assignedItem);
+        Tag.Assignment assignment = assignedItem == null ? null : new Tag.Assignment(assignedItem, row.getString("assign_context"));
+        String status = row.getString("status");
+        // Inactive is stored as an unclaimed code that an admin has not activated yet (see V11).
+        if (Tag.UNASSIGNED.equals(status) && !row.getBoolean("ready")) {
+            status = Tag.INACTIVE;
+        }
         return new Tag(
                 row.getString("code"),
                 row.getString("short_code"),
                 productOf(row.getString("product"), row.getString("size")),
-                row.getString("status"),
+                status,
                 row.getString("owner_id"),
                 row.getString("batch"),
                 Db.instant(row, "activated_at"),
@@ -126,7 +131,7 @@ public class TagRepository {
      * through "?" placeholders, so this is safe from SQL injection.
      */
     private List<Tag> find(String where, Object... values) {
-        List<Tag> tags = jdbc.query("SELECT " + TAG_COLUMNS + ", lost_since FROM tags " + where + " ORDER BY code DESC", TO_TAG, values);
+        List<Tag> tags = jdbc.query("SELECT " + TAG_COLUMNS + ", lost_since, ready FROM tags " + where + " ORDER BY code DESC", TO_TAG, values);
         if (tags.isEmpty()) {
             return tags;
         }
@@ -147,19 +152,21 @@ public class TagRepository {
 
     // ---- writing ------------------------------------------------------------------------------------------
 
-    /** Adds a new tag. Events are added separately with addEvent. */
+    /** Adds a new tag. Events are added separately with addEvent. An inactive tag is stored unassigned and not ready. */
     public void insert(Tag tag) {
         TagItem item = tag.item();
         Tag.Assignment assignment = tag.assignment();
         jdbc.update(
-                "INSERT INTO tags (" + TAG_COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                tag.code(), tag.shortCode(), legacySizeOf(tag.size()), tag.size(), tag.status(), tag.ownerId(), tag.batch(),
+                "INSERT INTO tags (" + TAG_COLUMNS + ", ready) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                tag.code(), tag.shortCode(), legacySizeOf(tag.size()), tag.size(),
+                tag.isInactive() ? Tag.UNASSIGNED : tag.status(), tag.ownerId(), tag.batch(),
                 Db.time(tag.activatedAt()),
                 item == null ? null : item.name(),
                 item == null ? null : item.category(),
                 item == null ? null : item.note(),
                 assignment == null ? null : assignment.item(),
-                null); // assign_context: no longer used, always empty
+                assignment == null ? null : assignment.context(),
+                !tag.isInactive());
     }
 
     /** Gives an old tag its short code (only if it has none yet). */
@@ -168,15 +175,15 @@ public class TagRepository {
     }
 
     /**
-     * Links a free (unassigned) tag to an owner.
-     * Returns false if it was not free any more.
+     * Links a free (unassigned and activated by an admin) tag to an owner.
+     * Returns false if it was not free any more, or not activated yet.
      * One UPDATE with the conditions in its WHERE is atomic: if two people try at the same moment,
      * the database lets exactly one of them win.
      */
     public boolean activate(String code, String ownerId, TagItem item, Instant at) {
         int changed = jdbc.update(
                 "UPDATE tags SET status = 'active', owner_id = ?, activated_at = ?, item_name = ?, item_category = ?, item_note = ? "
-                        + "WHERE code = ? AND status = 'unassigned'",
+                        + "WHERE code = ? AND status = 'unassigned' AND ready = TRUE",
                 ownerId, Db.time(at), item.name(), item.category(), item.note(), code);
         return changed == 1;
     }
@@ -255,9 +262,17 @@ public class TagRepository {
         return n == null ? 0 : n;
     }
 
-    /** Admin assignment. null clears it. */
-    public void assign(String code, String item) {
-        jdbc.update("UPDATE tags SET assigned_item = ?, assign_context = NULL WHERE code = ?", item, code);
+    /** Admin "Activate": the codes become claimable. Returns how many changed. Codes already claimable are left as they are. */
+    public int markReady(List<String> codes) {
+        if (codes.isEmpty()) {
+            return 0;
+        }
+        return jdbc.update("UPDATE tags SET ready = TRUE WHERE ready = FALSE AND code IN (" + marks(codes.size()) + ")", codes.toArray());
+    }
+
+    /** Admin assignment: the item and its context (admin_test or end_user). null item clears both. */
+    public void assign(String code, String item, String context) {
+        jdbc.update("UPDATE tags SET assigned_item = ?, assign_context = ? WHERE code = ?", item, item == null ? null : context, code);
     }
 
     /** Changes the item of an active tag, but only if this person owns it. Returns false if nothing matched. */

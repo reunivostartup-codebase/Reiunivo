@@ -24,7 +24,12 @@ export default function InventoryTable({ rows, selected, setSelected, design, ac
       <table className="inventory">
         <thead>
           <tr>
-            <th><input ref={headBox} type="checkbox" aria-label={t('studio.inventory.selectAll')} checked={allVisible} onChange={toggleAll} disabled={!rows.length} /></th>
+            <th>
+              <label className="select-all">
+                <input ref={headBox} type="checkbox" aria-label={t('studio.inventory.selectAll')} checked={allVisible} onChange={toggleAll} disabled={!rows.length} />
+                <span className="select-all-text" aria-hidden="true">{t('studio.inventory.selectAll')}</span>
+              </label>
+            </th>
             {COLUMNS.map((c) => <th key={c}>{t(`studio.inventory.columns.${c}`)}</th>)}
           </tr>
         </thead>

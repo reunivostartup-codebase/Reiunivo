@@ -70,7 +70,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         addFree(codes.get(4), "sticker-square-2", Tag.UNASSIGNED);
         addFree(codes.get(5), "sticker-square-3", Tag.UNASSIGNED);
         addFree(codes.get(6), "keychain-3.5", Tag.UNASSIGNED);
-        addFree(codes.get(7), "sticker-circle-3", Tag.UNASSIGNED);
+        addFree(codes.get(7), "sticker-circle-3", Tag.INACTIVE); // waits for an admin to activate it
     }
 
     private void addActive(String code, String size, String ownerId, String activatedAt, TagItem item) {

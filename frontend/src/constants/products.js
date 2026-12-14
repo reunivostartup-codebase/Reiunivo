@@ -109,7 +109,7 @@ export const REQUIRED_ELEMENTS = {
 };
 
 // Display names of the artwork elements.
-export const ELEMENT_LABELS = textsFor('studio.elements', ['qr', 'url', 'brand', 'scan', 'alert', 'deco']);
+export const ELEMENT_LABELS = textsFor('studio.elements', ['qr', 'url', 'brand', 'scan', 'alert', 'graphic', 'deco']);
 // The instruction printed down both sides of the QR face ("SCAN ME IF FOUND").
 export const scanText = () => i18n.t('studio.scanText');
 
@@ -126,8 +126,12 @@ export const OLD_CATEGORY_ICONS = { Wallet: '👛', Bag: '🎒', Phone: '📱', 
 // The emoji for an item category, old names included.
 export const categoryIcon = (name) => ITEM_CATEGORIES[name] ?? OLD_CATEGORY_ICONS[name] ?? '📦';
 
+// Who an assigned code is for (the brief's "Admin Test or End User"). Saved on the tag; labels in studio.assignContext.
+export const ASSIGN_CONTEXTS = ['admin_test', 'end_user'];
+export const ASSIGN_CONTEXT_LABELS = textsFor('studio.assignContext', ASSIGN_CONTEXTS);
+
 // Display names of a tag's status.
-export const STATUS_LABELS = textsFor('studio.status', ['unassigned', 'active']);
+export const STATUS_LABELS = textsFor('studio.status', ['inactive', 'unassigned', 'active']);
 
 // Saved artwork layouts are per product (and per sticker shape), shared by every size of it.
 export const designKey = (key) => {

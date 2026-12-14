@@ -66,7 +66,7 @@ export default function Profile() {
   };
 
   const cancel = () => { info.setForm(details(user)); setEditing(false); };
-  const role = t(`studio.team.roles.${isSuperAdmin ? 'superAdmin' : user.role === 'admin' ? 'admin' : 'user'}`);
+  const role = t(`studio.team.roles.${isSuperAdmin ? 'superAdmin' : user.isAdmin ? 'admin' : 'user'}`);
 
   return (
     <section className="narrow stack">

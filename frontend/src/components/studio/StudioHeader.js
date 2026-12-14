@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import Icon from './Icon';
 
-const FLOW = ['products', 'design', 'print']; // labels in studio.header.flow
+const FLOW = ['products', 'lostfound', 'design', 'print']; // labels in studio.header.flow
 
 // Page title for a studio section: icon tile, serif title (with an optional coral accent), intro text and actions.
 export default function StudioHeader({ icon, tone = 'coral', title, accent, sub, step, go, children }) {
@@ -20,7 +20,7 @@ export default function StudioHeader({ icon, tone = 'coral', title, accent, sub,
   );
 }
 
-// Products → Design → Print. Steps before the current one show a tick.
+// Products → Lost & Found → Design → Print. Steps before the current one show a tick.
 function Steps({ current, go }) {
   const { t } = useTranslation();
   const at = FLOW.indexOf(current);

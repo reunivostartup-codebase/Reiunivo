@@ -1,6 +1,5 @@
-// Default Print Studio settings. Admins change design and print in the studio; saved values are merged over these.
-// The Lost & Found texts (finder thank-you, alert message, chat starters) have no editor any more: these defaults are
-// used, merged with anything an admin saved before that section was removed.
+// Default Print Studio settings. Admins change them in the studio (Lost & Found, Design Studio, Print Setup);
+// saved values are merged over these.
 // The texts live in src/i18n/reunivo.json (finder.defaults.*, finder.sheets.*).
 import i18n from '../i18n';
 
@@ -8,8 +7,14 @@ export const LOSTFOUND_DEFAULTS = {
   thankTitle: i18n.t('finder.defaults.thankTitle'),
   thankText: i18n.t('finder.defaults.thankText'),
   alertMessage: i18n.t('finder.defaults.alertMessage'),
-  graphic: '💛', // the emoji above the finder's thank-you (not printed on tags)
-  graphicImage: '', // an uploaded image (data URL) saved earlier replaces the emoji
+  graphic: '💛', // the emoji above the finder's thank-you, also printable on the bag tag
+  graphicImage: '', // an uploaded image (data URL) replaces the emoji
+  // Lost & Found tab: how the QR, alert message and graphic stack on the bag tag back, in millimetres.
+  qrSize: 30,
+  gapQrMessage: 3,
+  messageSize: 2.6,
+  gapMessageGraphic: 3,
+  graphicSize: 10,
   // Scripted owner-side messages shown to the finder, one after another, until the finder writes.
   starters: [
     i18n.t('finder.defaults.starter1'),

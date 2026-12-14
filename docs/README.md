@@ -21,7 +21,7 @@ the item is back home. Nobody's phone number is ever shared.
 | **Database** | PostgreSQL on **Neon** (H2 in memory for local runs and tests) |
 | **Phone alerts** | Web Push (VAPID). The server encrypts and signs pushes itself, using only the JDK |
 | **Texts** | Every visible text is in [`frontend/src/i18n/reunivo.json`](../frontend/src/i18n/reunivo.json) |
-| **Tests** | Frontend: 161 (vitest + Testing Library + msw). Backend: 62 (JUnit + MockMvc on H2) |
+| **Tests** | Frontend: 171 (vitest + Testing Library + msw). Backend: 64 (JUnit + MockMvc on H2) |
 
 **The core loop:** an admin generates codes and prints them, an owner activates a code for an item, a finder scans it
 and messages the owner, the owner gets a push and chats, and the item comes home.
@@ -59,7 +59,7 @@ and messages the owner, the owner gets a push and chats, and the item comes home
 | **Admin** | The super admin promotes an existing account | Everything an owner can, plus the **Print Studio**: generate (if allowed), design, print, activate, assign and delete codes |
 | **Super admin** | Configured by email (`RV_SUPER_ADMIN_EMAIL`, or the first admin's `RV_ADMIN_EMAIL`) | Everything an admin can, plus **Team & access**: make or remove admins, switch QR generation on or off per admin, see how many codes each admin generated |
 
-Admins and owners share the same everyday screens. Admins have an **Admin view** switch in the top bar that opens the
+Admins and owners share the same everyday screens. Admins (the backend sends `isAdmin: true` with the user) have an **Admin view** switch in the top bar that opens the
 Print Studio; inside the studio the same switch brings them back to the user view. Everyone lands on **My tags**
 after logging in.
 
@@ -70,24 +70,29 @@ after logging in.
 - Every tag also has a **short code** of 7 characters, printed under the QR as `RV-K7M2QXP`. The alphabet has no
   `0 1 I L O`, so it can't be misread. The QR itself holds `<site>/s/K7M2QXP`.
 - Old links still work: `/?qrId=RV-000000001`, `/scanFoundQr/RV-000000001`.
-- **Status:** `unassigned` / "Ready" (any user who scans it can claim it, no admin step) → `active` / "In use"
-  (linked to an owner and an item).
+- **Status:** `inactive` / "Inactive" (just generated; nobody can claim it) → an admin presses **Activate** →
+  `unassigned` / "Ready" (any user who scans it can claim it) → `active` / "In use" (linked to an owner and an item).
+  In the database Inactive is `status = 'unassigned' AND ready = FALSE` (V11).
 
 ### 1.3 Admin: the Print Studio (`/generateQR`)
 
 | Section | What it does |
 |---|---|
-| **Setup Guide** | A five-step walkthrough: choose products → generate → design → print → manage codes |
-| **Products** | Pick QR stickers (square or circle, 1–4 cm), PVC bag tags (card size) or keychains (1–4 cm), set quantities, and generate one mixed batch (up to 500 codes). New codes are **Ready** straight away: whoever scans one first activates it. Admins whose generation is switched off see why and can't generate |
-| **Design Studio** | Place and size elements on each face: QR, short code, REUNIVO logo, scan instruction, alert message, decorative shapes. Stickers are front only; bag tags and keychains have a branded front and a QR back. Warns when a QR is too small to scan |
+| **Setup Guide** | A step-by-step walkthrough (Next, Back, Skip, Replay; readable with motion off): choose products → generate → Lost & Found → design → print → manage codes |
+| **Products** | Pick QR stickers (square or circle, 1–4 cm), PVC bag tags (card size) or keychains (1–4 cm), set quantities, and generate one mixed batch (up to 500 codes). New codes start **Inactive** until an admin activates them. Admins whose generation is switched off see why and can't generate |
+| **Lost & Found** | What a finder sees after scanning: alert message, graphic (emoji or uploaded image), thank-you heading and text, the finder's ready-made message, the owner's four scripted starter messages and their delay. Plus the QR size and the spacing between QR, message and graphic on the bag tag back, with live finder and tag previews (and a button to use that layout in Design Studio) |
+| **Design Studio** | Place and size elements on each face: QR, short code, REUNIVO logo, scan instruction, alert message, graphic (bag tag), decorative shapes. Stickers are front only; bag tags and keychains have a branded front and a QR back. Warns when a QR is too small to scan |
 | **Print Setup** | Sheet size (A4, A3, US Letter, SRA3), orientation, margins, gaps, bleed, cut lines; auto-arrange; front and back sheets aligned for double-sided printing |
-| **QR Inventory** | Every code, with search and filters by status and product. Select one or many to **Preview, Print, Assign to Item or Delete** |
+| **QR Inventory** | Every code, with search and filters by status and product. Select one or many to **Preview, Activate, Print, Assign to Item or Delete**. On narrow screens the table becomes a list of cards |
 | **Team** (super admin only) | Everyone with an account: make admin / remove admin, the "can generate QR codes" switch, QR codes generated per admin (per batch, with how many are in use), and **Delete user** (their tags become free to claim again) |
 
 **Business rules**
 
-- **No admin activation:** any logged-in user can claim a newly generated code by scanning it.
-- **Assign to Item** pre-selects the item category a customer gets when they activate that code ("No item" clears it).
+- **Admin activation:** a new code is Inactive; only after an admin activates it can a user claim it (the server answers
+  409 `TAG_INACTIVE` before that, and the finder page says the tag isn't active yet). Activate changes only the selected
+  Inactive codes.
+- **Assign to Item** asks No or Yes. Yes needs an item and a context, **Admin Test** or **End User**; the inventory shows
+  both. The item is pre-selected when a customer activates that code. No clears it.
 - **Delete** removes only **unclaimed** codes (no owner). A code linked to someone's item is
   always kept, and the server enforces this too. Deleted numbers are never handed out again, so a QR printed by
   mistake can never point at someone else's item.
@@ -158,7 +163,8 @@ after logging in.
 - **Motion:** a one-time intro (the four logo pieces assemble, about 1.3 s, never on finder pages), plus small
   entrance and feedback animations. Only `transform` and `opacity` are animated, and everything is off for
   `prefers-reduced-motion`.
-- Fully responsive down to 320 px wide phones.
+- Fully responsive down to 320 px wide phones. The Print Studio sections size themselves by the width of the content
+  area (CSS container queries), so the sidebar never leaves a section squeezed or half-empty on tablets and laptops.
 - **Installable app:** it can be added to the Home Screen (manifest and icons), which iPhones require for alerts.
 
 ---
@@ -286,19 +292,20 @@ All paths start with `/api`. Bodies and answers are JSON. Errors are `{ "code" }
 | `POST /login` | anyone | `{ email \| mobile, password }` → `{ user }` | Rate limited per account |
 | `POST /signup` | anyone | `{ name, email, mobile, password }` → 201 `{ user }` | |
 | `POST /logout` | logged in | → `{ message }` | |
-| `GET /me` | logged in | → `{ user }` | `user`: `id, name, email, mobile, role, superAdmin, canGenerate` |
+| `GET /me` | logged in | → `{ user }` | `user`: `id, name, email, mobile, role, isAdmin, superAdmin, canGenerate`. `isAdmin: true` turns on the Admin view (Print Studio); `superAdmin: true` adds Team |
 | `POST /me` | logged in | `{ name, email, mobile }` → `{ user }` | Profile page. Sign-up rules; 409 `EMAIL_EXISTS` / `MOBILE_EXISTS` |
 | `POST /me/password` | logged in | `{ currentPassword, newPassword }` → `{ ok }` | 400 `WRONG_PASSWORD`. Rate limited |
 | `GET /health` | anyone | → `{ status }` | For the host's health check |
 | `GET /tags` | logged in | → `{ tags }` | Admins: all tags; users: their own |
 | `GET /tags/{code}` | logged in | → `{ tag }` | Full details for the owner and admins; status only for others |
-| `POST /tags/activate` | logged in | `{ code, item }` → `{ tag }` | 409 `TAG_ALREADY_LINKED` |
+| `POST /tags/activate` | logged in | `{ code, item }` → `{ tag }` | 409 `TAG_INACTIVE` (not activated by an admin yet), 409 `TAG_ALREADY_LINKED` |
 | `POST /tags/{code}/update` | owner | `{ item }` → `{ tag }` | Rename or reuse the tag |
 | `POST /tags/{code}/lost` | owner | `{ lost }` → `{ tag }` | Sets or clears `lostSince` |
 | `POST /tags/{code}/events` | public | `{ event: { type: scan\|message, place, finder, text } }` → `{ ok }` | Scans trigger a push. Rate limited per address |
 | `POST /tags/generate` | admin allowed to generate | `{ lines: [{ size, qty }] }` → 201 `{ tags }` | ≤ 500 codes. 403 `GENERATE_NOT_ALLOWED` |
 | `POST /tags/delete` | admin | `{ codes }` → `{ deleted, kept }` | Unclaimed codes only |
-| `POST /tags/{code}/assign` | admin | `{ assign, item }` → `{ tag }` | |
+| `POST /tags/ready` | admin | `{ codes }` → `{ tags }` | "Activate": Inactive codes become Ready; others unchanged |
+| `POST /tags/{code}/assign` | admin | `{ assign, item, context }` → `{ tag }` | `context`: `admin_test` or `end_user`, required with `assign: true` (400 `INVALID_ASSIGN_CONTEXT`) |
 | `GET /s/{shortCode}` | public | → `{ code }` | Resolves a printed short code |
 | `GET /found/{code}` | public | → `{ tag }` | What a finder sees (item, note, `lostSince`). Rate limited |
 | `GET /chats` | logged in | → `{ messages }` | The owner's inbox across all their tags |
@@ -335,6 +342,8 @@ Flyway runs the migrations on start. **Never edit a migration that has already r
 | V7 | `users.can_generate`, `tags.created_by` (+ index) |
 | V8 | `push_subscriptions` (endpoint, user, keys) |
 | V9 (pg) | RLS on `push_subscriptions` |
+| V10 | Drops `tags.ready` (codes were claimable without an admin) |
+| V11 | Adds `tags.ready` back (default TRUE, so existing codes stay claimable): new codes are inactive until an admin activates them |
 
 **Key relations**
 
@@ -431,8 +440,8 @@ finder scans or writes
 
 | | Command | What's covered |
 |---|---|---|
-| Frontend | `cd frontend && npm test` | 161 tests: every page flow (login, sign-up, activation and the alerts step, finder report and chat, inbox, lost, studio generate/activate/assign/delete/design/print, team and access, admin view), routes and guards, error popup, session end, mock API rules, utils |
-| Backend | `cd backend && mvn test` | 62 tests: every endpoint through MockMvc on H2 (auth, roles, team, generate/delete/assign, profile, delete user, activation, lost, chat privacy, rate limits, push subscribe), repository SQL, Web Push crypto against the RFC example |
+| Frontend | `cd frontend && npm test` | 171 tests: every page flow (login, sign-up, activation and the alerts step, finder report and chat, inbox, lost, studio generate/activate/assign/delete/design/print, team and access, admin view), routes and guards, error popup, session end, mock API rules, utils |
+| Backend | `cd backend && mvn test` | 64 tests: every endpoint through MockMvc on H2 (auth, roles, team, generate/delete/assign, profile, delete user, activation, lost, chat privacy, rate limits, push subscribe), repository SQL, Web Push crypto against the RFC example |
 
 The frontend tests use the **strict** mock handlers, which apply the real API rules. Local dev uses the always-200
 `devHandlers`.
@@ -521,7 +530,7 @@ Browser ──► Cloudflare Worker (frontend/worker.js + static dist/)
   1. Add the controller method, then the service rule (with an `ErrorCode` if needed), then the repository SQL.
   2. Add a MockMvc test.
   3. Add the function in `apiCalls.js`, a mock route in `mocks/routes/`, and an `errors.CODE` text.
-- **A database change:** add `V10__what_it_does.sql` in `migration/common`. Use `migration/postgresql` for RLS or
+- **A database change:** add `V12__what_it_does.sql` in `migration/common`. Use `migration/postgresql` for RLS or
   other PostgreSQL-only SQL.
 - **A text:** add a key in `reunivo.json` and use `t('area.page.key')`. Never write literals in JSX.
 

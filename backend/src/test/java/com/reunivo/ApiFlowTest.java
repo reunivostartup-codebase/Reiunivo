@@ -131,10 +131,12 @@ class ApiFlowTest {
         return Map.of("lines", List.of(Map.of("size", size, "qty", qty)));
     }
 
-    /** The admin generates one tag, which a user can claim straight away. Its code is returned. */
+    /** The admin generates one tag and activates it, so a user can claim it. Its code is returned. */
     private String newUnassignedTag() throws Exception {
         JsonNode created = body(postJson("/api/tags/generate", batch("sticker-square-2", 1), admin()).andExpect(status().isCreated()));
-        return created.at("/tags/0/code").asText();
+        String code = created.at("/tags/0/code").asText();
+        postJson("/api/tags/ready", Map.of("codes", List.of(code)), admin()).andExpect(status().isOk());
+        return code;
     }
 
     /** A tag that is active and owned by this user. */
@@ -205,7 +207,7 @@ class ApiFlowTest {
         MvcResult byEmail = postJson("/api/login", Map.of("email", " Priya@Demo.com ", "password", "demo123"), null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.id").value("u1"))
-                .andExpect(jsonPath("$.user.role").value("user"))
+                .andExpect(jsonPath("$.user.role").value("user")).andExpect(jsonPath("$.user.isAdmin").value(false))
                 .andExpect(jsonPath("$.user.mobile").value("9876543210"))
                 .andExpect(jsonPath("$.user.password").doesNotExist())
                 .andExpect(jsonPath("$.user.passwordHash").doesNotExist())
@@ -214,7 +216,8 @@ class ApiFlowTest {
         getJson("/api/me", session).andExpect(status().isOk()).andExpect(jsonPath("$.user.email").value("priya@demo.com"));
 
         postJson("/api/login", Map.of("mobile", "9876543210", "password", "demo123"), null).andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value("u1"));
-        postJson("/api/login", Map.of("email", "admin@reunivo.app", "password", "admin123"), null).andExpect(jsonPath("$.user.role").value("admin"));
+        postJson("/api/login", Map.of("email", "admin@reunivo.app", "password", "admin123"), null).andExpect(jsonPath("$.user.role").value("admin"))
+                .andExpect(jsonPath("$.user.isAdmin").value(true)).andExpect(jsonPath("$.user.superAdmin").value(true));
     }
 
     @Test
@@ -299,7 +302,7 @@ class ApiFlowTest {
         long first = Long.parseLong(tags.get(0).get("code").asText().substring(3));
         assertEquals(first + 1, Long.parseLong(tags.get(1).get("code").asText().substring(3)));
         assertEquals(first + 2, Long.parseLong(tags.get(2).get("code").asText().substring(3)));
-        assertEquals("unassigned", tags.get(0).get("status").asText()); // claimable straight away
+        assertEquals("inactive", tags.get(0).get("status").asText()); // waits for an admin to activate it
         assertEquals("keychain-3", tags.get(0).get("size").asText());
         assertEquals("bagtag-card", tags.get(2).get("size").asText());
         assertTrue(tags.get(0).get("code").asText().matches("RV-\\d{9}"));
@@ -307,15 +310,28 @@ class ApiFlowTest {
     }
 
     @Test
-    void anyUserCanClaimANewlyGeneratedCodeWithoutAnAdminStep() throws Exception {
+    void aNewCodeCanBeClaimedOnlyAfterAnAdminActivatesIt() throws Exception {
         Account owner = newUser();
-        JsonNode tag = body(postJson("/api/tags/generate", batch("keychain-2", 1), admin())).at("/tags/0");
-        String code = tag.get("code").asText();
+        JsonNode made = body(postJson("/api/tags/generate", batch("keychain-2", 2), admin())).get("tags");
+        String code = made.get(0).get("code").asText();
+        String other = made.get(1).get("code").asText();
         Map<String, Object> item = Map.of("name", "Keys", "category", "Keys");
 
-        getJson("/api/found/" + code, null).andExpect(jsonPath("$.tag.status").value("unassigned"));
+        getJson("/api/found/" + code, null).andExpect(jsonPath("$.tag.status").value("inactive"));
+        postJson("/api/tags/activate", Map.of("code", code, "item", item), owner.session())
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TAG_INACTIVE"));
+
+        // only admins activate, and only the codes they selected
+        postJson("/api/tags/ready", Map.of("codes", List.of(code)), owner.session()).andExpect(status().isForbidden());
+        postJson("/api/tags/ready", Map.of("codes", List.of("nope")), admin()).andExpect(status().isBadRequest());
+        postJson("/api/tags/ready", Map.of("codes", List.of(code)), admin()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags[0].status").value("unassigned"));
+        getJson("/api/tags/" + other, admin()).andExpect(jsonPath("$.tag.status").value("inactive"));
+
         postJson("/api/tags/activate", Map.of("code", code, "item", item), owner.session())
                 .andExpect(status().isOk()).andExpect(jsonPath("$.tag.ownerId").value(owner.id()));
+        // activating a code that is already in use changes nothing
+        postJson("/api/tags/ready", Map.of("codes", List.of(code)), admin()).andExpect(jsonPath("$.tags[0].status").value("active"));
     }
 
     @Test
@@ -331,12 +347,17 @@ class ApiFlowTest {
     @Test
     void onlyAnAdminAssignsACodeToAnItem() throws Exception {
         String code = newUnassignedTag();
-        Map<String, Object> yes = Map.of("assign", true, "item", "Keys");
+        Map<String, Object> yes = Map.of("assign", true, "item", "Keys", "context", "end_user");
 
         postJson("/api/tags/" + code + "/assign", yes, newUser().session()).andExpect(status().isForbidden());
-        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", " "), admin()).andExpect(status().isBadRequest());
+        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", " ", "context", "end_user"), admin()).andExpect(status().isBadRequest());
+        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", "Keys"), admin())
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_ASSIGN_CONTEXT"));
+        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", "Keys", "context", "someone"), admin()).andExpect(status().isBadRequest());
         postJson("/api/tags/" + code + "/assign", yes, admin()).andExpect(status().isOk())
-                .andExpect(jsonPath("$.tag.assignment.item").value("Keys")).andExpect(jsonPath("$.tag.assignment.context").doesNotExist());
+                .andExpect(jsonPath("$.tag.assignment.item").value("Keys")).andExpect(jsonPath("$.tag.assignment.context").value("end_user"));
+        postJson("/api/tags/" + code + "/assign", Map.of("assign", true, "item", "Keys", "context", "admin_test"), admin())
+                .andExpect(jsonPath("$.tag.assignment.context").value("admin_test"));
         postJson("/api/tags/" + code + "/assign", Map.of("assign", false), admin()).andExpect(jsonPath("$.tag.assignment").doesNotExist());
     }
 
@@ -556,7 +577,7 @@ class ApiFlowTest {
         var generate = Map.of("lines", List.of(Map.of("size", "keychain-3", "qty", 3)));
 
         // the demo admin is the super admin locally
-        getJson("/api/me", admin()).andExpect(jsonPath("$.user.superAdmin").value(true)).andExpect(jsonPath("$.user.canGenerate").value(true));
+        getJson("/api/me", admin()).andExpect(jsonPath("$.user.isAdmin").value(true)).andExpect(jsonPath("$.user.superAdmin").value(true)).andExpect(jsonPath("$.user.canGenerate").value(true));
         getJson("/api/me", helper.session()).andExpect(jsonPath("$.user.superAdmin").value(false)).andExpect(jsonPath("$.user.canGenerate").value(false));
 
         // only the super admin sees the team
@@ -566,7 +587,9 @@ class ApiFlowTest {
 
         // promote: the new admin can generate straight away, and their codes are counted
         postJson("/api/admin/team/" + helper.id(), Map.of("role", "admin"), admin()).andExpect(status().isOk())
-                .andExpect(jsonPath("$.member.role").value("admin")).andExpect(jsonPath("$.member.canGenerate").value(true));
+                .andExpect(jsonPath("$.member.role").value("admin")).andExpect(jsonPath("$.member.isAdmin").value(true))
+                .andExpect(jsonPath("$.member.canGenerate").value(true));
+        getJson("/api/me", helper.session()).andExpect(jsonPath("$.user.isAdmin").value(true)); // the Admin view turns on
         JsonNode made = body(postJson("/api/tags/generate", generate, helper.session()).andExpect(status().isCreated()));
         String batch = made.get("tags").get(0).get("batch").asText();
         JsonNode team = body(getJson("/api/admin/team", admin()).andExpect(status().isOk()));

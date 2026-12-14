@@ -25,7 +25,7 @@ function matches(tag, { q, status, product }) {
   return text.includes(q.trim().toLowerCase());
 }
 
-// Every generated code. Select one or many, then Preview, Print, Assign to Item or Delete.
+// Every generated code. Select one or many, then Preview, Activate, Print, Assign to Item or Delete.
 // The selection lives in Studio so it survives switching sections; onPrint(codes) sends codes to Print Setup.
 export default function InventoryTab({ go, lastBatch, clearBatch, selected, setSelected, onPrint }) {
   const { t } = useTranslation();
@@ -50,6 +50,7 @@ export default function InventoryTab({ go, lastBatch, clearBatch, selected, setS
   // Handlers for one tag, shared by the table rows and the selected-code panel.
   const one = {
     preview: (tag) => setPreviewing([tag.code]),
+    activate: (tag) => actions.activate([tag]),
     print: (tag) => onPrint([tag.code]),
     assign: setAssigning,
     remove: (tag) => setDeleting([tag]),
@@ -58,6 +59,7 @@ export default function InventoryTab({ go, lastBatch, clearBatch, selected, setS
   };
   const many = {
     preview: () => setPreviewing(selected),
+    activate: () => actions.activate(picked),
     print: () => onPrint(selected),
     assign: () => setAssigning(picked[0]),
     remove: () => setDeleting(picked),
@@ -73,7 +75,7 @@ export default function InventoryTab({ go, lastBatch, clearBatch, selected, setS
         <Button variant="gold" onClick={() => go('products')}>{t('studio.inventory.generateBatch')}</Button>
       </StudioHeader>
 
-      {lastBatch && <BatchBanner batch={lastBatch} onPrint={onPrint} onDismiss={clearBatch} />}
+      {lastBatch && <BatchBanner batch={lastBatch} codes={codes} onActivate={actions.activate} onPrint={onPrint} onDismiss={clearBatch} />}
 
       <StatCards count={count} />
 

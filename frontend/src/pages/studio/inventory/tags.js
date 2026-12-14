@@ -1,10 +1,16 @@
 import i18n from '../../../i18n';
-import { designKey, qrFaceOf } from '../../../constants/products';
+import { ASSIGN_CONTEXT_LABELS, designKey, qrFaceOf } from '../../../constants/products';
 
 // Small helpers for showing a tag (one generated code) in QR Inventory.
 
-// Who or what the code is for: the owner's item, else the item the admin assigned, else null.
-export const assignedText = (tag) => (tag.item ? i18n.t('studio.inventory.owner', { name: tag.item.name }) : tag.assignment?.item ?? null);
+// Who or what the code is for: the owner's item, else the item the admin assigned (with its Admin Test / End User
+// context, when it has one), else null.
+export function assignedText(tag) {
+  if (tag.item) return i18n.t('studio.inventory.owner', { name: tag.item.name });
+  const a = tag.assignment;
+  if (!a?.item) return null;
+  return a.context ? i18n.t('studio.inventory.assignedWithContext', { item: a.item, context: ASSIGN_CONTEXT_LABELS[a.context] }) : a.item;
+}
 
 // A code nobody has linked to an item yet (Inactive or Ready). Only these can be deleted.
 export const unclaimed = (tag) => tag.status !== 'active' && !tag.ownerId;

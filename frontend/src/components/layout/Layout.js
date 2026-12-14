@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ROUTES } from '../../constants/routes';
 import useAuth from '../../hooks/useAuth';
 import { Button, Logo, Modal, useError, useToast } from '../common';
+import Icon from '../studio/Icon';
 import AlertsBell from './AlertsBell';
 import ViewSwitch from './ViewSwitch';
 import { InboxProvider, useInbox } from '../../features/messages';
@@ -49,7 +50,7 @@ export default function Layout() {
   );
 
   // The admin Print Studio is a full-screen workspace with its own sidebar and top bar.
-  if (user?.role === 'admin' && pathname === ROUTES.GENERATE) {
+  if (user?.isAdmin && pathname === ROUTES.GENERATE) {
     return (
       <>
         <a className="skip" href="#main">{t('app.nav.skip')}</a>
@@ -70,10 +71,12 @@ export default function Layout() {
               {LINKS.map(([to, label]) => <NavLink key={to} to={to}>{t(`app.nav.${label}`)}{to === ROUTES.MESSAGES && <UnreadBadge />}</NavLink>)}
             </nav>
           )}
-          {user?.role === 'admin' && <ViewSwitch on={false} />}
+          {user?.isAdmin && <ViewSwitch on={false} />}
           {user && <AlertsBell />}
           {user ? (
-            <Button variant="ghost" onClick={() => setConfirmLogout(true)}>{t('app.nav.logOut')}</Button>
+            <Button variant="ghost" className="nav-logout" onClick={() => setConfirmLogout(true)} aria-label={t('app.nav.logOut')}>
+              <Icon name="logout" size={18} /><span className="nav-logout-label">{t('app.nav.logOut')}</span>
+            </Button>
           ) : (
             <Button to={ROUTES.LOGIN} variant="ghost">{t('app.nav.logIn')}</Button>
           )}

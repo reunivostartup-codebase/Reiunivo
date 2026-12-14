@@ -6,7 +6,7 @@ import { formatDate, printedCode } from '../../../utils/qr';
 import { assignedText, lastScanAt, savedFace, unclaimed } from './tags';
 
 // The side panel shown when exactly one code is selected: a large preview, its details and its actions.
-// `act` is { preview, print, assign, remove, close }, each given the tag.
+// `act` is { preview, activate, print, assign, remove, close }, each given the tag.
 export default function SelectedPanel({ tag, design, lostFound, act }) {
   const { t } = useTranslation();
   const scanned = lastScanAt(tag);
@@ -27,6 +27,8 @@ export default function SelectedPanel({ tag, design, lostFound, act }) {
       </dl>
       <div className="panel-actions">
         <button type="button" className="act act--lavender" onClick={() => act.preview(tag)}><Icon name="eye" size={18} /> {t('studio.inventory.preview')}</button>
+        <button type="button" className="act act--turquoise" onClick={() => act.activate(tag)} disabled={tag.status !== 'inactive'}
+          title={tag.status !== 'inactive' ? t('studio.inventory.alreadyActiveHint') : undefined}><Icon name="power" size={18} /> {t('studio.inventory.activate')}</button>
         <button type="button" className="act act--lavender" onClick={() => act.print(tag)}><Icon name="print" size={18} /> {t('studio.inventory.print')}</button>
         <button type="button" className="act act--coral" onClick={() => act.assign(tag)}><Icon name="tag" size={18} /> {t('studio.inventory.assign')}</button>
         <button type="button" className="act act--danger" onClick={() => act.remove(tag)} disabled={!deletable}

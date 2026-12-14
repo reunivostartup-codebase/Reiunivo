@@ -83,6 +83,7 @@ function defaultElements(key, face) {
         deco: deco(g),
         brand: { x: w / 2, y: h * 0.42, s: 7, on: true },
         alert: { x: w / 2, y: h * 0.74, s: 2.8, on: true },
+        graphic: { x: w / 2, y: h * 0.88, s: 7, on: false },
       };
     }
     const qr = 36;
@@ -94,6 +95,7 @@ function defaultElements(key, face) {
       qr: { x: w / 2, y: qrY, s: qr, on: true },
       url: { x: w / 2, y: qrY + qr / 2 + 4.2, s: 3.4, on: true },
       alert: { x: w / 2, y: qrY + qr / 2 + 11, s: 2.4, on: false },
+      graphic: { x: w / 2, y: qrY + qr / 2 + 20, s: 8, on: false },
     };
   }
   // Keychain disc: the QR, short code and text all stay inside the circle.
@@ -108,7 +110,8 @@ function defaultElements(key, face) {
 }
 
 // Defaults for this size, with the admin's saved layout (fractions of the face) on top.
-// Only elements in the defaults exist: anything else in an old saved layout (e.g. the removed graphic) is ignored.
+// Only elements in the defaults exist: anything else in an old saved layout is ignored. The Lost & Found graphic is
+// only offered on the bag tag (stickers and keychain discs are too small for it).
 export function resolveElements(key, face, saved = {}) {
   const { w, h } = faceGeometry(key);
   const base = defaultElements(key, face);
@@ -182,6 +185,7 @@ export function elementBox(id, el, ctx) {
     bw = el.s * 4.2;
     bh = ctx.withMark ? el.s * 3.8 : el.s * 1.2;
   }
+  // The Lost & Found graphic (emoji or uploaded image) fills a square of side s.
   if (id === 'alert') {
     const width = ctx.w * 0.84;
     bw = width;

@@ -138,6 +138,24 @@ describe('login', () => {
     expect(router.state.location.pathname).toBe('/allQRsListed');
   });
 
+  it('the mock admin logs in with isAdmin and superAdmin switched on, so the Print Studio and Team open', async () => {
+    const { ui } = renderApp('/login');
+    await ui.click(await screen.findByRole('button', { name: 'Admin' }));
+    await ui.click(screen.getByRole('button', { name: 'Log in' }));
+    await ui.click(await screen.findByRole('switch', { name: 'Admin view' }));
+    const nav = await screen.findByRole('navigation', { name: 'Print Studio' });
+    expect(within(nav).getByRole('button', { name: 'Team' })).toBeInTheDocument(); // super admin only
+    expect(JSON.parse(localStorage.getItem('rv-user'))).toMatchObject({ isAdmin: true, superAdmin: true });
+  });
+
+  it('the Admin view follows isAdmin from the backend, not the role name', async () => {
+    server.use(http.get('/api/me', () => HttpResponse.json({ user: { ...ADMIN, isAdmin: false, superAdmin: false } })));
+    const { router } = renderApp('/generateQR', { user: { ...ADMIN, isAdmin: false } });
+    expect(await screen.findByRole('heading', { name: 'My tags' })).toBeInTheDocument(); // sent back to the user view
+    expect(router.state.location.pathname).toBe('/allQRsListed');
+    expect(screen.queryByRole('switch', { name: 'Admin view' })).not.toBeInTheDocument();
+  });
+
   it('users see no Admin view switch', async () => {
     renderApp('/allQRsListed', { user: PRIYA });
     await screen.findByRole('heading', { name: 'My tags' });
@@ -402,6 +420,13 @@ describe('activate a tag (/scanQR)', () => {
     expect(await popup()).toHaveTextContent(/already linked to an item/i);
     await closePopup(ui);
 
+    const { tags: [fresh] } = await generateTagsApi([{ size: 'keychain-2', qty: 1 }], 'a1');
+    await ui.clear(code);
+    await ui.type(code, fresh.code); // generated, but not activated by an admin yet
+    await ui.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await popup()).toHaveTextContent(/hasn't been activated/i);
+    await closePopup(ui);
+
     await ui.clear(code);
     await ui.type(code, 'RV 000000005'); // letters and spaces are dropped
     await ui.click(screen.getByRole('button', { name: 'Continue' }));
@@ -656,7 +681,7 @@ describe('QR Print Studio (/generateQR)', () => {
     expect(router.state.location.search).toBe('?tab=products');
   });
 
-  it('generates a mixed batch: every code is Ready to claim with its own 10-character short URL', async () => {
+  it('generates a mixed batch: every code starts Inactive, has its own 10-character short URL, and can be activated at once', async () => {
     const { ui } = studio('products');
     const keychain = await screen.findByRole('region', { name: 'Circular Keychain' });
     await ui.click(within(keychain).getByRole('radio', { name: '3 cm' }));
@@ -671,16 +696,18 @@ describe('QR Print Studio (/generateQR)', () => {
 
     expect(await screen.findByRole('heading', { name: 'QR Inventory' })).toBeInTheDocument();
     expect(screen.getByText(/3 QR codes generated · Batch B-/)).toBeInTheDocument(); // a clear confirmation
-    expect(screen.queryByRole('button', { name: /activate all/i })).not.toBeInTheDocument(); // no admin step
     expect(screen.getByRole('toolbar')).toHaveTextContent(/3 selected/);
     const table = screen.getByRole('table');
-    expect(within(table).getAllByText('Ready').length).toBeGreaterThanOrEqual(3);
+    expect(within(table).getAllByText('Inactive')).toHaveLength(3); // nobody can claim them yet
+    await ui.click(screen.getByRole('button', { name: /activate all 3/i }));
+    expect(await screen.findByText('3 codes activated.', { selector: 'p' })).toBeInTheDocument();
+    expect(within(table).queryByText('Inactive')).not.toBeInTheDocument();
     const shortUrls = within(table).getAllByRole('button', { name: /^copy link for RV-/i });
     expect(shortUrls).toHaveLength(tagData.tags.length + 3);
     shortUrls.forEach((b) => expect(b.textContent).toMatch(/^RV-[2-9A-HJKMNP-Z]{7}$/));
   });
 
-  it('assigns and previews selected codes (no admin Activate step)', async () => {
+  it('activates only the selected codes, assigns one with No / Yes and a context, and previews them', async () => {
     const { tags } = await generateTagsApi([{ size: 'sticker-circle-2.5', qty: 2 }], 'a1');
     const { ui } = studio('inventory');
     await screen.findByRole('table');
@@ -688,16 +715,25 @@ describe('QR Print Studio (/generateQR)', () => {
     await ui.click(within(rowOf(tags[1].code)).getByRole('checkbox'));
     expect(screen.getByRole('button', { name: /^assign to item/i })).toBeDisabled(); // one code protects one item
 
-    expect(screen.queryByRole('button', { name: /^activate \(/i })).not.toBeInTheDocument();
-    expect(within(rowOf(tags[0].code)).getByText('Ready')).toBeInTheDocument(); // claimable straight away
-
+    expect(within(rowOf(tags[0].code)).getByText('Inactive')).toBeInTheDocument();
     await ui.click(within(rowOf(tags[1].code)).getByRole('checkbox'));
+    await ui.click(screen.getByRole('button', { name: 'Activate (1)' })); // only the selected code
+    expect(await screen.findByText('1 code activated.', { selector: 'p' })).toBeInTheDocument();
+    expect(within(rowOf(tags[0].code)).getByText('Ready')).toBeInTheDocument();
+    expect(within(rowOf(tags[1].code)).getByText('Inactive')).toBeInTheDocument(); // not silently activated
+
     await ui.click(screen.getByRole('button', { name: /^assign to item/i }));
     const dialog = screen.getByRole('dialog', { name: /assign rv-/i });
-    expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument(); // just the item, nothing else to choose
+    expect(within(dialog).getByRole('radio', { name: 'No' })).toBeChecked();
+    expect(within(dialog).queryByLabelText('Item')).not.toBeInTheDocument();
+    await ui.click(within(dialog).getByRole('radio', { name: 'Yes' }));
     await ui.selectOptions(within(dialog).getByLabelText('Item'), 'Keys');
     await ui.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(await within(rowOf(tags[0].code)).findByText('Keys')).toBeInTheDocument();
+    expect(within(dialog).getByText('Choose Admin Test or End User.')).toBeInTheDocument(); // Yes needs a context
+    expect(within(dialog).queryByRole('option', { name: '' })).not.toBeInTheDocument(); // no blank 20th category
+    await ui.click(within(dialog).getByRole('radio', { name: 'End User' }));
+    await ui.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(rowOf(tags[0].code)).findByText('Keys · End User')).toBeInTheDocument();
 
     await ui.click(screen.getByRole('button', { name: /^preview \(/i }));
     const preview = screen.getByRole('dialog', { name: /preview rv-/i });
@@ -832,22 +868,38 @@ describe('QR Print Studio (/generateQR)', () => {
     expect(screen.queryByRole('button', { name: 'Team' })).not.toBeInTheDocument();
   });
 
-  it('has no Lost & Found section any more, and finders still get the default thank-you', async () => {
-    const { unmount } = studio('lostfound'); // an old link falls back to a section that exists
-    expect(await screen.findByRole('navigation', { name: 'Print Studio' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Lost & Found' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Thank-you heading')).not.toBeInTheDocument();
+  it('Lost & Found is its own tab: edits show in both live previews, and finders see the saved thank-you', async () => {
+    const { ui, unmount } = studio('lostfound');
+    const nav = await screen.findByRole('navigation', { name: 'Print Studio' });
+    expect(within(nav).getByRole('button', { name: 'Lost & Found' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('button', { name: 'Design Studio' })).toBeInTheDocument(); // a separate tab
+
+    const heading = screen.getByLabelText('Thank-you heading');
+    await ui.clear(heading);
+    await ui.type(heading, 'You are a star!');
+    expect(within(screen.getByRole('region', { name: /live preview · finder/i })).getByText('You are a star!')).toBeInTheDocument();
+
+    const qr = screen.getByLabelText('QR size'); // typed value and slider share one state
+    await ui.clear(qr);
+    await ui.type(qr, '40');
+    expect(screen.getByRole('slider', { name: 'QR size slider' })).toHaveValue('40');
+    await ui.clear(screen.getByLabelText('Graphic size'));
+    await ui.type(screen.getByLabelText('Graphic size'), '25');
+    expect(await screen.findByText(/past the cut line/i)).toBeInTheDocument(); // a warning, not silent clipping
+
+    await ui.click(screen.getByRole('button', { name: 'Save Lost & Found' }));
+    expect(await screen.findByText(/lost & found saved/i)).toBeInTheDocument();
     unmount();
 
     localStorage.removeItem('rv-user'); // logged out
     renderApp('/scanFoundQr/RV-000000002');
-    expect(await screen.findByRole('heading', { name: 'Thank you for being so kind!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'You are a star!' })).toBeInTheDocument();
     await scanSaved();
   });
 
   it('sends the admin to log in again when the server has ended the session, then back to the same tab', async () => {
     server.use(http.post('/api/tags/generate', () => HttpResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 }), { once: true }));
-    server.use(http.post('/api/login', () => HttpResponse.json({ user: { id: 'a1', name: 'Reunivo Team', email: 'admin@reunivo.app', role: 'admin' } })));
+    server.use(http.post('/api/login', () => HttpResponse.json({ user: { id: 'a1', name: 'Reunivo Team', email: 'admin@reunivo.app', role: 'admin', isAdmin: true, superAdmin: true } })));
     const { ui, router } = studio('products');
     await ui.click(within(await screen.findByRole('region', { name: 'QR Code Sticker' })).getByRole('button', { name: 'Add to batch' }));
     await ui.click(screen.getByRole('button', { name: /generate 100 qr codes/i }));
