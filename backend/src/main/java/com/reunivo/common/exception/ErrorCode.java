@@ -47,7 +47,12 @@ public enum ErrorCode {
     INVALID_SENDER(HttpStatus.BAD_REQUEST),
     UNKNOWN_THREAD(HttpStatus.BAD_REQUEST),
 
-    INVALID_LOCATION(HttpStatus.BAD_REQUEST);
+    INVALID_LOCATION(HttpStatus.BAD_REQUEST),
+
+    /** Masked calling isn't set up on this server, or the owner has no mobile number to connect to. */
+    CALLING_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
+    /** The calling provider refused or failed to start the call. */
+    CALL_FAILED(HttpStatus.BAD_GATEWAY);
 
     private final HttpStatus status;
 

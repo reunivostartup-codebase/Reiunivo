@@ -17,3 +17,5 @@ spring:
 rv:
   seed-demo-data: true
   super-admin-email: admin@reunivo.app   # the demo admin manages the others locally
+  calling:
+    provider: log                        # Call (Masked) works on a laptop, but only writes a log line

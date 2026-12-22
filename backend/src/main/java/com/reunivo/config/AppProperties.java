@@ -14,7 +14,32 @@ public record AppProperties(
         @DefaultValue RateLimits rateLimit,
         @DefaultValue Admin admin,
         @DefaultValue("") String superAdminEmail,
-        @DefaultValue Push push) {
+        @DefaultValue Push push,
+        @DefaultValue Calling calling) {
+
+    /**
+     * Masked calls between a finder and an owner. provider: "none" (off), "log" (pretends to connect and only logs:
+     * for local runs) or "exotel" (a real bridged call through Exotel; both people see only the Exotel number).
+     */
+    public record Calling(
+            @DefaultValue("none") String provider,
+            @DefaultValue("600") int timeLimitSeconds,
+            @DefaultValue Exotel exotel) {
+    }
+
+    /** Exotel account settings (Exotel dashboard, API settings). callerId is the ExoPhone (virtual number) both sides see. */
+    public record Exotel(
+            @DefaultValue("") String sid,
+            @DefaultValue("") String apiKey,
+            @DefaultValue("") String apiToken,
+            @DefaultValue("api.exotel.com") String subdomain,
+            @DefaultValue("") String callerId) {
+
+        /** True when every value needed to place a call is set. */
+        public boolean isConfigured() {
+            return !sid.isBlank() && !apiKey.isBlank() && !apiToken.isBlank() && !subdomain.isBlank() && !callerId.isBlank();
+        }
+    }
 
     /** Web Push (scan alerts). The VAPID key pair (base64url) and a contact address push services may use. */
     public record Push(

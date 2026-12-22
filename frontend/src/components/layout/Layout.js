@@ -60,6 +60,17 @@ export default function Layout() {
     );
   }
 
+  // A scanned tag's finder page is a full-screen chat with its own top bar (brand, Call, Report Found, menu),
+  // like a messaging app: no site header or footer around it.
+  if (pathname.startsWith(`${ROUTES.SCAN_FOUND}/`)) {
+    return (
+      <>
+        <a className="skip" href="#main">{t('app.nav.skip')}</a>
+        <main id="main" className="scan-shell"><Suspense fallback={null}><Outlet /></Suspense></main>
+      </>
+    );
+  }
+
   const page = (
     <>
       <a className="skip" href="#main">{t('app.nav.skip')}</a>

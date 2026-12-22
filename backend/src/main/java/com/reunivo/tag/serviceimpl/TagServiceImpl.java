@@ -37,7 +37,7 @@ public class TagServiceImpl implements TagService {
     public static final List<String> CATEGORIES = List.of(
             "Mobile phones", "Earbuds", "Laptops", "Chargers and adapters", "Power banks", "Water bottles", "Backpacks",
             "Wallets", "Keys", "Suitcases", "Lunch boxes", "Headphones", "Tablets", "Travel pouches", "Cameras", "Diary",
-            "Side Bag", "Purse", "Stationery Pouch", "Other");
+            "Side Bag", "Purse", "Stationery Pouch", "Helmets", "Other");
     private static final Set<String> OLD_CATEGORIES = Set.of("Wallet", "Bag", "Phone", "Laptop", "Luggage", "Pet");
     /** Product and size keys. Must match frontend/src/constants/products.js. */
     private static final Pattern SIZE = Pattern.compile(

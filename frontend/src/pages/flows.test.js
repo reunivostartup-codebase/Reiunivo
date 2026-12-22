@@ -561,101 +561,123 @@ describe('finder (/scanFoundQr)', () => {
     expect(router.state.location.pathname).toBe('/scanFoundQr/RV-123456789');
   });
 
-  it('welcomes the finder with a thank-you, then the owner starter messages appear one by one', async () => {
-    renderApp('/scanFoundQr/RV-000000002');
-    expect(await screen.findByRole('heading', { name: /thank you for being so kind/i })).toBeInTheDocument();
-    expect(await screen.findByText(/thank you so much for scanning my tag/i)).toBeInTheDocument();
-    expect(screen.queryByText(/could you tell me where you found it/i)).not.toBeInTheDocument();
-    expect(await screen.findByText(/could you tell me where you found it/i, {}, { timeout: 4000 })).toBeInTheDocument();
-    await scanSaved();
+  const introGone = () => waitFor(() => expect(screen.queryByText('Thank you for scanning!', { selector: 'h1' })).not.toBeInTheDocument(), { timeout: 4000 });
+
+  it('shows an item-specific thank-you for about 2.5 s, then the chat by itself (no Continue button)', async () => {
+    const { container } = renderApp('/scanFoundQr/RV-000000001'); // House keys
+    expect(await screen.findByRole('heading', { name: 'Thank you for scanning!' })).toBeInTheDocument();
+    expect(container.querySelector('.scan-intro .item-art--keys')).not.toBeNull(); // the keys illustration, not a generic one
+    expect(within(container.querySelector('.scan-intro')).getByText('House keys')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /continue/i })).not.toBeInTheDocument();
+    // The chat page is already there underneath while the intro plays.
+    expect(screen.getByRole('heading', { name: 'House keys' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Message')).toBeInTheDocument();
+
+    const started = Date.now();
+    await introGone();
+    expect(Date.now() - started).toBeLessThan(3200);
+    expect(await screen.findByText(/thank you so much for scanning my tag/i)).toBeInTheDocument(); // owner's automatic message
+    expect(screen.getByRole('button', { name: /call \(masked\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /report found/i })).toHaveClass('btn-found--pulse');
+    expect(screen.getByText(/your number is hidden/i)).toBeInTheDocument();
+    await scanSaved('RV-000000001');
   }, 10000);
 
-  it('prefills a ready-made message the finder sends with one tap, with a typed place', async () => {
-    const { ui } = renderApp('/scanFoundQr/RV-000000002');
-    const message = await screen.findByLabelText('Your message');
-    expect(message.value).toMatch(/I found your Black travel backpack/);
-    await ui.type(screen.getByLabelText(/your first name/i), 'Meera');
-    await ui.type(screen.getByLabelText(/or type the place/i), 'Library desk');
-    await ui.click(screen.getByRole('button', { name: /send to owner/i }));
-    expect(screen.getByRole('heading', { name: /owner has been told/i })).toBeInTheDocument();
-    await vi.waitFor(async () => {
-      const events = (await getTagsApi()).tags.find((t) => t.code === 'RV-000000002').events;
-      expect(events.find((e) => e.type === 'message')).toMatchObject({ finder: 'Meera', place: 'Library desk' });
-    });
+  it('uses the neutral tag illustration for items without their own', async () => {
+    const { container } = renderApp('/scanFoundQr/RV-000000002'); // category "Bag"
+    await screen.findByRole('heading', { name: 'Thank you for scanning!' });
+    expect(container.querySelector('.scan-intro .item-art--tag')).not.toBeNull();
+    await scanSaved();
   });
 
-  it('opens an in-app chat through the API: the finder writes and keeps chatting', async () => {
+  it('sends a Quick Message with one tap, as a normal finder message, and the owner replies', async () => {
     const { ui } = renderApp('/scanFoundQr/RV-000000002');
-    await ui.click(await screen.findByRole('button', { name: /send to owner/i }));
-    expect(await screen.findByText(/I found your Black travel backpack/, {}, { timeout: 3000 })).toBeInTheDocument();
-    expect(await screen.findByText('Live')).toBeInTheDocument();
-
-    await ui.type(screen.getByLabelText('Message'), 'I am here now');
-    await ui.click(screen.getByRole('button', { name: /^send$/i }));
-    expect(await screen.findByText('I am here now')).toBeInTheDocument();
-  }, 15000);
-
-  it('gets a reply from the mock API after the finder writes', async () => {
-    const { ui } = renderApp('/scanFoundQr/RV-000000002');
-    await ui.click(await screen.findByRole('button', { name: /send to owner/i }));
+    await ui.click(await screen.findByRole('button', { name: /when can we meet\?/i }));
+    expect(await screen.findByText('When can we meet?', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Message')).toHaveValue(''); // sent, not copied into the box
     expect(await screen.findByText(/thank you so much, you are a star/i, {}, { timeout: 8000 })).toBeInTheDocument();
   }, 15000);
 
-  describe('location', () => {
-    const at = { coords: { latitude: 28.613939, longitude: 77.209021 } };
-    const capture = () => {
-      const bodies = [];
-      server.use(http.post('/api/sendlocation', async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json({ ok: true }, { status: 201 }); }));
-      return bodies;
-    };
+  it('sends a typed message, and keeps the text when sending fails', async () => {
+    const { ui } = renderApp('/scanFoundQr/RV-000000002');
+    await ui.type(await screen.findByLabelText('Message'), 'I am here now');
+    await ui.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('I am here now', { selector: 'p' })).toBeInTheDocument();
 
-    it('is never asked for when a page opens', async () => {
-      const getCurrentPosition = vi.fn();
+    server.use(http.post('/api/chats/:code/messages', () => HttpResponse.json({ code: 'GENERIC_ERROR' }, { status: 500 }), { once: true }));
+    await ui.type(screen.getByLabelText('Message'), 'Second try');
+    await ui.click(screen.getByRole('button', { name: 'Send' }));
+    await popup();
+    await closePopup(ui);
+    expect(screen.getByLabelText('Message')).toHaveValue('Second try');
+  }, 10000);
+
+  describe('Report Found', () => {
+    const at = { coords: { latitude: 28.613939, longitude: 77.209021, accuracy: 18 } };
+
+    it('asks for location only after the tap, sends it once, and tells the owner in the chat', async () => {
+      const getCurrentPosition = vi.fn((ok) => ok(at));
       vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } });
-      try {
-        const { unmount } = renderApp('/scanFoundQr');
-        await screen.findByLabelText('Tag code');
-        unmount();
-        renderApp('/scanFoundQr/RV-000000002');
-        await screen.findByRole('heading', { name: /black travel backpack/i });
-        await scanSaved();
-        expect(getCurrentPosition).not.toHaveBeenCalled();
-      } finally { vi.unstubAllGlobals(); }
-    });
-
-    it('is asked for only when the finder presses Share my location, and goes with the report', async () => {
-      vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition: (ok) => ok(at) } });
-      const bodies = capture();
+      const bodies = [];
+      server.events.on('request:start', async ({ request }) => { if (request.url.endsWith('/report')) bodies.push(await request.clone().json()); });
       try {
         const { ui } = renderApp('/scanFoundQr/RV-000000002');
-        await ui.click(await screen.findByRole('button', { name: /share my location/i }));
-        expect(await screen.findByText(/location added: near 28.6139, 77.2090/i)).toBeInTheDocument();
-        await vi.waitFor(() => expect(bodies).toEqual([{ code: 'RV-000000002', lat: 28.6139, lng: 77.209 }]));
-        await ui.click(screen.getByRole('button', { name: /send to owner/i }));
+        const button = await screen.findByRole('button', { name: /report found/i });
+        await scanSaved();
+        expect(getCurrentPosition).not.toHaveBeenCalled(); // never on page load
+        await ui.click(button);
+        expect(await screen.findByRole('button', { name: /owner notified/i })).not.toHaveClass('btn-found--pulse');
+        expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+        expect(bodies).toEqual([expect.objectContaining({ lat: 28.6139, lng: 77.209, accuracy: 18 })]);
+        const link = await screen.findByRole('link', { name: 'https://maps.google.com/?q=28.6139,77.2090' });
+        expect(link.closest('p')).toHaveTextContent('📍 I found your Black travel backpack. My current location:');
         await vi.waitFor(async () => {
           const events = (await getTagsApi()).tags.find((t) => t.code === 'RV-000000002').events;
           expect(events.find((e) => e.type === 'message')).toMatchObject({ place: 'Near 28.6139, 77.2090' });
         });
-      } finally { vi.unstubAllGlobals(); }
+      } finally { vi.unstubAllGlobals(); server.events.removeAllListeners(); }
     });
 
-    it('offers typing the place when the finder refuses, and sends no position', async () => {
+    it('offers typing the place when location is refused, and sends no position', async () => {
       vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition: (_ok, no) => no({ code: 1 }) } });
-      const bodies = capture();
       try {
         const { ui } = renderApp('/scanFoundQr/RV-000000002');
-        await ui.click(await screen.findByRole('button', { name: /share my location/i }));
-        expect(await screen.findByText(/type the place instead/i)).toBeInTheDocument();
-        expect(screen.getByLabelText(/or type the place/i)).toBeInTheDocument();
-        expect(bodies).toEqual([]);
-        await scanSaved();
+        await ui.click(await screen.findByRole('button', { name: /report found/i }));
+        const sheet = await screen.findByRole('dialog', { name: 'Where is the item?' });
+        await ui.type(within(sheet).getByLabelText('Place'), 'Library desk');
+        await ui.click(within(sheet).getByRole('button', { name: 'Notify owner' }));
+        expect(await screen.findByText(/I'm at: Library desk/)).toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /owner notified/i })).toBeInTheDocument();
       } finally { vi.unstubAllGlobals(); }
     });
+  });
+
+  it('Call (Masked) asks for the finder\'s number, checks it, and connects without showing numbers', async () => {
+    const { ui } = renderApp('/scanFoundQr/RV-000000002');
+    await ui.click(await screen.findByRole('button', { name: /call \(masked\)/i }));
+    const sheet = screen.getByRole('dialog', { name: 'Call the owner' });
+    await ui.type(within(sheet).getByLabelText('Your mobile number'), '12345');
+    await ui.click(within(sheet).getByRole('button', { name: 'Call me now' }));
+    expect(within(sheet).getByText(/10-digit/)).toBeInTheDocument();
+    await ui.clear(within(sheet).getByLabelText('Your mobile number'));
+    await ui.type(within(sheet).getByLabelText('Your mobile number'), '+91 98765 43210');
+    await ui.click(within(sheet).getByRole('button', { name: 'Call me now' }));
+    expect(await within(sheet).findByText(/your phone will ring/i)).toBeInTheDocument();
+  });
+
+  it('explains when calling is not available', async () => {
+    const backpack = { code: 'RV-000000002', status: 'active', item: { name: 'Black travel backpack', category: 'Bag', note: '' }, events: [] };
+    server.use(http.get('/api/found/:code', () => HttpResponse.json({ tag: backpack, visual: 'tag', canCall: false })));
+    const { ui } = renderApp('/scanFoundQr/RV-000000002');
+    await ui.click(await screen.findByRole('button', { name: /call \(masked\)/i }));
+    expect(screen.getByRole('dialog', { name: 'Call the owner' })).toHaveTextContent(/calling isn't available/i);
   });
 
   it('records a scan only for strangers, not when the owner previews', async () => {
     const { ui } = renderApp('/scanFoundQr/RV-000000002', { user: PRIYA });
     await screen.findByRole('heading', { name: /black travel backpack/i });
+    await ui.click(screen.getByText('⋮'));
     await ui.click(screen.getByRole('link', { name: /my tags/i }));
     expect(await screen.findByRole('link', { name: /black travel backpack/i })).not.toHaveTextContent(/scanned/i);
   });

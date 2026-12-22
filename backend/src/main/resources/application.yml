@@ -61,6 +61,17 @@ rv:
     email: ${RV_ADMIN_EMAIL:}
     mobile: ${RV_ADMIN_MOBILE:}
     password: ${RV_ADMIN_PASSWORD:}
+  # Call (Masked) on the finder page. none = off (the button explains calling isn't available), log = local runs only
+  # (no phone rings), exotel = real bridged calls through Exotel; both people only ever see the ExoPhone number.
+  calling:
+    provider: ${RV_CALLING_PROVIDER:none}
+    time-limit-seconds: ${RV_CALL_TIME_LIMIT:600}
+    exotel:
+      sid: ${RV_EXOTEL_SID:}
+      api-key: ${RV_EXOTEL_API_KEY:}
+      api-token: ${RV_EXOTEL_API_TOKEN:}
+      subdomain: ${RV_EXOTEL_SUBDOMAIN:api.exotel.com}   # api.in.exotel.com for the Mumbai cluster
+      caller-id: ${RV_EXOTEL_CALLER_ID:}                 # the ExoPhone (virtual number)
   rate-limit:
     login-attempts: 10       # per email or mobile, per 15 minutes
     chat-messages: 30        # per person, per minute

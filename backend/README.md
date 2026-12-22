@@ -40,6 +40,8 @@ cd frontend && npm install && npm run dev:api
 
 **Demo logins** (the `local` profile creates them): `priya@demo.com` / `demo123`, `rahul@demo.com` / `demo123`, admin `admin@reunivo.app` / `admin123`.
 
+**Masked calling:** `RV_CALLING_PROVIDER` = `none` (default, off), `log` (the `local` profile: logs instead of ringing) or `exotel` with `RV_EXOTEL_SID`, `RV_EXOTEL_API_KEY`, `RV_EXOTEL_API_TOKEN`, `RV_EXOTEL_CALLER_ID` (the ExoPhone) and optionally `RV_EXOTEL_SUBDOMAIN` (`api.in.exotel.com` for Mumbai) and `RV_CALL_TIME_LIMIT` (seconds, default 600).
+
 **Run against Neon:** set `DB_URL`, `DB_USER`, `DB_PASSWORD` and start without the `local` profile. Step by step: section 7.
 
 ---
@@ -145,7 +147,9 @@ Every error answers `{ "code": "SOME_CODE" }`. The website turns each code into 
 | `POST /api/tags/activate` | user | `{ code, item: { name, category, note } }` → `{ tag }` (the owner is always you) |
 | `POST /api/tags/{code}/update` | the owner | `{ item }` → `{ tag }` (reuse the tag for another item) |
 | `POST /api/tags/{code}/events` | anyone | `{ event: { type: scan or message, place, finder, text } }` → `{ ok }` |
-| `GET /api/found/{code}` | anyone | → `{ tag }` for the public finder page: item and note only |
+| `GET /api/found/{code}` | anyone | → `{ tag, visual, canCall }` for the public finder page: item and note only. `visual` is the item illustration (`keys`, `pouch`, `helmet`, `charger`, `power_bank`, `bottle` or `tag`), from a fixed category map; `canCall` = masked calling is set up and the owner has a mobile |
+| `POST /api/found/{code}/report` | anyone | Report Found. `{ finderId, name?, lat, lng, accuracy? }` or `{ finderId, name?, place }` → 201 `{ message }`: a finder chat message with a map link (or the typed place), a push alert and an activity entry for the owner; the location table keeps it rounded to 2 decimals. 400 `INVALID_LOCATION` / `INVALID_FINDER`, 404 for unlinked tags. 10 per address per 10 min |
+| `POST /api/found/{code}/call` | anyone | Call (Masked). `{ finderId, phone }` → 202 `{ status: "connecting" }`: the provider rings the finder, then the owner; neither number is shown or stored. 400 `INVALID_MOBILE`, 503 `CALLING_UNAVAILABLE`, 502 `CALL_FAILED`, 429 (5 per address / 3 per finder per 10 min, 10 per tag per hour) |
 | `GET /api/chats/{code}?finderId=...` | a finder | → `{ messages }`: only that finder's own conversation |
 | `GET /api/chats/{code}` | the owner | → `{ messages }`: every conversation, with thread ids |
 | `POST /api/chats/{code}/messages` | finder or owner | `{ from, finderId or to, name, text }` → 201 `{ message }` |

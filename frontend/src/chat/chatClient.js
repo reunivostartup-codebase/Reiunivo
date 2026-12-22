@@ -1,7 +1,7 @@
 import { createApiTransport } from './apiTransport';
 
 // One chat API for the UI. Messages go through our own API (src/services/apiCalls.js), never a third-party service.
-// A transport is (opts, emit) => ({ send({text, name, to}), close() }) and emits:
+// A transport is (opts, emit) => ({ send({text, name, to}) -> Promise<boolean>, refresh(), close() }) and emits:
 //   { type: 'history', messages }, { type: 'message', message }, { type: 'status', mode }
 
 /** @param {{code: string, role: 'finder'|'owner', finderId?: string, userId?: string}} opts */
@@ -16,7 +16,8 @@ export function openChat(opts) {
       if (!started) { started = true; transport = createApiTransport(opts, emit); }
       return () => subs.delete(fn);
     },
-    send: (msg) => transport?.send(msg),
+    send: (msg) => transport?.send(msg) ?? Promise.resolve(false), // resolves true once the server saved it
+    refresh: () => transport?.refresh?.(),
     close() { closed = true; transport?.close(); },
   };
 }

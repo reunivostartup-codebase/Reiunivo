@@ -456,6 +456,101 @@ class ApiFlowTest {
         getJson("/api/found/RV-12", null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("TAG_NOT_FOUND"));
     }
 
+    // ---- Report Found, masked calls and the item illustration ------------------------------------------------
+
+    /** A finder's POST from its own address, so these tests never share a rate-limit counter with others. */
+    private ResultActions postFrom(String address, String url, Object body) throws Exception {
+        return mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))
+                .with(request -> {
+                    request.setRemoteAddr(address);
+                    return request;
+                }));
+    }
+
+    private String activeTagWithCategory(Account owner, String name, String category) throws Exception {
+        String code = newUnassignedTag();
+        postJson("/api/tags/activate", Map.of("code", code, "item", Map.of("name", name, "category", category)), owner.session()).andExpect(status().isOk());
+        return code;
+    }
+
+    @Test
+    void theFinderPageNamesTheItemIllustrationAndWhetherCallingWorks() throws Exception {
+        Account owner = newUser();
+        getJson("/api/found/" + activeTagWithCategory(owner, "Home Keys", "Keys"), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tag.item.name").value("Home Keys"))
+                .andExpect(jsonPath("$.tag.item.category").value("Keys"))
+                .andExpect(jsonPath("$.visual").value("keys"))
+                .andExpect(jsonPath("$.canCall").value(true)); // the local profile logs calls instead of ringing
+        getJson("/api/found/" + activeTagWithCategory(owner, "Bike helmet", "Helmets"), null).andExpect(jsonPath("$.visual").value("helmet"));
+        getJson("/api/found/" + activeTagWithCategory(owner, "Gym bottle", "Water bottles"), null).andExpect(jsonPath("$.visual").value("bottle"));
+        getJson("/api/found/" + activeTagFor(owner), null).andExpect(jsonPath("$.visual").value("tag")); // Backpacks: the neutral tag
+        getJson("/api/found/" + newUnassignedTag(), null).andExpect(jsonPath("$.visual").value("tag")).andExpect(jsonPath("$.canCall").value(false));
+    }
+
+    @Test
+    void reportFoundTellsTheOwnerWhereTheItemIs() throws Exception {
+        Account owner = newUser();
+        String code = activeTagWithCategory(owner, "Home Keys", "Keys");
+        String finder = "finder-report-" + COUNTER.incrementAndGet();
+        long before = locations.count();
+
+        JsonNode sent = body(postFrom("10.9.0.1", "/api/found/" + code + "/report",
+                Map.of("finderId", finder, "name", "Meera", "lat", 28.613939, "lng", 77.209021, "accuracy", 23.4))
+                .andExpect(status().isCreated()));
+        String text = sent.at("/message/text").asText();
+        assertEquals("finder", sent.at("/message/from").asText());
+        assertEquals("📍 I found your Home Keys. My current location: https://maps.google.com/?q=28.6139,77.2090 (within about 20 m)", text);
+
+        // The owner sees it in their chat with this finder, and in the tag's activity. The stored location is rounded.
+        JsonNode ownerView = body(getJson("/api/chats/" + code, owner.session()).andExpect(status().isOk()));
+        assertEquals(text, ownerView.at("/messages/0/text").asText());
+        assertEquals(before + 1, locations.count());
+        assertEquals(28.61, locations.findLatest(1).get(0).lat());
+        JsonNode event = tagInList(owner.session(), code).get("events").get(0);
+        assertEquals("message", event.get("type").asText());
+        assertEquals("Near 28.6139, 77.2090", event.get("place").asText());
+        assertEquals("Meera", event.get("finder").asText());
+
+        // Location refused: a typed place works instead, and no position is stored.
+        postFrom("10.9.0.1", "/api/found/" + code + "/report", Map.of("finderId", finder, "place", "Metro Gate 3"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.message.text").value("📍 I found your Home Keys. I'm at: Metro Gate 3"));
+        assertEquals(before + 1, locations.count());
+        body(getJson("/api/chats/" + code + "?finderId=" + finder, null)).get("messages").forEach(m -> assertEquals("finder", m.get("from").asText()));
+
+        postFrom("10.9.0.2", "/api/found/" + code + "/report", Map.of("finderId", finder, "place", "  ")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_LOCATION"));
+        postFrom("10.9.0.2", "/api/found/" + code + "/report", Map.of("finderId", finder, "lat", 200, "lng", 1, "place", "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_LOCATION"));
+        postFrom("10.9.0.2", "/api/found/" + code + "/report", Map.of("finderId", "bad", "place", "Desk")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_FINDER"));
+        postFrom("10.9.0.2", "/api/found/" + newUnassignedTag() + "/report", Map.of("finderId", finder, "place", "Desk")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("TAG_NOT_FOUND"));
+        assertEquals(before + 1, locations.count());
+    }
+
+    @Test
+    void maskedCallsNeedAValidNumberAndNeverShowTheOwnersNumber() throws Exception {
+        Account owner = newUser();
+        String code = activeTagFor(owner);
+        String finder = "finder-call-" + COUNTER.incrementAndGet();
+
+        String answer = postFrom("10.9.1.1", "/api/found/" + code + "/call", Map.of("finderId", finder, "phone", "+91 98765-43210"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("connecting"))
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(answer.contains(owner.mobile()));
+        assertFalse(body(getJson("/api/found/" + code, null)).toString().contains(owner.mobile()));
+
+        postFrom("10.9.1.2", "/api/found/" + code + "/call", Map.of("finderId", finder, "phone", "12345")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MOBILE"));
+        postFrom("10.9.1.2", "/api/found/" + code + "/call", Map.of("finderId", finder, "phone", owner.mobile())).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MOBILE"));
+        postFrom("10.9.1.2", "/api/found/" + code + "/call", Map.of("finderId", "x", "phone", "9876543210")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_FINDER"));
+        postFrom("10.9.1.3", "/api/found/" + newUnassignedTag() + "/call", Map.of("finderId", finder, "phone", "9876543210")).andExpect(status().isNotFound());
+
+        // A finder can't use the button to ring an owner over and over.
+        for (int i = 0; i < 2; i++) {
+            postFrom("10.9.1.4", "/api/found/" + code + "/call", Map.of("finderId", finder, "phone", "9876543210")).andExpect(status().isAccepted());
+        }
+        postFrom("10.9.1.5", "/api/found/" + code + "/call", Map.of("finderId", finder, "phone", "9876543210")).andExpect(status().isTooManyRequests());
+    }
+
     @Test
     void findersScansAndMessagesReachTheOwnersActivity() throws Exception {
         Account owner = newUser();

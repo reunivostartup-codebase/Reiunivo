@@ -92,7 +92,8 @@
       "send": "Send",
       "you": "You",
       "today": "Today",
-      "yesterday": "Yesterday"
+      "yesterday": "Yesterday",
+      "sent": "Sent"
     },
     "alerts": {
       "label": "Scan alerts",
@@ -367,12 +368,12 @@
       "shareTitle": "Found: {{item}}"
     },
     "defaults": {
-      "thankTitle": "Thank you for being so kind!",
+      "thankTitle": "Thank you for scanning!",
       "thankText": "You just helped something find its way home. The owner has been told their tag was scanned.",
       "alertMessage": "If found, please scan me. My owner is notified instantly.",
       "starter1": "Hi! Thank you so much for scanning my tag. 🙏",
       "starter2": "It means a lot that you stopped to help. Could you tell me where you found it?",
-      "starter3": "You can tap the ready-made message below to send me the details. Your number stays private.",
+      "starter3": "Tap a quick message below or type your own. Your number stays private.",
       "starter4": "Is it somewhere safe right now? I can come and collect it, or we can pick a place that's easy for you.",
       "finderTemplate": "Hi! I found your {item}. It's safe with me right now. Where would you like to collect it?"
     },
@@ -381,6 +382,61 @@
       "a3": "A3 (297 x 420 mm)",
       "letter": "US Letter (216 x 279 mm)",
       "sra3": "SRA3 (320 x 450 mm)"
+    },
+    "scan": {
+      "tagline": "Lost & Found, Reunited.",
+      "thanks": "Thank you for scanning!",
+      "youFound": "You found a tagged item.",
+      "more": "More options",
+      "addName": "Add your first name",
+      "nameSet": "Your name: {{name}}",
+      "nameTitle": "Your first name",
+      "saveName": "Save",
+      "another": "Look up another tag",
+      "call": "Call (Masked)",
+      "callHelp": "Talk safely. Your number stays private.",
+      "found": {
+        "report": "Report Found",
+        "locating": "Finding you…",
+        "sending": "Notifying…",
+        "sent": "Owner notified"
+      },
+      "foundHelp": "Notify owner with your current location.",
+      "sending": "Notifying…",
+      "lost": "The owner is looking for this. They reported it lost on {{date}}.",
+      "ownerNote": "Note from the owner",
+      "placeholder": "Type a message...",
+      "privateTitle": "Private & Safe",
+      "privateText": "Your number is hidden. You can chat, call and share location securely through Reunivo."
+    },
+    "quick": {
+      "title": "Quick Messages",
+      "hint": "Tap a message to send it instantly.",
+      "found": "I found your item.",
+      "meet": "When can we meet?",
+      "safe": "The item is safe with me.",
+      "sent": "Message sent"
+    },
+    "call": {
+      "title": "Call the owner",
+      "how": "Reunivo calls your phone first, then connects you to the owner. Neither of you sees the other's number.",
+      "phoneLabel": "Your mobile number",
+      "privacy": "Your number is only used to place this call. The owner never sees it.",
+      "badNumber": "Enter a 10-digit Indian mobile number.",
+      "callNow": "Call me now",
+      "connecting": "Connecting…",
+      "ringing": "Your phone will ring in a moment from a Reunivo number. Answer it and we'll connect you to the owner.",
+      "ok": "OK",
+      "cancel": "Cancel",
+      "unavailable": "Calling isn't available for this item right now. Send the owner a message instead: they are notified straight away.",
+      "useChat": "Back to chat"
+    },
+    "place": {
+      "title": "Where is the item?",
+      "text": "We couldn't get your location. Type where the item is and we'll tell the owner.",
+      "label": "Place",
+      "placeholder": "e.g. Café counter, Gate 3 of the metro",
+      "send": "Notify owner"
     }
   },
   "studio": {
@@ -924,6 +980,8 @@
     "UNKNOWN_THREAD": "That conversation no longer exists. Reload the page and try again.",
     "TAG_INACTIVE": "This tag hasn't been activated by Reunivo yet. Please try again later, or contact support.",
     "INVALID_ASSIGN_CONTEXT": "Choose who this code is for: Admin Test or End User.",
-    "SERVER_TIMEOUT": "Reunivo is taking too long to answer. Please try again in a moment."
+    "SERVER_TIMEOUT": "Reunivo is taking too long to answer. Please try again in a moment.",
+    "CALLING_UNAVAILABLE": "Calling isn't available for this item right now. Send the owner a message instead.",
+    "CALL_FAILED": "We couldn't start the call. Please try again in a moment, or send a message."
   }
 }

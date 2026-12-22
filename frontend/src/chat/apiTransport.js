@@ -18,10 +18,14 @@ export function createApiTransport({ code, role, finderId, userId }, emit) {
         const { message } = await sendChatApi(code, { from: role, finderId, to, name, text }, role === 'owner' ? userId : undefined);
         emit({ type: 'message', message });
         poller.bump(); // a reply is likely soon, so check again at the fast rate
+        return true;
       } catch (error) {
         emit({ type: 'error', error }); // the hook shows the popup (polling failures only change the status bar)
+        return false;
       }
     },
+    // Check for new messages now (e.g. after Report Found added one through another endpoint).
+    refresh: () => poller.bump(),
     close: () => poller.close(),
   };
 }

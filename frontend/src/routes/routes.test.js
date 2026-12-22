@@ -24,7 +24,7 @@ describe('public routes', () => {
   it('/scanFoundQr/:code shows an active tag without login', async () => {
     renderApp('/scanFoundQr/RV-000000001');
     expect(await heading('House keys')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /send to owner/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /report found/i })).toBeInTheDocument();
   });
   it.each(['/?qrId=RV-000000001', '/?qrId=000000001', '/scanFoundQr?qrId=rv-000000001', '/qrId=RV-000000001'])('a scanned link %s opens that tag', async (url) => {
     const { router } = renderApp(url);
@@ -51,7 +51,7 @@ describe('public routes', () => {
 
   it('/scanFoundQr/:code opens any valid code, and only rejects a malformed one', async () => {
     const { unmount } = renderApp('/scanFoundQr/RV-123456789'); // not in the mock data, still accepted
-    expect(await screen.findByRole('button', { name: /send to owner/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /report found/i })).toBeInTheDocument();
     expect(screen.queryByText(/isn't linked to anyone yet/i)).not.toBeInTheDocument();
     unmount();
 

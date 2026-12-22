@@ -46,8 +46,13 @@ export const sendChatApi = (code, payload, userId) =>
   invokeAPI({ url: `${endpoints.chats}/${encodeURIComponent(code)}/messages`, method: 'POST', body: payload, headers: who(userId) });
 
 // ---- Finder (no login) ----
-// The public view of a tag for the finder page. -> { tag }
+// The public view of a tag for the finder page. -> { tag, visual, canCall }
+// visual: the item illustration key (keys | pouch | helmet | charger | power_bank | bottle | tag); canCall: masked calling works.
 export const getFoundTagApi = (code) => invokeAPI({ url: `${endpoints.found}/${encodeURIComponent(code)}` });
+// Report Found: { finderId, name?, lat, lng, accuracy? } or { finderId, name?, place }. The owner gets it as a chat message. -> { message }
+export const reportFoundApi = (code, report) => invokeAPI({ url: `${endpoints.found}/${encodeURIComponent(code)}/report`, method: 'POST', body: report });
+// Call (Masked): Reunivo rings the finder's phone, then connects the owner. Neither sees the other's number. -> { status }
+export const callOwnerApi = (code, { finderId, phone }) => invokeAPI({ url: `${endpoints.found}/${encodeURIComponent(code)}/call`, method: 'POST', body: { finderId, phone } });
 // The finder's approximate position. code is the tag being viewed, or null on the lookup page. -> { ok }
 export const sendLocationApi = ({ code, lat, lng }) => invokeAPI({ url: endpoints.sendLocation, method: 'POST', body: { code, lat, lng } });
 // The printed short code (K7M2QXP or RV-K7M2QXP) -> { code } of the tag.

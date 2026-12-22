@@ -54,7 +54,13 @@ export const OK_ANYWAY = {
     const { lostSince } = anyTag(params.code);
     return { tag: activeTag(params.code, { lostSince: lost ? lostSince ?? new Date().toISOString() : null }) };
   },
-  'get /api/found/:code': ({ params }) => ({ tag: foundTag(params.code) ?? { ...anyTag(params.code), status: 'active', ownerId: 'u1', item: { name: `Item ${params.code}`, category: 'Other', note: '' } } }),
+  'get /api/found/:code': ({ params }) => ({ tag: foundTag(params.code) ?? { ...anyTag(params.code), status: 'active', ownerId: 'u1', item: { name: `Item ${params.code}`, category: 'Other', note: '' } }, visual: 'tag', canCall: true }),
+  'post /api/found/:code/report': async ({ params, request }) => {
+    const { finderId = 'local-finder', name, place, lat, lng } = await bodyOf(request);
+    const where = Number.isFinite(lat) && Number.isFinite(lng) ? `https://maps.google.com/?q=${lat},${lng}` : clean(place, 120) || 'here';
+    return { message: { id: globalThis.crypto.randomUUID(), code: params.code, finderId, from: 'finder', name: clean(name, MAX_NAME), text: `📍 I found your item. ${where}`, at: new Date().toISOString() } };
+  },
+  'post /api/found/:code/call': () => ({ status: 'connecting' }),
   'get /api/s/:short': () => ({ code: store.tags[0]?.code ?? 'RV-000000001' }),
   'get /api/settings/:name': ({ params }) => ({ value: store.settings[params.name] ?? null }),
   'put /api/settings/:name': async ({ request }) => ({ value: (await bodyOf(request)).value ?? null }),

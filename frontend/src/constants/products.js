@@ -113,12 +113,12 @@ export const ELEMENT_LABELS = textsFor('studio.elements', ['qr', 'url', 'brand',
 // The instruction printed down both sides of the QR face ("SCAN ME IF FOUND").
 export const scanText = () => i18n.t('studio.scanText');
 
-// Phase 1 item categories. The names are data (saved on items), not display texts, so they stay here. "Other" is #20, the brief left that slot blank.
+// Phase 1 item categories. The names are data (saved on items), not display texts, so they stay here. "Other" is #20, the brief left that slot blank. Helmets comes from the QR landing-page spec (v1.2).
 export const ITEM_CATEGORIES = {
   'Mobile phones': '📱', Earbuds: '🎧', Laptops: '💻', 'Chargers and adapters': '🔌', 'Power banks': '🔋',
   'Water bottles': '🧴', Backpacks: '🎒', Wallets: '👛', Keys: '🔑', Suitcases: '🧳', 'Lunch boxes': '🍱',
   Headphones: '🎧', Tablets: '📲', 'Travel pouches': '👝', Cameras: '📷', Diary: '📔', 'Side Bag': '👜',
-  Purse: '👛', 'Stationery Pouch': '✏️', Other: '📦',
+  Purse: '👛', 'Stationery Pouch': '✏️', Helmets: '⛑️', Other: '📦',
 };
 
 // Items saved before the new list still show an icon.

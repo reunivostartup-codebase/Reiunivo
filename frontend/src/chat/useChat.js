@@ -25,6 +25,12 @@ export function useChat({ code, role, finderId }) {
     return () => { off(); c.close(); chat.current = null; };
   }, [code, role, finderId, userId, showError]);
 
-  const send = useCallback((msg) => chat.current?.send(msg), []);
-  return { messages, mode, send };
+  // Resolves true once the server saved the message, false when it failed (the error popup is already shown).
+  const send = useCallback((msg) => chat.current?.send(msg) ?? Promise.resolve(false), []);
+  // A message saved through another call (Report Found): show it now, and look for replies at the fast rate.
+  const add = useCallback((message) => {
+    setMessages((all) => (all.some((m) => m.id === message.id) ? all : [...all, message]));
+    chat.current?.refresh();
+  }, []);
+  return { messages, mode, send, add };
 }
