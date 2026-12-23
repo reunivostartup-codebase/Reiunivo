@@ -12,7 +12,7 @@ const mm = (n) => Number(n.toFixed(1)); // one decimal for the sliders
 
 // The new centre for an element pushed to one side of face `g` (below the tag opening, if there is one).
 function alignedPosition(where, id, elements, g, alertMessage) {
-  const b = elementBox(id, elements[id], { w: g.w, h: g.h, alertMessage, withMark: isBrandFace(elements) });
+  const b = elementBox(id, elements[id], { w: g.w, h: g.h, shape: g.shape, alertMessage, withMark: isBrandFace(elements) });
   const halfW = (b.x1 - b.x0) / 2;
   const halfH = (b.y1 - b.y0) / 2;
   const top = g.slot ? g.slot.top + g.slot.h + 1.5 : EDGE;

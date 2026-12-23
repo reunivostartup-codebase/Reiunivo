@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { crc32 } from './zip';
-import { printedCode, qrValue } from './qr';
+import { printedLink, qrValue } from './qr';
 
 export const IMAGE_DPI = 300; // print quality: 300 pixels per inch
 export const SIZE_PRESETS = [1, 2, 3, 4]; // square sizes offered, in inches
@@ -57,7 +57,7 @@ function withDpi(bytes, type, dpi) {
 }
 
 // One QR as a square image file of `inches` x `inches` at IMAGE_DPI, white background, black QR,
-// with the printed code (e.g. RV-K7M2QXP) under it when `withCode` is on.
+// with the tag's short URL (e.g. reunivo.app/s/K7M2QXP) under it when `withCode` is on.
 // type: 'image/png' or 'image/jpeg'. Returns the file's bytes.
 export async function qrImageBytes(tag, { inches, type, withCode = true }) {
   const px = Math.round(inches * IMAGE_DPI);
@@ -81,8 +81,15 @@ export async function qrImageBytes(tag, { inches, type, withCode = true }) {
     ctx.fillStyle = '#000000';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `700 ${Math.round(textH * 0.7)}px "Courier New", ui-monospace, monospace`;
-    ctx.fillText(printedCode(tag), px / 2, pad + qr + textH / 2, px - pad * 2);
+    const text = printedLink(tag);
+    const font = (size) => `700 ${size}px "Courier New", ui-monospace, monospace`;
+    // As big as the strip allows, then smaller only as far as needed for the whole URL to fit across the image.
+    let size = Math.round(textH * 0.7);
+    ctx.font = font(size);
+    const width = ctx.measureText(text).width;
+    if (width > px - pad * 2) size = Math.max(1, Math.floor((size * (px - pad * 2)) / width));
+    ctx.font = font(size);
+    ctx.fillText(text, px / 2, pad + qr + textH / 2, px - pad * 2);
   }
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.95));

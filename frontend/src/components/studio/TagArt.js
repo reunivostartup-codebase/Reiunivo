@@ -2,15 +2,15 @@ import { useId } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { ELEMENT_LABELS, faceGeometry, scanText } from '../../constants/products';
-import { elementBox, isBrandFace, resolveElements, wrapText } from '../../utils/artwork';
-import { printedCode, qrValue } from '../../utils/qr';
+import { elementBox, isBrandFace, resolveElements, urlFontSize, wrapText } from '../../utils/artwork';
+import { printedCode, printedLink, qrValue } from '../../utils/qr';
 import { LOGO_VIEWBOX, LogoMarkPaths } from '../common/Logo';
 import TagDeco from './TagDeco';
 
 const INK = '#302039';
 
 // One printable face, drawn in millimetres, in the REUNIVO style: corner waves in the four brand colours, the logo,
-// "SCAN ME IF FOUND" on both sides, and a black-and-white QR with the 10-character code centred under it.
+// "SCAN ME IF FOUND" on both sides, and a black-and-white QR with the tag's short URL centred under it.
 // `lostFound` (the Lost & Found settings) supplies the alert message and the graphic (emoji or uploaded image).
 // Pass `elements` to draw an exact layout (Design Studio), or `saved` to use the admin's saved layout.
 // `asGroup` draws it inside a parent <svg> (print sheets) at (x, y) instead of as its own <svg>.
@@ -24,7 +24,7 @@ export default function TagArt({
   const els = elements ?? resolveElements(sizeKey, face, saved);
   const withMark = isBrandFace(els);
   const alertMessage = lostFound.alertMessage ?? '';
-  const ctx = { w: g.w, h: g.h, alertMessage, withMark };
+  const ctx = { w: g.w, h: g.h, shape: g.shape, alertMessage, withMark };
 
   const outline = g.shape === 'circle'
     ? <circle cx={g.w / 2} cy={g.h / 2} r={g.w / 2} />
@@ -48,8 +48,8 @@ export default function TagArt({
                 bgColor="#FFFFFF" fgColor="#000000" title={t('studio.tagArt.qrTitle', { code: printedCode(tag) })} />
             )}
             {el === 'url' && (
-              <text x={e.x} y={e.y} fontSize={e.s} textAnchor="middle" dominantBaseline="central" fill="#000000"
-                fontFamily="'Courier New', ui-monospace, monospace" fontWeight="700" letterSpacing={e.s * 0.02}>{printedCode(tag)}</text>
+              <text x={e.x} y={e.y} fontSize={urlFontSize(e, ctx)} textAnchor="middle" dominantBaseline="central" fill="#000000"
+                fontFamily="'Courier New', ui-monospace, monospace" fontWeight="700" letterSpacing={urlFontSize(e, ctx) * 0.02}>{printedLink(tag)}</text>
             )}
             {el === 'brand' && <Brand e={e} withMark={withMark} />}
             {el === 'scan' && [[e.x, -90], [g.w - e.x, 90]].map(([sx, turn]) => (

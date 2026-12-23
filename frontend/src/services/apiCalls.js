@@ -57,6 +57,8 @@ export const callOwnerApi = (code, { finderId, phone }) => invokeAPI({ url: `${e
 export const sendLocationApi = ({ code, lat, lng }) => invokeAPI({ url: endpoints.sendLocation, method: 'POST', body: { code, lat, lng } });
 // The printed short code (K7M2QXP or RV-K7M2QXP) -> { code } of the tag.
 export const resolveShortApi = (shortCode) => invokeAPI({ url: `${endpoints.short}/${encodeURIComponent(shortCode)}` });
+// The other way round, for QRs printed before short links: the tag code (RV-000000001) -> { shortCode }.
+export const shortCodeForApi = (code) => invokeAPI({ url: `${endpoints.qrShort}/${encodeURIComponent(code)}` });
 
 // ---- Admin ----
 // Generate a batch. lines = [{ size: 'sticker-square-2.5', qty: 10 }, ...]. Every new code starts inactive. -> { tags }

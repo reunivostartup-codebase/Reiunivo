@@ -171,7 +171,7 @@
       "opening": "Opening this tag…",
       "title": "We couldn't find this tag",
       "typeCode": "Type the code instead",
-      "text": "Check the code printed under the QR, or hand the item in at the nearest reception or help desk."
+      "text": "Check the link printed under the QR, or hand the item in at the nearest reception or help desk."
     },
     "mocks": {
       "insecure": "[mocks] Not started: {{origin}} can't use service workers (they need https:// or localhost). Open http://localhost:5173 on this computer, or run \"npm run dev:api\" so /api goes to the backend.",
@@ -231,10 +231,10 @@
         "describe": "Describe item",
         "done": "Done"
       },
-      "invalidCode": "Enter the 7 characters printed under the QR, after RV-.",
+      "invalidCode": "Enter the 7 characters at the end of the link printed under the QR (after /s/).",
       "eyebrow": "New tag",
       "title": "Activate a tag",
-      "codeHint": "Scan the QR with your camera, or type the 7 characters printed under it.",
+      "codeHint": "Scan the QR with your camera, or type the 7 characters at the end of the link printed under it.",
       "continue": "Continue",
       "found": "Tag <b>{{code}}</b> found. Tell finders what it's on. You can rename it later.",
       "nameLabel": "What is it?",
@@ -319,11 +319,11 @@
   },
   "finder": {
     "enterCode": {
-      "invalidCode": "Enter the 7 characters printed under the QR, after RV-.",
+      "invalidCode": "Enter the 7 characters at the end of the link printed under the QR (after /s/).",
       "eyebrow": "Found something?",
       "title": "Let's get it home.",
-      "lede": "Point your phone camera at the tag. If the QR is damaged, type the code printed under it.",
-      "orType": "or type the code printed under the QR",
+      "lede": "Point your phone camera at the tag. If the QR is damaged, open the link printed under it, or enter the code from the end of that link here.",
+      "orType": "or type the link printed under the QR",
       "lookUp": "Look up this tag"
     },
     "found": {
@@ -574,7 +574,7 @@
         },
         "generate": {
           "title": "Generate QR codes",
-          "text": "Each code gets its own 10-character short code, printed under the QR. New codes start Inactive until you activate them in QR Inventory."
+          "text": "Each code gets its own short URL (your site + /s/ + 7 characters), printed under the QR. New codes start Inactive until you activate them in QR Inventory."
         },
         "lostfound": {
           "title": "Set up Lost & Found",
@@ -966,7 +966,7 @@
       "custom": "Custom",
       "customLabel": "Width and height in inches",
       "sizeRange": "Enter a size from {{min}} to {{max}} inches.",
-      "withCode": "Print the code (e.g. RV-K7M2QXP) under each QR",
+      "withCode": "Print the short URL (e.g. reunivo.app/s/K7M2QXP) under each QR",
       "summary_one": "You'll get a .zip with {{count}} {{ext}} file: {{n}} × {{n}} in ({{px}} × {{px}} px at {{dpi}} DPI), named after its code.",
       "summary_other": "You'll get a .zip with {{count}} {{ext}} files, each {{n}} × {{n}} in ({{px}} × {{px}} px at {{dpi}} DPI), named after its code.",
       "progress": "Making image {{done}} of {{total}}…",
@@ -1000,12 +1000,12 @@
     "EMAIL_EXISTS": "This email is already registered. Try logging in instead.",
     "MOBILE_EXISTS": "This mobile number is already registered. Try logging in instead.",
     "LOGOUT_FAILED": "We couldn't end your session safely, so you're still logged in. Please try again.",
-    "TAG_NOT_FOUND": "We couldn't find that code. Check the code printed under the QR.",
+    "TAG_NOT_FOUND": "We couldn't find that code. Check the link printed under the QR.",
     "TAG_NOT_ACTIVE": "This tag isn't active yet, so it can't be edited. Activate it first.",
     "INVALID_ITEM_NAME": "Give the item a name, like \"House keys\".",
     "TAG_ALREADY_LINKED": "This tag is already linked to an item. Try a different tag.",
     "INVALID_LOCATION": "We couldn't read that location. Please try again.",
-    "CAMERA_UNAVAILABLE": "The camera isn't available. Allow camera access in your browser, or type the code printed under the QR instead.",
+    "CAMERA_UNAVAILABLE": "The camera isn't available. Allow camera access in your browser, or type the link printed under the QR instead.",
     "MESSAGE_EMPTY": "Write a message before sending.",
     "MESSAGE_TOO_LONG": "Messages can be up to 1000 characters.",
     "INVALID_FINDER": "We couldn't identify this chat. Reload the page and try again.",

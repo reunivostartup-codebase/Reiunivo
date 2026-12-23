@@ -63,6 +63,11 @@ export const finderRoutes = [
     const tag = isShortCode(short) && store.tags.find((t) => t.shortCode === short);
     return tag ? ok({ code: tag.code }) : fail('TAG_NOT_FOUND', 404);
   }),
+  // A QR printed before short links (/?qrId=RV-000000001) asks for its tag's short code: /api/qr/RV-000000001 -> { shortCode }.
+  api.get('/api/qr/:code', ({ params }) => {
+    const tag = isValidCode(params.code) && savedTag(params.code);
+    return tag?.shortCode ? ok({ shortCode: tag.shortCode }) : fail('TAG_NOT_FOUND', 404);
+  }),
   // The finder's location, when they choose to share it. { code (or null), lat, lng } -> 201. 400 out of range.
   api.post('/api/sendlocation', async ({ request }) => {
     const { code = null, lat, lng } = await request.json();

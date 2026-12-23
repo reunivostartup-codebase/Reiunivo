@@ -532,7 +532,7 @@ describe('finder (/scanFoundQr)', () => {
   it('offers camera scanning, and falls back to typing when no camera is available', async () => {
     const { ui } = renderApp('/scanFoundQr');
     await ui.click(await screen.findByRole('button', { name: /scan with camera/i }));
-    expect(await popup()).toHaveTextContent(/type the code printed under the QR instead/i);
+    expect(await popup()).toHaveTextContent(/type the link printed under the QR instead/i);
     expect(screen.getByLabelText('Tag code')).toBeInTheDocument();
   });
 

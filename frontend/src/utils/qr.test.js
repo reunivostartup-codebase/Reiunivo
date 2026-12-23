@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanCodeInput, codeFromScan, finderUrl, isShortCode, isValidCode, nextCodes, normalize, normalizeAny, onlyCodeDigits, printedCode, qrValue } from './qr';
+import { cleanCodeInput, codeFromScan, finderUrl, isShortCode, isValidCode, nextCodes, normalize, normalizeAny, onlyCodeDigits, printedCode, printedLink, qrValue, scanPath } from './qr';
 
 describe('normalize', () => {
   it.each([
@@ -75,5 +75,25 @@ describe('short codes', () => {
   it('a new QR holds the short link; a tag without one keeps the old link', () => {
     expect(qrValue({ code: 'RV-000000001', shortCode: 'K7M2QXP' })).toBe(`${window.location.origin}/s/K7M2QXP`);
     expect(qrValue({ code: 'RV-000000001' })).toBe(finderUrl('RV-000000001'));
+  });
+});
+
+describe('printed short URL', () => {
+  it('is the short link without https://, printed under the QR', () => {
+    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP' })).toBe(`${window.location.host}/s/K7M2QXP`);
+    expect(printedLink({ code: 'RV-000000001' })).toBe('RV-000000001');
+  });
+
+  it('can be typed or pasted into the code box', () => {
+    expect(cleanCodeInput('reunivo.app/s/K7M2QXP')).toBe('K7M2QXP');
+    expect(normalizeAny('https://reunivo.app/s/k7m2qxp')).toBe('RV-K7M2QXP');
+  });
+});
+
+describe('scanPath', () => {
+  it('follows the scanned link: short links to /s/, old codes through ?qrId=', () => {
+    expect(scanPath('RV-K7M2QXP')).toBe('/s/K7M2QXP');
+    expect(scanPath('RV-000000001')).toBe('/?qrId=RV-000000001');
+    expect(scanPath('')).toBe('');
   });
 });

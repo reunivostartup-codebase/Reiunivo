@@ -7,7 +7,14 @@
     "directory": "./frontend/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/", "/api/*"]
+    "run_worker_first": ["/", "/api/*", "/s/*", "/scanFoundQr", "/scanFoundQr/*", "/qrId=*"]
   },
-  "vars": { "API_ORIGIN": "https://reiunivo.onrender.com" }
+  // PUBLIC_URL: the site's address now (same as VITE_PUBLIC_URL in .env.production).
+  // REDIRECT_FROM: old hostnames, comma separated; every QR printed with them is sent on to PUBLIC_URL.
+  // To move domains: see docs/changing-the-site-domain.md.
+  "vars": {
+    "API_ORIGIN": "https://reiunivo.onrender.com",
+    "PUBLIC_URL": "https://reunivo.reunivostartup.workers.dev",
+    "REDIRECT_FROM": ""
+  }
 }

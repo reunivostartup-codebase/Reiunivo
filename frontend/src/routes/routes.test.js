@@ -43,6 +43,26 @@ describe('public routes', () => {
     expect(await screen.findByRole('heading', { name: /couldn't find this tag/i })).toBeInTheDocument();
   });
 
+  it('a QR printed before short links (/?qrId=) goes through the tag\'s short link', async () => {
+    const { tags } = await getTagsApi();
+    const short = tags.find((t) => t.code === 'RV-000000001').shortCode;
+    const { router } = renderApp('/?qrId=RV-000000001');
+    const visited = [];
+    router.subscribe(({ location }) => visited.push(location.pathname));
+    expect(await screen.findByRole('heading', { name: 'House keys' })).toBeInTheDocument();
+    expect(visited).toContain(`/s/${short}`);
+    expect(router.state.location.pathname).toBe('/scanFoundQr/RV-000000001');
+  });
+
+  it('an old qrId whose short code can\'t be looked up still opens the tag directly', async () => {
+    const { router } = renderApp('/?qrId=RV-123456789'); // valid, but no saved tag, so /api/qr answers 404
+    const visited = [];
+    router.subscribe(({ location }) => visited.push(location.pathname));
+    expect(await screen.findByRole('button', { name: /report found/i })).toBeInTheDocument();
+    expect(visited.some((p) => p.startsWith('/s/'))).toBe(false);
+    expect(router.state.location.pathname).toBe('/scanFoundQr/RV-123456789');
+  });
+
   it('a malformed qrId falls back to the type-your-code page', async () => {
     const { router } = renderApp('/?qrId=RV-12');
     expect(await screen.findByLabelText('Tag code')).toBeInTheDocument();

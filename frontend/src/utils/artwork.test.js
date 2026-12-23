@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrangeAroundQr, autoArrange, checkFace, defaultDecoSize, faceProblems, mirrorForBack, resolveElements, toSaved } from './artwork';
+import { arrangeAroundQr, autoArrange, checkFace, defaultDecoSize, elementBox, faceProblems, mirrorForBack, resolveElements, toSaved, urlFontSize } from './artwork';
 import { faceGeometry, parseSize, sizeKey } from '../constants/products';
 
 describe('product sizes', () => {
@@ -20,14 +20,40 @@ describe('product sizes', () => {
 });
 
 describe('face checks', () => {
-  it('default layouts fit, with the short code directly under the QR', () => {
+  it('default layouts fit, with the short URL directly under the QR', () => {
     for (const key of ['sticker-square-3', 'sticker-circle-2', 'bagtag-card', 'keychain-3']) {
       const face = key.startsWith('sticker') ? 'front' : 'back';
       const els = resolveElements(key, face);
-      expect(checkFace(key, face, els)).toEqual([]);
+      // On small round tags the URL is smaller than ideal (the admin sets its size); everything else must be clean.
+      expect(faceProblems(key, face, els).filter((p) => p.code !== 'urlSmall')).toEqual([]);
       expect(els.url.y).toBeGreaterThan(els.qr.y + els.qr.s / 2);
       expect(els.url.x).toBeCloseTo(els.qr.x);
     }
+  });
+
+  it('always prints the whole short URL inside the face, at the admin\'s size or smaller only when it must be', () => {
+    for (const key of ['sticker-square-1', 'sticker-square-3', 'sticker-circle-1', 'sticker-circle-3', 'bagtag-card', 'keychain-2', 'keychain-4']) {
+      const g = faceGeometry(key);
+      const face = key.startsWith('sticker') ? 'front' : 'back';
+      const { url } = resolveElements(key, face);
+      const ctx = { w: g.w, h: g.h, shape: g.shape };
+      const size = urlFontSize(url, ctx);
+      expect(size).toBeGreaterThan(0);
+      expect(size).toBeLessThanOrEqual(url.s);
+      // (The tiniest tags have other elements past the cut by default; the URL itself never is.)
+      expect(checkFace(key, face, resolveElements(key, face)).join(' ')).not.toMatch(/Short URL goes/);
+      const b = elementBox('url', url, ctx);
+      expect(b.x0).toBeGreaterThanOrEqual(0);
+      expect(b.x1).toBeLessThanOrEqual(g.w);
+    }
+    // Plenty of room: the admin's size is used as is. A size too big for the face is reduced so the URL still fits.
+    const card = faceGeometry('bagtag-card');
+    const ctx = { w: card.w, h: card.h, shape: card.shape };
+    expect(urlFontSize({ x: card.w / 2, y: 40, s: 2 }, ctx)).toBe(2);
+    expect(urlFontSize({ x: card.w / 2, y: 40, s: 20 }, ctx)).toBeLessThan(20);
+    // The readability warning reports the size actually printed.
+    const small = resolveElements('keychain-3', 'back');
+    expect(checkFace('keychain-3', 'back', small).join(' ')).toMatch(new RegExp(`${urlFontSize(small.url, { w: 30, h: 30, shape: 'circle' }).toFixed(1)} mm`));
   });
 
   it('flags a QR too small to scan, and content outside the disc or over the tag opening', () => {

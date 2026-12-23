@@ -1,4 +1,5 @@
 import i18n from '../i18n';
+import { printedLinkLength } from './qr';
 import { CARD, MIN_QR_MM, MIN_TEXT_MM, ELEMENT_LABELS, REQUIRED_ELEMENTS, faceGeometry, parseSize, scanText } from '../constants/products';
 
 // Artwork maths shared by Design Studio, previews and Print Setup. Everything is in millimetres.
@@ -173,13 +174,32 @@ export function wrapText(text = '', size, width) {
   return lines;
 }
 
+// The short URL under the QR (reunivo.app/s/K7M2QXP) is about twice as long as the old 10-character code. Its font is
+// the element's size, made smaller only as far as needed for the whole URL to fit across the face at that height.
+// ctx: { w, h, shape }.
+const URL_CHAR_W = 0.62; // width of one Courier New character, with its letter spacing, per mm of font size
+export function urlFontSize(el, ctx) {
+  const chars = printedLinkLength();
+  let left = 0;
+  let right = ctx.w;
+  if (ctx.shape === 'circle') {
+    const r = ctx.w / 2;
+    const dy = Math.min(r, Math.abs(el.y - ctx.h / 2) + el.s * 0.55); // the text's edge furthest from the centre
+    const half = Math.sqrt(r * r - dy * dy);
+    left = r - half;
+    right = r + half;
+  }
+  const room = 2 * Math.max(0, Math.min(el.x - left, right - el.x) - SAFE - 0.4);
+  return Math.min(el.s, room / (chars * URL_CHAR_W));
+}
+
 // The rectangle an element covers, for selection outlines and fit checks. Decorative shapes have none.
 // For "scan" this is the left-hand text; the right-hand one mirrors it.
 export function elementBox(id, el, ctx) {
   if (id === 'deco') return null;
   let bw = el.s;
   let bh = el.s;
-  if (id === 'url') { bw = el.s * 0.62 * 10; bh = el.s * 1.1; }
+  if (id === 'url') { const fs = urlFontSize(el, ctx); bw = fs * URL_CHAR_W * printedLinkLength(); bh = fs * 1.1; }
   if (id === 'scan') { bw = el.s * 1.15; bh = el.s * 0.64 * scanText().length; }
   if (id === 'brand') {
     bw = el.s * 4.2;
@@ -205,7 +225,7 @@ const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a
 // language; the text is the translated message. Repeated messages are listed once.
 export function faceProblems(key, face, elements, alertMessage = '') {
   const g = faceGeometry(key);
-  const ctx = { w: g.w, h: g.h, alertMessage, withMark: isBrandFace(elements) };
+  const ctx = { w: g.w, h: g.h, shape: g.shape, alertMessage, withMark: isBrandFace(elements) };
   const problems = [];
   const add = (code, values) => problems.push({ code, text: i18n.t(`studio.artwork.${code}`, values) });
   const shown = Object.entries(elements).filter(([id, e]) => e.on && id !== 'deco');
@@ -235,7 +255,8 @@ export function faceProblems(key, face, elements, alertMessage = '') {
   }
   if (elements.deco?.on && elements.qr?.on && decoHits(g, elements.deco, elements.deco.s, qrBoxOf(elements.qr))) add('decoOverQr');
   if (elements.qr?.on && elements.qr.s < MIN_QR_MM) add('qrSmall', { size: elements.qr.s.toFixed(1), min: MIN_QR_MM });
-  if (elements.url?.on && elements.url.s < MIN_TEXT_MM) add('urlSmall', { size: elements.url.s.toFixed(1), min: MIN_TEXT_MM });
+  const urlSize = elements.url?.on ? urlFontSize(elements.url, ctx) : Infinity; // smaller than set when the URL needs it
+  if (urlSize < MIN_TEXT_MM) add('urlSmall', { size: urlSize.toFixed(1), min: MIN_TEXT_MM });
   return problems.filter((p, i) => problems.findIndex((q) => q.text === p.text) === i);
 }
 

@@ -11,6 +11,7 @@ export const endpoints = {
   ready: '/api/tags/ready',
   deleteTags: '/api/tags/delete',
   short: '/api/s',
+  qrShort: '/api/qr',
   settings: '/api/settings',
   chats: '/api/chats',
   found: '/api/found',
