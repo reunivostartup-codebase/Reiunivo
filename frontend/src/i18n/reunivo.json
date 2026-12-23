@@ -732,7 +732,8 @@
       "summaryTitle": "Layout Summary",
       "sheetPages": "Sheet pages",
       "sheetCaption": "{{label}} · {{n}} items",
-      "sheetCaptionBack": "{{label}} · {{n}} items · mirrored for duplex"
+      "sheetCaptionBack": "{{label}} · {{n}} items · mirrored for duplex",
+      "printDownload": "Print / Download"
     },
     "inventory": {
       "owner": "{{name}} (owner)",
@@ -941,6 +942,38 @@
       "fits": "✓ Everything fits.",
       "useOnTag": "Use this layout on the bag tag back",
       "usedOnTag": "This layout is now the bag tag back in Design Studio."
+    },
+    "export": {
+      "title_one": "Print or download {{count}} QR",
+      "title_other": "Print or download {{count}} QRs",
+      "intro": "Choose how you want the selected QR codes. PDF gives ready-to-cut sheets with your design; PNG and JPEG give one plain QR image per code, in a .zip, so you can make your own file.",
+      "formatLabel": "File type",
+      "pdf": {
+        "title": "Download PDF",
+        "hint": "The arranged sheets (front and back, cut lines, copies). Opens the print dialog — pick “Save as PDF” as the printer.",
+        "button": "Open print / Save as PDF"
+      },
+      "png": {
+        "title": "Download in PNG",
+        "hint": "One square QR image per code, sharp edges, in a .zip. Best for editing and printing."
+      },
+      "jpeg": {
+        "title": "Download in JPEG",
+        "hint": "One square QR image per code, in a .zip. Smaller files, for tools that only take JPEG."
+      },
+      "sizeTitle": "Size of each QR image",
+      "sizeOption": "{{n}} × {{n}} in",
+      "custom": "Custom",
+      "customLabel": "Width and height in inches",
+      "sizeRange": "Enter a size from {{min}} to {{max}} inches.",
+      "withCode": "Print the code (e.g. RV-K7M2QXP) under each QR",
+      "summary_one": "You'll get a .zip with {{count}} {{ext}} file: {{n}} × {{n}} in ({{px}} × {{px}} px at {{dpi}} DPI), named after its code.",
+      "summary_other": "You'll get a .zip with {{count}} {{ext}} files, each {{n}} × {{n}} in ({{px}} × {{px}} px at {{dpi}} DPI), named after its code.",
+      "progress": "Making image {{done}} of {{total}}…",
+      "zipButton_one": "Download {{count}} {{ext}} (.zip)",
+      "zipButton_other": "Download {{count}} {{ext}}s (.zip)",
+      "failed": "Couldn't make the images. Please try again.",
+      "cancel": "Cancel"
     }
   },
   "errors": {

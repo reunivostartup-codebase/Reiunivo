@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../../components/common';
 import { designKey, facesOf, sizeLabel } from '../../../constants/products';
 import { checkFace, mirrorForBack, resolveElements } from '../../../utils/artwork';
+import ExportModal from './ExportModal';
 import Sheet from './Sheet';
 
 // Every artwork problem in the job's saved designs, as "<size>, <face>: <problem>", each listed once.
@@ -18,12 +20,23 @@ export default function PrintPreview({ job, cfg, showMargin, design, lostFound }
   const { layout, page, twoSided, items } = job;
   const sheets = layout?.pages ?? [];
   const sheetProps = { page, cfg, showMargin, byId: job.byId, design, lostFound };
+  const [exportOpen, setExportOpen] = useState(false);
+  const [pdfPending, setPdfPending] = useState(false); // PDF chosen before the sheets were arranged
+  // PDF = the browser's print dialog on the arranged sheets; arrange first when needed, then print once they're drawn.
+  const printPdf = () => { if (sheets.length) window.print(); else { job.arrange(); setPdfPending(true); } };
+  useEffect(() => {
+    if (!pdfPending || !layout) return;
+    setPdfPending(false);
+    if (sheets.length) requestAnimationFrame(() => window.print());
+  }, [pdfPending, layout, sheets.length]);
   return (
     <section className="card stack print-preview" aria-label={t('studio.print.previewLabel')}>
       <div className="split split--between no-print">
         <h2 className="h3">{t('studio.print.previewTitle')}</h2>
-        {sheets.length > 0 && (
-          <Button variant="gold" onClick={() => window.print()}>{t('studio.print.printPages', { count: sheets.length * (twoSided ? 2 : 1) })}</Button>
+        {job.lines.length > 0 && (
+          <Button variant="gold" onClick={() => setExportOpen(true)}>
+            {sheets.length ? t('studio.print.printPages', { count: sheets.length * (twoSided ? 2 : 1) }) : t('studio.print.printDownload')}
+          </Button>
         )}
       </div>
       <div role="status" aria-live="polite" className="stack no-print">
@@ -44,6 +57,7 @@ export default function PrintPreview({ job, cfg, showMargin, design, lostFound }
           ))}
         </div>
       )}
+      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} tags={job.lines.flatMap((l) => l.tags)} onPdf={printPdf} />
     </section>
   );
 }
