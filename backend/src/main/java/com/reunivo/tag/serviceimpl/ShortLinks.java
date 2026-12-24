@@ -25,14 +25,14 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
- * The short link printed under every QR, at most 10 characters, e.g. v.gd/k7m2q. It leads to <site>/s/<short code>.
+ * The short link printed under every QR, at most 11 characters, e.g. is.gd/k7m2q. It leads to <site>/s/<short code>.
  *
- * Made with a free link shortener (v.gd by default, from the people behind is.gd; no account or key): a short domain
- * we don't have to buy. The QR itself keeps holding our own link, so scanning never depends on the shortener; only the
- * text under it does. A person typing the link into a browser sees v.gd's preview page (it shows our address) and
- * taps through once. (da.gd was tried first and dropped: its links stopped redirecting minutes after being made.)
+ * Made with the free link shortener is.gd (no account or key): a short domain we don't have to buy. It redirects
+ * straight to our page, with no preview page in between. The QR itself keeps holding our own link, so scanning never
+ * depends on the shortener; only the text under it does. (Tried and dropped: da.gd, whose links stopped redirecting
+ * minutes after being made; v.gd, 10 characters but it always shows browsers a preview page first.)
  *
- * Links are made in the background, one at a time with a pause in between (v.gd allows 200 an hour): when
+ * Links are made in the background, one at a time with a pause in between (is.gd allows 200 an hour): when
  * the app starts, after an admin generates codes, and when an admin opens the tag list. A tag without a link yet
  * prints its code (RV-K7M2QXP) instead. There is no timer, so the database can still go to sleep when nobody uses the
  * site. If the shortener can't be reached, the run stops and the next trigger tries again.
@@ -46,10 +46,10 @@ public class ShortLinks implements ApplicationRunner {
 
     public static final String SLUG_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
     /** No printed link is ever longer than this (without https://). */
-    public static final int MAX_LENGTH = 10;
+    public static final int MAX_LENGTH = 11;
     private static final int TRIES_PER_TAG = 8;
     private static final int PAGE = 20;
-    /** Between links made while an admin waits to print: short, v.gd allows bursts within its 200 an hour. */
+    /** Between links made while an admin waits to print: short, is.gd allows bursts within its 200 an hour. */
     private static final long NOW_PAUSE_MILLIS = 300;
 
     private static final Logger LOG = LoggerFactory.getLogger(ShortLinks.class);
@@ -57,7 +57,7 @@ public class ShortLinks implements ApplicationRunner {
 
     /** What the shortener said when asked for one link. */
     public sealed interface Answer {
-        /** The link was made: the address it answered with, e.g. https://v.gd/k7m2q. */
+        /** The link was made: the address it answered with, e.g. https://is.gd/k7m2q. */
         record Made(String link) implements Answer {
         }
 
@@ -141,7 +141,7 @@ public class ShortLinks implements ApplicationRunner {
 
     /**
      * Makes the missing links for these tags right away, for an admin about to print them: every printed tag must carry
-     * its short URL. Stops at the first failure (e.g. v.gd's hourly limit). Unknown codes are skipped.
+     * its short URL. Stops at the first failure (e.g. is.gd's hourly limit). Unknown codes are skipped.
      */
     public void makeNow(List<String> codes) {
         if (!config.isConfigured()) {
@@ -203,7 +203,7 @@ public class ShortLinks implements ApplicationRunner {
         return null;
     }
 
-    /** "https://v.gd/k7m2q" -> "v.gd/k7m2q", or null if that is longer than MAX_LENGTH or isn't for this slug. */
+    /** "https://is.gd/k7m2q" -> "is.gd/k7m2q", or null if that is longer than MAX_LENGTH or isn't for this slug. */
     static String printed(String link, String slug) {
         String value = link == null ? "" : link.trim().replaceFirst("^https?://", "").replaceFirst("^www\\.", "");
         boolean ours = value.endsWith("/" + slug) && value.indexOf('/') == value.length() - slug.length() - 1;
@@ -229,7 +229,7 @@ public class ShortLinks implements ApplicationRunner {
 
     /**
      * The real shortener: GET createUrl with {url} and {slug} filled in. It answers 200 with the new link as plain
-     * text, or a 4xx when the slug is taken (v.gd and is.gd: 406; da.gd: 400). v.gd's rate limit answers 502: Failed.
+     * text, or a 4xx when the slug is taken (is.gd and v.gd: 406; da.gd: 400). The hourly limit answers 502: Failed.
      */
     static final class HttpShortener implements Shortener {
         private final String createUrl;

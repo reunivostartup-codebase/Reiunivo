@@ -581,7 +581,7 @@
         },
         "generate": {
           "title": "Generate QR codes",
-          "text": "Each code gets its own short URL of at most 10 characters (e.g. v.gd/k7m2q), printed under the QR; until it is ready (a few seconds per code) the code RV-K7M2QXP is printed instead. New codes start Inactive until you activate them in QR Inventory."
+          "text": "Each code gets its own short URL of at most 11 characters (e.g. is.gd/k7m2q), printed under the QR; until it is ready (a few seconds per code) the code RV-K7M2QXP is printed instead. New codes start Inactive until you activate them in QR Inventory."
         },
         "lostfound": {
           "title": "Set up Lost & Found",
@@ -952,8 +952,8 @@
     },
     "shortLinks": {
       "making": "Making the short URLs printed under each QR… {{done}} of {{total}}",
-      "failed_one": "1 code doesn't have its short URL yet, so it can't be printed: every tag must carry the URL a finder can type when the QR is damaged. The link service (v.gd, 200 new links an hour) didn't answer. Try again in a few minutes.",
-      "failed_other": "{{count}} codes don't have their short URL yet, so they can't be printed: every tag must carry the URL a finder can type when the QR is damaged. The link service (v.gd, 200 new links an hour) didn't answer. Try again in a few minutes.",
+      "failed_one": "1 code doesn't have its short URL yet, so it can't be printed: every tag must carry the URL a finder can type when the QR is damaged. The link service (is.gd, 200 new links an hour) didn't answer. Try again in a few minutes.",
+      "failed_other": "{{count}} codes don't have their short URL yet, so they can't be printed: every tag must carry the URL a finder can type when the QR is damaged. The link service (is.gd, 200 new links an hour) didn't answer. Try again in a few minutes.",
       "waiting_one": "1 code is waiting for its short URL. Printing opens once it's ready.",
       "waiting_other": "{{count}} codes are waiting for their short URL. Printing opens once they're ready.",
       "retry": "Try again"
@@ -988,7 +988,7 @@
       "custom": "Custom",
       "customLabel": "Width and height in inches",
       "sizeRange": "Enter a size from {{min}} to {{max}} inches.",
-      "withCode": "Print the short URL (e.g. v.gd/k7m2q) under each QR",
+      "withCode": "Print the short URL (e.g. is.gd/k7m2q) under each QR",
       "summary_one": "You'll get a .zip with {{count}} {{ext}} file: {{n}} × {{n}} in ({{px}} × {{px}} px at {{dpi}} DPI), named after its code.",
       "summary_other": "You'll get a .zip with {{count}} {{ext}} files, each {{n}} × {{n}} in ({{px}} × {{px}} px at {{dpi}} DPI), named after its code.",
       "progress": "Making image {{done}} of {{total}}…",

@@ -81,12 +81,12 @@ describe('short codes', () => {
 describe('printed short URL', () => {
   it('is the short link without https://, printed under the QR', () => {
     // Always a short URL a finder can type, never the code: a placeholder only until the link is made (printing waits).
-    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: 'v.gd/k7m2q' })).toBe('v.gd/k7m2q');
-    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: null })).toBe('v.gd/·····');
-    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: 'tinyurl.com/abc' })).toBe('v.gd/·····');
+    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: 'is.gd/k7m2q' })).toBe('is.gd/k7m2q');
+    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: null })).toBe('is.gd/·····');
+    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: 'tinyurl.com/abc' })).toBe('is.gd/·····');
     expect(printedLink({ code: 'RV-000000001' })).not.toMatch(/RV-/);
     // The QR itself keeps our own link, whatever is printed.
-    expect(qrValue({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: 'v.gd/k7m2q' })).toBe(`${window.location.origin}/s/K7M2QXP`);
+    expect(qrValue({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: 'is.gd/k7m2q' })).toBe(`${window.location.origin}/s/K7M2QXP`);
   });
 
   it('can be typed or pasted into the code box', () => {

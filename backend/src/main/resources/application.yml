@@ -72,7 +72,7 @@ rv:
       api-token: ${RV_EXOTEL_API_TOKEN:}
       subdomain: ${RV_EXOTEL_SUBDOMAIN:api.exotel.com}   # api.in.exotel.com for the Mumbai cluster
       caller-id: ${RV_EXOTEL_CALLER_ID:}                 # the ExoPhone (virtual number)
-  # The short link printed under each QR, at most 10 characters (e.g. v.gd/k7m2q), made free with v.gd
+  # The short link printed under each QR, at most 11 characters (e.g. is.gd/k7m2q), made free with is.gd
   # (no account or key; 200 new links an hour, so links are made one every 20 seconds in the background).
   # RV_PUBLIC_URL is the site's address (the same as VITE_PUBLIC_URL in the frontend); the links lead to
   # <RV_PUBLIC_URL>/s/<short code>. It defaults to the current site, so nothing needs setting on Render; set it
@@ -80,7 +80,7 @@ rv:
   # The QR itself always holds the site's own link, so scanning never depends on the shortener.
   short-links:
     site-url: ${RV_PUBLIC_URL:https://reunivo.reunivostartup.workers.dev}
-    create-url: "${RV_SHORT_LINK_API:https://v.gd/create.php?format=simple&url={url}&shorturl={slug}}"
+    create-url: "${RV_SHORT_LINK_API:https://is.gd/create.php?format=simple&url={url}&shorturl={slug}}"
     slug-length: ${RV_SHORT_LINK_SLUG_LENGTH:5}
     pause-millis: ${RV_SHORT_LINK_PAUSE_MILLIS:20000}
   rate-limit:

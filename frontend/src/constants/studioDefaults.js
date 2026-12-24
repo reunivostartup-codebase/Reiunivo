@@ -46,7 +46,7 @@ export const SHEETS = {
 // Saved Design Studio overrides: { [product]: { [face]: { [element]: { x, y, s, on } } } }, as fractions of the face.
 export const DESIGN_DEFAULTS = {};
 
-export const SAMPLE_TAG = { code: 'RV-000000000', shortCode: 'K7M2QXP', shortUrl: 'v.gd/k7m2q' };
+export const SAMPLE_TAG = { code: 'RV-000000000', shortCode: 'K7M2QXP', shortUrl: 'is.gd/k7m2q' };
 
 // The finder's ready-made message with the item name filled in.
 export const fillTemplate = (template, item) => String(template).replaceAll('{item}', item);

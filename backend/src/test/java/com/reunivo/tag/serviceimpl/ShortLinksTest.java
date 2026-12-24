@@ -31,7 +31,7 @@ class ShortLinksTest {
     @Autowired
     TagService tagService;
 
-    /** A shortener like v.gd: answers https://v.gd/<slug>, and 406 (taken) for a slug it has already given out. */
+    /** A shortener like is.gd: answers https://is.gd/<slug>, and 406 (taken) for a slug it has already given out. */
     static class FakeVgd implements ShortLinks.Shortener {
         final Set<String> used = new HashSet<>();
         final List<String> asked = new ArrayList<>();
@@ -44,7 +44,7 @@ class ShortLinksTest {
                 takenFirst--;
                 return new ShortLinks.Answer.Taken();
             }
-            return used.add(slug) ? new ShortLinks.Answer.Made("https://v.gd/" + slug + "\n") : new ShortLinks.Answer.Taken();
+            return used.add(slug) ? new ShortLinks.Answer.Made("https://is.gd/" + slug + "\n") : new ShortLinks.Answer.Taken();
         }
     }
 
@@ -53,7 +53,7 @@ class ShortLinksTest {
     }
 
     @Test
-    void everyTagGetsALinkOfAtMostTenCharactersToItsShortCode() {
+    void everyTagGetsALinkOfAtMostElevenCharactersToItsShortCode() {
         List<Tag> created = tagService.generate(List.of(new BatchLine("sticker-square-2", 3)), null);
         FakeVgd shortener = new FakeVgd();
         shortener.takenFirst = 2; // the first two slugs are someone else's: another one is tried
@@ -62,7 +62,7 @@ class ShortLinksTest {
 
         for (Tag made : created) {
             String link = tag(made.code()).shortUrl();
-            assertTrue(link.matches("^v\\.gd/[" + ShortLinks.SLUG_ALPHABET + "]{5}$"), link);
+            assertTrue(link.matches("^is\\.gd/[" + ShortLinks.SLUG_ALPHABET + "]{5}$"), link);
             assertTrue(link.length() <= ShortLinks.MAX_LENGTH);
             assertTrue(shortener.asked.contains("https://site.example/s/" + made.shortCode()));
         }
@@ -77,7 +77,7 @@ class ShortLinksTest {
         assertNull(tag(made.code()).shortUrl());
 
         new ShortLinks(tags, ON, new FakeVgd()).fill();
-        assertTrue(tag(made.code()).shortUrl().startsWith("v.gd/"));
+        assertTrue(tag(made.code()).shortUrl().startsWith("is.gd/"));
     }
 
     @Test
@@ -95,10 +95,10 @@ class ShortLinksTest {
         FakeVgd shortener = new FakeVgd();
         new ShortLinks(tags, ON, shortener).makeNow(codes);
         for (String code : codes) {
-            assertTrue(tag(code).shortUrl().startsWith("v.gd/"));
+            assertTrue(tag(code).shortUrl().startsWith("is.gd/"));
         }
         int asked = shortener.asked.size();
-        new ShortLinks(tags, ON, shortener).makeNow(codes); // already made: v.gd isn't asked again
+        new ShortLinks(tags, ON, shortener).makeNow(codes); // already made: is.gd isn't asked again
         assertEquals(asked, shortener.asked.size());
         new ShortLinks(tags, ON, new FakeVgd()).fill(); // leave nothing behind for the other tests
     }
@@ -117,7 +117,7 @@ class ShortLinksTest {
     @Test
     void printedFormDropsTheSchemeAndChecksTheSlugAndLength() {
         assertEquals("da.gd/k7m2", ShortLinks.printed("https://da.gd/k7m2\n", "k7m2"));
-        assertEquals("v.gd/k7m2q", ShortLinks.printed("https://v.gd/k7m2q", "k7m2q"));
+        assertEquals("is.gd/k7m2q", ShortLinks.printed("https://is.gd/k7m2q", "k7m2q"));
         assertNull(ShortLinks.printed("https://is.gd/k7m2qx", "k7m2qx")); // 12 characters
         assertNull(ShortLinks.printed("https://da.gd/abcd", "k7m2")); // not the slug asked for
         assertNull(ShortLinks.printed("Error: taken", "k7m2"));
@@ -126,7 +126,7 @@ class ShortLinksTest {
 
     @Test
     void offWithoutASiteAddress() {
-        AppProperties.ShortLinks off = new AppProperties.ShortLinks("", "https://v.gd/create.php?format=simple&url={url}&shorturl={slug}", 5, 0);
+        AppProperties.ShortLinks off = new AppProperties.ShortLinks("", "https://is.gd/create.php?format=simple&url={url}&shorturl={slug}", 5, 0);
         new ShortLinks(tags, off, (url, slug) -> {
             throw new AssertionError("must not call the shortener");
         }).fillSoon();

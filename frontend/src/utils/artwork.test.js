@@ -57,9 +57,10 @@ describe('face checks', () => {
     const printed = urlFontSize(small.url, { w: tiny.w, h: tiny.h, shape: tiny.shape });
     expect(printed).toBeLessThan(small.url.s);
     expect(checkFace('sticker-circle-1', 'front', small).join(' ')).toMatch(new RegExp(`${printed.toFixed(1)} mm`));
-    // At most 10 characters: on a 3 cm keychain the text now prints at the admin's size, with no warning.
+    // At most 11 characters: on a 3 cm keychain the short URL stays readable, with no warning.
     const keychain = resolveElements('keychain-3', 'back');
-    expect(urlFontSize(keychain.url, { w: 30, h: 30, shape: 'circle' })).toBe(keychain.url.s);
+    expect(urlFontSize(keychain.url, { w: 30, h: 30, shape: 'circle' })).toBeGreaterThanOrEqual(1.6);
+    expect(checkFace('keychain-3', 'back', keychain).join(' ')).not.toMatch(/Short URL/);
   });
 
   it('flags a QR too small to scan, and content outside the disc or over the tag opening', () => {
