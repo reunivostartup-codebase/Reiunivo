@@ -40,6 +40,8 @@ cd frontend && npm install && npm run dev:api
 
 **Demo logins** (the `local` profile creates them): `priya@demo.com` / `demo123`, `rahul@demo.com` / `demo123`, admin `admin@reunivo.app` / `admin123`.
 
+**Short URL under every QR:** `RV_SHORT_LINK_KEY` = your free x.gd API key (get it with your email at https://x.gd/en/developer). Required: without it no short links are made and Print Setup can't print. Locally it lives in `neon.env`; on Render add it under Environment. Optional: `RV_PUBLIC_URL` (where the links lead, default the current site). Details: `docs/short-links.md`.
+
 **Masked calling:** `RV_CALLING_PROVIDER` = `none` (default, off), `log` (the `local` profile: logs instead of ringing) or `exotel` with `RV_EXOTEL_SID`, `RV_EXOTEL_API_KEY`, `RV_EXOTEL_API_TOKEN`, `RV_EXOTEL_CALLER_ID` (the ExoPhone) and optionally `RV_EXOTEL_SUBDOMAIN` (`api.in.exotel.com` for Mumbai) and `RV_CALL_TIME_LIMIT` (seconds, default 600).
 
 **Run against Neon:** set `DB_URL`, `DB_USER`, `DB_PASSWORD` and start without the `local` profile. Step by step: section 7.

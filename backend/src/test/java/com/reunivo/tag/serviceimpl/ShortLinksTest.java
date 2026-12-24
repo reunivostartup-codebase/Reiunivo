@@ -119,7 +119,9 @@ class ShortLinksTest {
         assertEquals("da.gd/k7m2", ShortLinks.printed("https://da.gd/k7m2\n", "k7m2"));
         assertEquals("x.gd/k7m2qx", ShortLinks.printed("https://x.gd/k7m2qx", "k7m2qx"));
         assertNull(ShortLinks.printed("https://x.gd/k7m2qxy", "k7m2qxy")); // 12 characters
-        assertNull(ShortLinks.printed("https://da.gd/abcd", "k7m2")); // not the slug asked for
+        assertEquals("x.gd/AbC12", ShortLinks.printed("https://x.gd/AbC12", "k7m2qx")); // a code x.gd chose itself
+        assertNull(ShortLinks.printed("https://x.gd/a/b", "k7m2qx")); // not a short link
+        assertNull(ShortLinks.printed("<html>x.gd/ab</html>", "k7m2qx"));
         assertNull(ShortLinks.printed("Error: taken", "k7m2"));
         assertNull(ShortLinks.printed(null, "k7m2"));
     }

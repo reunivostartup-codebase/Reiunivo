@@ -191,7 +191,7 @@ public class ShortLinks implements ApplicationRunner {
             if (answer instanceof Answer.Made made) {
                 String printed = printed(made.link(), slug);
                 if (printed == null) {
-                    LOG.warn("Short links are off: the shortener answered \"{}\", which is not a link of at most {} characters ending in /{}. "
+                    LOG.warn("Short links are off: the shortener answered \"{}\", which is not a link of at most {} characters (asked for /{}). "
                             + "Use a shorter domain or a smaller rv.short-links.slug-length.", made.link(), MAX_LENGTH, slug);
                 }
                 return printed;
@@ -206,11 +206,15 @@ public class ShortLinks implements ApplicationRunner {
         return null;
     }
 
-    /** "https://x.gd/k7m2qx" -> "x.gd/k7m2qx", or null if that is longer than MAX_LENGTH or isn't for this slug. */
+    /**
+     * "https://x.gd/k7m2qx" -> "x.gd/k7m2qx": the link as printed, or null when it isn't a short link of at most
+     * MAX_LENGTH characters (domain, one slash, letters and digits). Usually it ends in the slug asked for; a code the
+     * shortener chose itself is accepted too, as long as it is that short.
+     */
     static String printed(String link, String slug) {
         String value = link == null ? "" : link.trim().replaceFirst("^https?://", "").replaceFirst("^www\\.", "");
-        boolean ours = value.endsWith("/" + slug) && value.indexOf('/') == value.length() - slug.length() - 1;
-        return ours && value.length() <= MAX_LENGTH ? value : null;
+        boolean shortLink = value.matches("^[a-z0-9.-]+\\.[a-z]{2,}/[A-Za-z0-9_]+$");
+        return shortLink && value.length() <= MAX_LENGTH ? value : null;
     }
 
     static String slug(int length) {
