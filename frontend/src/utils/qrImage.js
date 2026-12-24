@@ -18,7 +18,7 @@ const svgMarkup = async (value) => {
   return svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
 };
 
-const loadImage = (src) => new Promise((resolve, reject) => {
+export const loadImage = (src) => new Promise((resolve, reject) => {
   const img = new Image();
   img.onload = () => resolve(img);
   img.onerror = () => reject(new Error('Could not draw the QR code.'));
@@ -26,7 +26,7 @@ const loadImage = (src) => new Promise((resolve, reject) => {
 });
 
 // Writes the DPI into the file, so it prints at the chosen size in inches (PNG: pHYs chunk; JPEG: JFIF density).
-function withDpi(bytes, type, dpi) {
+export function withDpi(bytes, type, dpi) {
   if (type === 'image/png') {
     const ppm = Math.round(dpi / 0.0254);
     const chunk = new Uint8Array(21);

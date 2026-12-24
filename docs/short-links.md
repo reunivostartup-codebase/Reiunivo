@@ -3,15 +3,14 @@
 Under every QR we print a link of **at most 10 characters**, e.g. `v.gd/k7m2q`, instead of
 `reunivo.reunivostartup.workers.dev/s/K7M2QXP`. It is made for free with **v.gd** (no account, no key, no cost).
 
-## Turn it on (Render)
+## Turn it on
 
-Add one environment variable to the backend and redeploy:
+Nothing to set: the backend uses `https://reunivo.reunivostartup.workers.dev` by default. When the domain changes,
+set `RV_PUBLIC_URL` on Render to the new address (see docs/changing-the-site-domain.md). Setting it to an empty
+value turns short links off; laptops and tests never make links (application-local.yml).
 
-| Variable | Value |
-|---|---|
-| `RV_PUBLIC_URL` | `https://reunivo.reunivostartup.workers.dev` (same as `VITE_PUBLIC_URL`) |
-
-That's all. Without it short links are off and the code `RV-K7M2QXP` (10 characters) is printed instead.
+All existing codes get their link after the next deploy, newest first, about 180 an hour (v.gd's limit is 200).
+Print / Download warns when selected codes are still waiting, because those would print `RV-K7M2QXP` instead.
 
 ## How it works
 

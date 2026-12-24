@@ -4,6 +4,7 @@ import { Navigate } from 'react-router-dom';
 import { ROUTES } from '../constants/routes';
 import QrRedirect from './QrRedirect';
 import ProtectedRoute from './ProtectedRoute';
+import RouteError from './RouteError';
 import AllQRsListed from '../pages/AllQRsListed';
 import Login from '../pages/Login';
 import Messages from '../pages/Messages';
@@ -25,6 +26,7 @@ const admin = (el) => <ProtectedRoute role="admin">{el}</ProtectedRoute>;
 export const routes = [
   {
     element: <Layout />,
+    errorElement: <RouteError />, // e.g. a tab still running the app from before an update: reloads it
     children: [
       // The site root has no page of its own: a scanned QR (/?qrId=…) opens the finder page, anything else goes to
       // /login (which sends a logged-in person on to their home). The Cloudflare worker already redirects / at the edge.

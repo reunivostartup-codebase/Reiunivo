@@ -57,7 +57,7 @@ export default function PrintPreview({ job, cfg, showMargin, design, lostFound }
           ))}
         </div>
       )}
-      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} tags={job.lines.flatMap((l) => l.tags)} onPdf={printPdf} />
+      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} tags={job.lines.flatMap((l) => l.tags)} onPdf={printPdf} design={design} lostFound={lostFound} />
     </section>
   );
 }

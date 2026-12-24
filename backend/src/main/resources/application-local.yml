@@ -15,6 +15,8 @@ spring:
     password:
 
 rv:
+  short-links:
+    site-url: ""                         # no v.gd links from laptops or tests (they would point at the real site)
   seed-demo-data: true
   super-admin-email: admin@reunivo.app   # the demo admin manages the others locally
   calling:

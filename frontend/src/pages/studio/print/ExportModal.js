@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Modal } from '../../../components/common';
 import { IMAGE_DPI, MAX_INCHES, MIN_INCHES, SIZE_PRESETS, qrImageBytes, sizeTag } from '../../../utils/qrImage';
 import { printedCode } from '../../../utils/qr';
+import { imageFaces, tagImageBytes, tagImageSize } from '../../../utils/tagImage';
 import { downloadBlob, makeZip } from '../../../utils/zip';
 
 const FORMATS = [
@@ -13,34 +14,55 @@ const FORMATS = [
 
 // "Print / Download": the admin picks how to get the selected QRs.
 // - PDF: the arranged sheets (front/back, cut lines) through the browser's print dialog — choose "Save as PDF" there.
-// - PNG / JPEG: one square image per selected code, at the chosen size in inches (300 DPI), all in one .zip.
+// - PNG / JPEG, "Tag design" (default): each code's full artwork as on the sheets (design, logo, Lost & Found, QR,
+//   short URL), one image per face at the tag's real size (300 DPI), all in one .zip.
+// - PNG / JPEG, "Plain QR": one square QR per code at the chosen size in inches, to build your own file.
 // `tags` are the selected codes (each once; the "copies" setting only applies to the PDF sheets).
-export default function ExportModal({ open, onClose, tags, onPdf }) {
+// `design` and `lostFound` are the saved Design Studio and Lost & Found settings.
+export default function ExportModal({ open, onClose, tags, onPdf, design = {}, lostFound = {} }) {
   const { t } = useTranslation();
   const [format, setFormat] = useState('pdf');
   const [preset, setPreset] = useState(2);
   const [custom, setCustom] = useState('');
   const [withCode, setWithCode] = useState(true);
+  const [content, setContent] = useState('design'); // 'design' (full tag artwork) or 'qr' (plain QR)
   const [progress, setProgress] = useState(null); // { done, total } while building the zip
   const [error, setError] = useState('');
 
+  // Codes whose short URL (v.gd/…) isn't made yet print RV-K7M2QXP under the QR instead (backend ShortLinks).
+  const waiting = tags.filter((tag) => !tag.shortUrl).length;
   const fmt = FORMATS.find((f) => f.key === format);
   const inches = preset === 'custom' ? Number(custom) : preset;
-  const sizeOk = inches >= MIN_INCHES && inches <= MAX_INCHES;
+  const plain = content === 'qr';
+  const sizeOk = !plain || (inches >= MIN_INCHES && inches <= MAX_INCHES);
+  const fileCount = plain ? tags.length : tags.reduce((n, tag) => n + imageFaces(tag).length, 0);
   const busy = !!progress;
   const close = () => { if (!busy) { setError(''); onClose(); } };
 
   const run = async () => {
     setError('');
     if (format === 'pdf') { onClose(); onPdf(); return; }
-    setProgress({ done: 0, total: tags.length });
+    setProgress({ done: 0, total: fileCount });
     try {
       const files = [];
-      for (const [i, tag] of tags.entries()) {
-        files.push({ name: `${printedCode(tag)}_${sizeTag(inches)}.${fmt.ext}`, data: await qrImageBytes(tag, { inches, type: fmt.type, withCode }) });
-        setProgress({ done: i + 1, total: tags.length });
+      const add = async (name, make) => {
+        files.push({ name, data: await make() });
+        setProgress({ done: files.length, total: fileCount });
+      };
+      for (const tag of tags) {
+        if (plain) {
+          await add(`${printedCode(tag)}_${sizeTag(inches)}.${fmt.ext}`, () => qrImageBytes(tag, { inches, type: fmt.type, withCode }));
+        } else {
+          const faces = imageFaces(tag);
+          for (const face of faces) {
+            // Two-sided tags get a file per face: RV-K7M2QXP_front.png and RV-K7M2QXP_back.png.
+            await add(`${printedCode(tag)}${faces.length > 1 ? `_${face}` : ''}.${fmt.ext}`, () => tagImageBytes(tag, face, { design, lostFound, type: fmt.type }));
+          }
+        }
       }
-      downloadBlob(makeZip(files), `reunivo-qrs_${tags.length}x_${sizeTag(inches)}_${fmt.ext}.zip`);
+      downloadBlob(makeZip(files), plain
+        ? `reunivo-qrs_${tags.length}x_${sizeTag(inches)}_${fmt.ext}.zip`
+        : `reunivo-tags_${tags.length}x_${fmt.ext}.zip`);
       onClose();
     } catch (err) {
       setError(err?.message || t('studio.export.failed'));
@@ -52,6 +74,7 @@ export default function ExportModal({ open, onClose, tags, onPdf }) {
   return (
     <Modal open={open} title={t('studio.export.title', { count: tags.length })} onClose={close}>
       <p className="muted small">{t('studio.export.intro')}</p>
+      {waiting > 0 && <p className="notice small" role="status">{t('studio.export.linksWaiting', { count: waiting, total: tags.length, minutes: Math.max(1, Math.ceil(waiting / 3)) })}</p>}
 
       <div className="export-formats" role="radiogroup" aria-label={t('studio.export.formatLabel')}>
         {FORMATS.map((f, i) => (
@@ -64,6 +87,23 @@ export default function ExportModal({ open, onClose, tags, onPdf }) {
       </div>
 
       {format !== 'pdf' && (
+        <div className="stack export-size">
+          <b>{t('studio.export.contentTitle')}</b>
+          <div className="export-sizes" role="radiogroup" aria-label={t('studio.export.contentTitle')}>
+            {['design', 'qr'].map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={content === c} className={`chip${content === c ? ' is-on' : ''}`} onClick={() => setContent(c)} disabled={busy}>
+                {t(`studio.export.content.${c}`)}
+              </button>
+            ))}
+          </div>
+          {!plain && <p className="muted small">{t('studio.export.designSummary', {
+            count: fileCount, ext: fmt.ext.toUpperCase(), dpi: IMAGE_DPI,
+            sizes: [...new Set(tags.map((tag) => tag.size))].map((key) => { const s = tagImageSize(key); return `${s.w} × ${s.h} px`; }).join(', '),
+          })}</p>}
+        </div>
+      )}
+
+      {format !== 'pdf' && plain && (
         <div className="stack export-size">
           <b>{t('studio.export.sizeTitle')}</b>
           <div className="export-sizes" role="radiogroup" aria-label={t('studio.export.sizeTitle')}>
@@ -86,7 +126,7 @@ export default function ExportModal({ open, onClose, tags, onPdf }) {
             <input type="checkbox" checked={withCode} onChange={(e) => setWithCode(e.target.checked)} disabled={busy} />
             {t('studio.export.withCode')}
           </label>
-          {sizeOk && (
+          {sizeOk && plain && (
             <p className="muted small">{t('studio.export.summary', {
               count: tags.length, n: inches, px: Math.round(inches * IMAGE_DPI), dpi: IMAGE_DPI, ext: fmt.ext.toUpperCase(),
             })}</p>
@@ -100,7 +140,7 @@ export default function ExportModal({ open, onClose, tags, onPdf }) {
       <div className="row-btns">
         <Button variant="ghost" onClick={close} disabled={busy}>{t('studio.export.cancel')}</Button>
         <Button variant="gold" onClick={run} disabled={busy || !tags.length || (format !== 'pdf' && !sizeOk)}>
-          {format === 'pdf' ? t('studio.export.pdf.button') : t('studio.export.zipButton', { count: tags.length, ext: fmt.ext.toUpperCase() })}
+          {format === 'pdf' ? t('studio.export.pdf.button') : t('studio.export.zipButton', { count: fileCount, ext: fmt.ext.toUpperCase() })}
         </Button>
       </div>
     </Modal>

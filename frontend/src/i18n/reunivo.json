@@ -1,5 +1,12 @@
 {
   "app": {
+    "routeError": {
+      "updatedTitle": "Reunivo was updated",
+      "updatedText": "Loading the new version…",
+      "title": "Something went wrong",
+      "text": "This page couldn't open. Reload to try again.",
+      "reload": "Reload"
+    },
     "chatPanel": {
       "label": "Chat",
       "owner": "Owner",
@@ -946,7 +953,9 @@
     "export": {
       "title_one": "Print or download {{count}} QR",
       "title_other": "Print or download {{count}} QRs",
-      "intro": "Choose how you want the selected QR codes. PDF gives ready-to-cut sheets with your design; PNG and JPEG give one plain QR image per code, in a .zip, so you can make your own file.",
+      "linksWaiting_one": "1 of these {{total}} codes doesn't have its short URL (v.gd/…) yet, so its code RV-… would be printed under the QR instead. Short URLs are made about 3 a minute: reopen QR Inventory in about {{minutes}} min and print then.",
+      "linksWaiting_other": "{{count}} of these {{total}} codes don't have their short URL (v.gd/…) yet, so their code RV-… would be printed under the QR instead. Short URLs are made about 3 a minute: reopen QR Inventory in about {{minutes}} min and print then.",
+      "intro": "Choose how you want the selected QR codes. PDF gives ready-to-cut sheets with your design; PNG and JPEG give one image per tag with your full design (or just the plain QR), in a .zip.",
       "formatLabel": "File type",
       "pdf": {
         "title": "Download PDF",
@@ -955,12 +964,19 @@
       },
       "png": {
         "title": "Download in PNG",
-        "hint": "One square QR image per code, sharp edges, in a .zip. Best for editing and printing."
+        "hint": "One image per tag with your design, sharp edges, transparent around round tags, in a .zip. Best for printing."
       },
       "jpeg": {
         "title": "Download in JPEG",
-        "hint": "One square QR image per code, in a .zip. Smaller files, for tools that only take JPEG."
+        "hint": "One image per tag with your design, on white, in a .zip. Smaller files, for tools that only take JPEG."
       },
+      "contentTitle": "What each image shows",
+      "content": {
+        "design": "Tag design",
+        "qr": "Plain QR only"
+      },
+      "designSummary_one": "You'll get a .zip with {{count}} {{ext}} file: the tag exactly as designed, at its real size ({{sizes}} at {{dpi}} DPI), named after its code.",
+      "designSummary_other": "You'll get a .zip with {{count}} {{ext}} files: each tag exactly as designed, at its real size ({{sizes}} at {{dpi}} DPI), one file per face, named after its code.",
       "sizeTitle": "Size of each QR image",
       "sizeOption": "{{n}} × {{n}} in",
       "custom": "Custom",

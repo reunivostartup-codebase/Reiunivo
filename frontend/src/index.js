@@ -5,6 +5,7 @@ import i18n from './i18n'; // texts first, so every component can translate on i
 import './styles/global.css';
 import { MOCKS_ON } from './services/mockMode';
 import { registerAlertsWorker } from './push/pushClient';
+import { reloadOnStaleBuild } from './utils/staleBuild';
 
 // Dev only: the mock service worker answers /api/* calls. Set VITE_USE_MOCKS=false to hit a real API.
 // Browsers only run service workers on https:// or on localhost / 127.0.0.1. Opened as http://192.168.x.x:5173
@@ -23,6 +24,7 @@ async function startMocks() {
   }
 }
 
+reloadOnStaleBuild(); // a tab opened before the last deploy reloads instead of crashing on Scan QR or Studio
 registerAlertsWorker(); // scan alerts (does nothing while the local mock API is on)
 startMocks().finally(() => {
   createRoot(document.getElementById('root')).render(

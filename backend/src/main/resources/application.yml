@@ -75,10 +75,11 @@ rv:
   # The short link printed under each QR, at most 10 characters (e.g. v.gd/k7m2q), made free with v.gd
   # (no account or key; 200 new links an hour, so links are made one every 20 seconds in the background).
   # RV_PUBLIC_URL is the site's address (the same as VITE_PUBLIC_URL in the frontend); the links lead to
-  # <RV_PUBLIC_URL>/s/<short code>. Leave it empty to turn short links off: the code RV-K7M2QXP is printed instead.
+  # <RV_PUBLIC_URL>/s/<short code>. It defaults to the current site, so nothing needs setting on Render; set it
+  # when the domain changes. Set it to an empty value to turn short links off (RV-K7M2QXP is printed instead).
   # The QR itself always holds the site's own link, so scanning never depends on the shortener.
   short-links:
-    site-url: ${RV_PUBLIC_URL:}
+    site-url: ${RV_PUBLIC_URL:https://reunivo.reunivostartup.workers.dev}
     create-url: "${RV_SHORT_LINK_API:https://v.gd/create.php?format=simple&url={url}&shorturl={slug}}"
     slug-length: ${RV_SHORT_LINK_SLUG_LENGTH:5}
     pause-millis: ${RV_SHORT_LINK_PAUSE_MILLIS:20000}
