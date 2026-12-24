@@ -12,8 +12,10 @@ new domain. Finders land on the new site; nothing has to be reprinted.
 | `frontend/.env.production` | `VITE_PUBLIC_URL` | The address put inside **new** QRs and printed under them. Read at build time. |
 | `wrangler.jsonc` and `frontend/wrangler.jsonc` (keep both the same) | `PUBLIC_URL` | The site's address now. Old domains redirect here. |
 | same files | `REDIRECT_FROM` | Old hostnames, comma separated (no `https://`). Only these redirect. |
+| Render (backend) | `RV_PUBLIC_URL` | Where new v.gd short links lead (see docs/short-links.md). |
 
-`VITE_PUBLIC_URL` and `PUBLIC_URL` must always be the same address.
+`VITE_PUBLIC_URL`, `PUBLIC_URL` and `RV_PUBLIC_URL` must always be the same address. v.gd links already made keep
+the old address; the worker forwards them like printed QRs.
 
 ## Moving to a new domain, step by step
 

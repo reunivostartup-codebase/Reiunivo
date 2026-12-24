@@ -174,23 +174,29 @@ export function wrapText(text = '', size, width) {
   return lines;
 }
 
-// The short URL under the QR (reunivo.app/s/K7M2QXP) is about twice as long as the old 10-character code. Its font is
-// the element's size, made smaller only as far as needed for the whole URL to fit across the face at that height.
-// ctx: { w, h, shape }.
+// The text under the QR (v.gd/k7m2q, or RV-K7M2QXP until the short link exists) is at most 10 characters. Its font is
+// the element's size, made smaller only as far as needed for the whole text (its width and its height) to stay inside
+// the cut line, or inside the printable disc on round tags. ctx: { w, h, shape }.
 const URL_CHAR_W = 0.62; // width of one Courier New character, with its letter spacing, per mm of font size
+const URL_SIDE_GAP = 0.4; // a little more room at the ends of the line than SAFE alone
 export function urlFontSize(el, ctx) {
-  const chars = printedLinkLength();
-  let left = 0;
-  let right = ctx.w;
-  if (ctx.shape === 'circle') {
-    const r = ctx.w / 2;
-    const dy = Math.min(r, Math.abs(el.y - ctx.h / 2) + el.s * 0.55); // the text's edge furthest from the centre
-    const half = Math.sqrt(r * r - dy * dy);
-    left = r - half;
-    right = r + half;
+  const wide = URL_CHAR_W * printedLinkLength();
+  const fits = (fs) => {
+    const hw = (fs * wide) / 2 + URL_SIDE_GAP;
+    const hh = fs * 0.55; // half of elementBox's height
+    if (ctx.shape === 'circle') {
+      return Math.hypot(Math.abs(el.x - ctx.w / 2) + hw, Math.abs(el.y - ctx.h / 2) + hh) <= ctx.w / 2 - SAFE;
+    }
+    return el.x - hw >= SAFE && el.x + hw <= ctx.w - SAFE && el.y - hh >= SAFE && el.y + hh <= ctx.h - SAFE;
+  };
+  if (fits(el.s)) return el.s;
+  let lo = 0;
+  let hi = el.s;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) lo = mid; else hi = mid;
   }
-  const room = 2 * Math.max(0, Math.min(el.x - left, right - el.x) - SAFE - 0.4);
-  return Math.min(el.s, room / (chars * URL_CHAR_W));
+  return lo;
 }
 
 // The rectangle an element covers, for selection outlines and fit checks. Decorative shapes have none.

@@ -21,7 +21,7 @@ import useInventoryActions from './inventory/useInventoryActions';
 function matches(tag, { q, status, product }) {
   if (status !== 'all' && tag.status !== status) return false;
   if (product !== 'all' && parseSize(tag.size).product !== product) return false;
-  const text = `${tag.code} ${printedCode(tag)} ${tag.item?.name ?? ''} ${tag.assignment?.item ?? ''} ${tag.batch ?? ''}`.toLowerCase();
+  const text = `${tag.code} ${printedCode(tag)} ${tag.shortUrl ?? ''} ${tag.item?.name ?? ''} ${tag.assignment?.item ?? ''} ${tag.batch ?? ''}`.toLowerCase();
   return text.includes(q.trim().toLowerCase());
 }
 

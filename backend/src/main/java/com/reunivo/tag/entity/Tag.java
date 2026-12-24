@@ -7,7 +7,9 @@ import java.util.List;
 /**
  * A printed QR tag.
  * code:       "RV-" plus 9 digits, the record id, for example RV-000000001
- * shortCode:  7 characters printed as RV-XXXXXXX under the QR. The QR holds <site>/s/XXXXXXX
+ * shortCode:  7 characters, RV-XXXXXXX. The QR holds <site>/s/XXXXXXX
+ * shortUrl:   the free short link printed under the QR, at most 10 characters (e.g. v.gd/k7m2q), leading to
+ *             <site>/s/XXXXXXX; null until ShortLinks has made it
  * size:       product and size key, for example sticker-square-2.5, bagtag-card, keychain-3
  * status:     "inactive" (generated, waiting for an admin to activate it), "unassigned" (activated: anyone can claim it)
  *             or "active" (linked to an owner and an item)
@@ -17,6 +19,7 @@ import java.util.List;
 public record Tag(
         String code,
         String shortCode,
+        String shortUrl,
         String size,
         String status,
         String ownerId,
@@ -59,12 +62,12 @@ public record Tag(
 
     /** The same tag with this history. */
     public Tag withEvents(List<TagEvent> newEvents) {
-        return new Tag(code, shortCode, size, status, ownerId, batch, activatedAt, item, assignment, newEvents, lostSince);
+        return new Tag(code, shortCode, shortUrl, size, status, ownerId, batch, activatedAt, item, assignment, newEvents, lostSince);
     }
 
     /** What any logged-in person may see about a tag that is not theirs: whether it is free, and its size. */
     public Tag summary() {
-        return new Tag(code, shortCode, size, status, null, null, null, null, assignment, List.of(), null);
+        return new Tag(code, shortCode, shortUrl, size, status, null, null, null, null, assignment, List.of(), null);
     }
 
     /**
@@ -73,6 +76,6 @@ public record Tag(
      * previewing their own tag is not counted as a scan. lostSince is shown, so the finder knows the owner is looking for it.
      */
     public Tag publicView(boolean viewerIsOwner) {
-        return new Tag(code, null, size, status, viewerIsOwner ? ownerId : null, null, null, isActive() ? item : null, null, List.of(), isActive() ? lostSince : null);
+        return new Tag(code, null, null, size, status, viewerIsOwner ? ownerId : null, null, null, isActive() ? item : null, null, List.of(), isActive() ? lostSince : null);
     }
 }

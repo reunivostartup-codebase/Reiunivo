@@ -16,6 +16,9 @@ const shortFor = (code) => {
   return out;
 };
 
+// The free short link printed under the QR (the real backend gets it from v.gd): v.gd + 5 lower-case characters.
+const withLink = (t) => ({ shortUrl: t.shortCode ? `v.gd/${t.shortCode.slice(0, 5).toLowerCase()}` : null, ...t });
+
 // A random short code no tag uses yet.
 export const uniqueShort = () => {
   for (;;) {
@@ -26,7 +29,7 @@ export const uniqueShort = () => {
 
 // The demo data in memory: tags, settings, locations and accounts. Runs on every page load.
 function seed() {
-  store.tags = structuredClone(tags.tags).map((t) => ({ shortCode: shortFor(t.code), assignment: null, ...t }));
+  store.tags = structuredClone(tags.tags).map((t) => withLink({ shortCode: shortFor(t.code), assignment: null, ...t }));
   store.settings = {};
   store.locations = [];
   resetPeople();
@@ -40,7 +43,7 @@ export function resetMockDb() {
 }
 
 // A tag that isn't in the db yet, unassigned unless `fields` says otherwise.
-export const newTag = (code, fields) => ({
+export const newTag = (code, fields) => withLink({
   code, shortCode: shortFor(code), size: 'sticker-square-2', status: 'unassigned', ownerId: null,
   batch: 'B-NEW', activatedAt: null, item: null, assignment: null, events: [], ...fields,
 });

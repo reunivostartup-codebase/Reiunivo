@@ -80,8 +80,13 @@ describe('short codes', () => {
 
 describe('printed short URL', () => {
   it('is the short link without https://, printed under the QR', () => {
-    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP' })).toBe(`${window.location.host}/s/K7M2QXP`);
+    // The free short link when the backend has made it, else the 10-character code: never more than 10 characters.
+    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: 'v.gd/k7m2q' })).toBe('v.gd/k7m2q');
+    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: null })).toBe('RV-K7M2QXP');
+    expect(printedLink({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: 'tinyurl.com/abc' })).toBe('RV-K7M2QXP');
     expect(printedLink({ code: 'RV-000000001' })).toBe('RV-000000001');
+    // The QR itself keeps our own link, whatever is printed.
+    expect(qrValue({ code: 'RV-000000001', shortCode: 'K7M2QXP', shortUrl: 'v.gd/k7m2q' })).toBe(`${window.location.origin}/s/K7M2QXP`);
   });
 
   it('can be typed or pasted into the code box', () => {

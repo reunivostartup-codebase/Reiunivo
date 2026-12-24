@@ -51,9 +51,15 @@ describe('face checks', () => {
     const ctx = { w: card.w, h: card.h, shape: card.shape };
     expect(urlFontSize({ x: card.w / 2, y: 40, s: 2 }, ctx)).toBe(2);
     expect(urlFontSize({ x: card.w / 2, y: 40, s: 20 }, ctx)).toBeLessThan(20);
-    // The readability warning reports the size actually printed.
-    const small = resolveElements('keychain-3', 'back');
-    expect(checkFace('keychain-3', 'back', small).join(' ')).toMatch(new RegExp(`${urlFontSize(small.url, { w: 30, h: 30, shape: 'circle' }).toFixed(1)} mm`));
+    // The readability warning reports the size actually printed (the tiny round sticker must shrink the text).
+    const tiny = faceGeometry('sticker-circle-1');
+    const small = resolveElements('sticker-circle-1', 'front');
+    const printed = urlFontSize(small.url, { w: tiny.w, h: tiny.h, shape: tiny.shape });
+    expect(printed).toBeLessThan(small.url.s);
+    expect(checkFace('sticker-circle-1', 'front', small).join(' ')).toMatch(new RegExp(`${printed.toFixed(1)} mm`));
+    // At most 10 characters: on a 3 cm keychain the text now prints at the admin's size, with no warning.
+    const keychain = resolveElements('keychain-3', 'back');
+    expect(urlFontSize(keychain.url, { w: 30, h: 30, shape: 'circle' })).toBe(keychain.url.s);
   });
 
   it('flags a QR too small to scan, and content outside the disc or over the tag opening', () => {

@@ -15,7 +15,28 @@ public record AppProperties(
         @DefaultValue Admin admin,
         @DefaultValue("") String superAdminEmail,
         @DefaultValue Push push,
-        @DefaultValue Calling calling) {
+        @DefaultValue Calling calling,
+        @DefaultValue ShortLinks shortLinks) {
+
+    /**
+     * The short link printed under each QR (see ShortLinks), made with a free link shortener so it is at most
+     * 10 characters, e.g. v.gd/k7m2q. siteUrl: the site's address the links lead to (<siteUrl>/s/<short code>);
+     * empty turns short links off. createUrl: the shortener's "make a link" address, with {url} and {slug} filled in;
+     * it must answer with the new link as plain text. slugLength: the characters after the shortener's domain.
+     * pauseMillis: the wait between two links. v.gd allows 200 new links an hour per server address; 20 s keeps
+     * well under that (180 an hour).
+     */
+    public record ShortLinks(
+            @DefaultValue("") String siteUrl,
+            @DefaultValue("https://v.gd/create.php?format=simple&url={url}&shorturl={slug}") String createUrl,
+            @DefaultValue("5") int slugLength,
+            @DefaultValue("20000") long pauseMillis) {
+
+        /** True when short links should be made. */
+        public boolean isConfigured() {
+            return !siteUrl.isBlank() && !createUrl.isBlank() && slugLength > 0;
+        }
+    }
 
     /**
      * Masked calls between a finder and an owner. provider: "none" (off), "log" (pretends to connect and only logs:

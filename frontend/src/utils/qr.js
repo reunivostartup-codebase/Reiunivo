@@ -93,12 +93,16 @@ export const shortLink = (shortCode) => `${siteUrl()}/s/${shortCode}`;
 export const qrValue = (tag) => (tag.shortCode ? shortLink(tag.shortCode) : finderUrl(tag.code));
 // The 10 characters RV-K7M2QXP: the tag's name in the inventory, previews and messages.
 export const printedCode = (tag) => (tag.shortCode ? `${CODE_PREFIX}${tag.shortCode}` : tag.code);
-// What is printed under the QR: the tag's short URL without https://, e.g. reunivo.app/s/K7M2QXP, which anyone can
-// type into a browser when the QR won't scan. A tag without a short code keeps its code.
-const siteHost = () => siteUrl().replace(/^https?:\/\//, '').replace(/^www\./, '');
-export const printedLink = (tag) => (tag.shortCode ? `${siteHost()}/s/${tag.shortCode}` : printedCode(tag));
-// How many characters that is (the same for every tag: the short code is always 7), for sizing the text.
-export const printedLinkLength = () => printedLink({ shortCode: 'X'.repeat(SHORT_LENGTH) }).length;
+// What is printed under the QR, never more than PRINTED_MAX (10) characters, so it stays neat:
+// - the tag's free short link, e.g. v.gd/k7m2q, which anyone can type into a browser when the QR won't scan. The
+//   backend makes it with the v.gd link shortener (backend ShortLinks) and it leads to <site>/s/K7M2QXP;
+// - until that link exists (it is made in the background, a few a minute), the code RV-K7M2QXP, which a finder can
+//   type into the site's "Enter code" box.
+// The QR itself always holds our own link (qrValue), so scanning never depends on the shortener.
+export const PRINTED_MAX = 10;
+export const printedLink = (tag) => (tag.shortUrl && tag.shortUrl.length <= PRINTED_MAX ? tag.shortUrl : printedCode(tag));
+// The longest printed text, for sizing it: the same room for every tag, whichever of the two it prints.
+export const printedLinkLength = () => PRINTED_MAX;
 
 export const formatDate = (iso, withTime = false) =>
   new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', ...(withTime && { hour: 'numeric', minute: '2-digit' }) });

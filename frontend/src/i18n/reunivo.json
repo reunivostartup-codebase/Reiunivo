@@ -574,7 +574,7 @@
         },
         "generate": {
           "title": "Generate QR codes",
-          "text": "Each code gets its own short URL (your site + /s/ + 7 characters), printed under the QR. New codes start Inactive until you activate them in QR Inventory."
+          "text": "Each code gets its own short URL of at most 10 characters (e.g. v.gd/k7m2q), printed under the QR; until it is ready (a few seconds per code) the code RV-K7M2QXP is printed instead. New codes start Inactive until you activate them in QR Inventory."
         },
         "lostfound": {
           "title": "Set up Lost & Found",
@@ -966,7 +966,7 @@
       "custom": "Custom",
       "customLabel": "Width and height in inches",
       "sizeRange": "Enter a size from {{min}} to {{max}} inches.",
-      "withCode": "Print the short URL (e.g. reunivo.app/s/K7M2QXP) under each QR",
+      "withCode": "Print the short URL (e.g. v.gd/k7m2q) under each QR",
       "summary_one": "You'll get a .zip with {{count}} {{ext}} file: {{n}} × {{n}} in ({{px}} × {{px}} px at {{dpi}} DPI), named after its code.",
       "summary_other": "You'll get a .zip with {{count}} {{ext}} files, each {{n}} × {{n}} in ({{px}} × {{px}} px at {{dpi}} DPI), named after its code.",
       "progress": "Making image {{done}} of {{total}}…",

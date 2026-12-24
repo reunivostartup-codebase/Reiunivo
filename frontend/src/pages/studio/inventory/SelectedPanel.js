@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import Icon from '../../../components/studio/Icon';
 import TagArt from '../../../components/studio/TagArt';
 import { STATUS_LABELS, qrFaceOf, sizeLabel } from '../../../constants/products';
-import { formatDate, printedCode } from '../../../utils/qr';
+import { formatDate, printedLink } from '../../../utils/qr';
 import { assignedText, lastScanAt, savedFace, unclaimed } from './tags';
 
 // The side panel shown when exactly one code is selected: a large preview, its details and its actions.
@@ -18,7 +18,7 @@ export default function SelectedPanel({ tag, design, lostFound, act }) {
       <div className="center"><TagArt tag={tag} sizeKey={tag.size} face={qrFaceOf(tag.size)} saved={savedFace(design, tag)} lostFound={lostFound} width={170} /></div>
       <dl className="facts">
         <dt>{t('studio.inventory.columns.qrId')}</dt><dd className="mono">{tag.code}</dd>
-        <dt>{t('studio.inventory.columns.shortUrl')}</dt><dd className="mono">{printedCode(tag)}</dd>
+        <dt>{t('studio.inventory.columns.shortUrl')}</dt><dd className="mono">{printedLink(tag)}</dd>
         <dt>{t('studio.inventory.columns.status')}</dt><dd><span className={`status-pill status-pill--${tag.status}`}>{STATUS_LABELS[tag.status]}</span></dd>
         <dt>{t('studio.inventory.columns.product')}</dt><dd>{sizeLabel(tag.size)}</dd>
         <dt>{t('studio.inventory.columns.assigned')}</dt><dd>{assignedText(tag) ?? '—'}</dd>

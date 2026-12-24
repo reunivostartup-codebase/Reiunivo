@@ -74,10 +74,10 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     private void addActive(String code, String size, String ownerId, String activatedAt, TagItem item) {
-        tags.insert(new Tag(code, null, size, Tag.ACTIVE, ownerId, "B-2026-01", Instant.parse(activatedAt), item, null, List.of(), null));
+        tags.insert(new Tag(code, null, null, size, Tag.ACTIVE, ownerId, "B-2026-01", Instant.parse(activatedAt), item, null, List.of(), null));
     }
 
     private void addFree(String code, String size, String status) {
-        tags.insert(new Tag(code, null, size, status, null, "B-2026-02", null, null, null, List.of(), null));
+        tags.insert(new Tag(code, null, null, size, status, null, "B-2026-02", null, null, null, List.of(), null));
     }
 }

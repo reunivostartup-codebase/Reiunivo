@@ -213,7 +213,7 @@ public class TagServiceImpl implements TagService {
         int next = 0;
         for (BatchLine line : lines) {
             for (int i = 0; i < line.qty(); i++) {
-                Tag tag = new Tag(codes.get(next++), shortCodes.next(), line.size(), Tag.INACTIVE, null, batch, null, null, null, List.of(), null);
+                Tag tag = new Tag(codes.get(next++), shortCodes.next(), null, line.size(), Tag.INACTIVE, null, batch, null, null, null, List.of(), null);
                 tags.insert(tag);
                 created.add(tag);
             }

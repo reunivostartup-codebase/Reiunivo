@@ -58,6 +58,7 @@ public class TagRepository {
         return new Tag(
                 row.getString("code"),
                 row.getString("short_code"),
+                row.getString("short_url"),
                 productOf(row.getString("product"), row.getString("size")),
                 status,
                 row.getString("owner_id"),
@@ -131,7 +132,7 @@ public class TagRepository {
      * through "?" placeholders, so this is safe from SQL injection.
      */
     private List<Tag> find(String where, Object... values) {
-        List<Tag> tags = jdbc.query("SELECT " + TAG_COLUMNS + ", lost_since, ready FROM tags " + where + " ORDER BY code DESC", TO_TAG, values);
+        List<Tag> tags = jdbc.query("SELECT " + TAG_COLUMNS + ", short_url, lost_since, ready FROM tags " + where + " ORDER BY code DESC", TO_TAG, values);
         if (tags.isEmpty()) {
             return tags;
         }
@@ -172,6 +173,17 @@ public class TagRepository {
     /** Gives an old tag its short code (only if it has none yet). */
     public void setShortCode(String code, String shortCode) {
         jdbc.update("UPDATE tags SET short_code = ? WHERE code = ? AND short_code IS NULL", shortCode, code);
+    }
+
+    /** Up to "limit" tags (newest first) that have a short code but no short link yet: [code, short code] pairs. */
+    public List<String[]> withoutShortUrl(int limit) {
+        return jdbc.query("SELECT code, short_code FROM tags WHERE short_url IS NULL AND short_code IS NOT NULL ORDER BY code DESC LIMIT ?",
+                (row, n) -> new String[] {row.getString("code"), row.getString("short_code")}, limit);
+    }
+
+    /** Stores a tag's short link (only if it has none yet). */
+    public void setShortUrl(String code, String shortUrl) {
+        jdbc.update("UPDATE tags SET short_url = ? WHERE code = ? AND short_url IS NULL", shortUrl, code);
     }
 
     /**

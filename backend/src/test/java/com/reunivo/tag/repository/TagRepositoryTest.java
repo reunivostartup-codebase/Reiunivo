@@ -51,7 +51,7 @@ class TagRepositoryTest {
     /** Makes a brand-new unassigned tag and returns its code. */
     private String newFreeTag() {
         String code = tags.reserveCodes(1).get(0);
-        tags.insert(new Tag(code, null, "sticker-square-2", Tag.UNASSIGNED, null, "B-TEST", null, null, null, List.of(), null));
+        tags.insert(new Tag(code, null, null, "sticker-square-2", Tag.UNASSIGNED, null, "B-TEST", null, null, null, List.of(), null));
         return code;
     }
 

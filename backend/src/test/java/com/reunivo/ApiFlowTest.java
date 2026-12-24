@@ -812,7 +812,7 @@ class ApiFlowTest {
         // Activation always saves an item, but older rows might not have one. The owner's alert must not break the request.
         var owner = newUser();
         String code = tagRepository.reserveCodes(1).get(0);
-        tagRepository.insert(new Tag(code, null, "keychain-3", Tag.ACTIVE, owner.id(), "B-OLD", java.time.Instant.now(), null, null, List.of(), null));
+        tagRepository.insert(new Tag(code, null, null, "keychain-3", Tag.ACTIVE, owner.id(), "B-OLD", java.time.Instant.now(), null, null, List.of(), null));
 
         postJson("/api/tags/" + code + "/events", Map.of("event", Map.of("type", "scan", "place", "Gate 2")), null).andExpect(status().isOk());
         postJson("/api/chats/" + code + "/messages", finderMessage(FINDER_A, "Found it"), null).andExpect(status().isCreated());

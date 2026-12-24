@@ -17,7 +17,8 @@ class PushServiceImplTest {
     private static PushServiceImpl service() {
         AppProperties props = new AppProperties(false, "", List.of(), new AppProperties.RateLimits(10, 30, 60),
                 new AppProperties.Admin("Admin", "", "", ""), "", new AppProperties.Push("", "", "mailto:test@example.com"),
-                new AppProperties.Calling("none", 600, new AppProperties.Exotel("", "", "", "api.exotel.com", "")));
+                new AppProperties.Calling("none", 600, new AppProperties.Exotel("", "", "", "api.exotel.com", "")),
+                new AppProperties.ShortLinks("", "", 4, 0));
         return new PushServiceImpl(new PushRepository(null), props, new ObjectMapper());
     }
 
