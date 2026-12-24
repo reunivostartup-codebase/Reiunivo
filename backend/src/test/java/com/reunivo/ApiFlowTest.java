@@ -297,7 +297,7 @@ class ApiFlowTest {
         List<String> many = java.util.stream.IntStream.rangeClosed(1, 21).mapToObj(i -> String.format("RV-%09d", i)).toList();
         postJson("/api/tags/short-links", Map.of("codes", many), admin()).andExpect(status().isBadRequest());
         postJson("/api/tags/short-links", Map.of("codes", List.of("RV-999999999")), admin()).andExpect(status().isNotFound());
-        // Short links are off in tests (no is.gd calls): the tag comes back as it is, with its shortUrl field.
+        // Short links are off in tests (no x.gd calls): the tag comes back as it is, with its shortUrl field.
         postJson("/api/tags/short-links", one, admin()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.tags[0].code").value("RV-000000001")).andExpect(jsonPath("$.tags[0].shortUrl").doesNotExist());
     }

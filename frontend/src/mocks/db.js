@@ -16,8 +16,8 @@ const shortFor = (code) => {
   return out;
 };
 
-// The free short link printed under the QR (the real backend gets it from is.gd): is.gd + 5 lower-case characters.
-const withLink = (t) => ({ shortUrl: t.shortCode ? `is.gd/${t.shortCode.slice(0, 5).toLowerCase()}` : null, ...t });
+// The free short link printed under the QR (the real backend gets it from x.gd): x.gd + 6 lower-case characters.
+const withLink = (t) => ({ shortUrl: t.shortCode ? `x.gd/${t.shortCode.slice(0, 6).toLowerCase()}` : null, ...t });
 
 // A random short code no tag uses yet.
 export const uniqueShort = () => {

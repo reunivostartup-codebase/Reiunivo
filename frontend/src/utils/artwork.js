@@ -174,7 +174,7 @@ export function wrapText(text = '', size, width) {
   return lines;
 }
 
-// The text under the QR (is.gd/k7m2q, or RV-K7M2QXP until the short link exists) is at most 11 characters. Its font is
+// The text under the QR (x.gd/k7m2qx, or RV-K7M2QXP until the short link exists) is at most 11 characters. Its font is
 // the element's size, made smaller only as far as needed for the whole text (its width and its height) to stay inside
 // the cut line, or inside the printable disc on round tags. ctx: { w, h, shape }.
 const URL_CHAR_W = 0.62; // width of one Courier New character, with its letter spacing, per mm of font size

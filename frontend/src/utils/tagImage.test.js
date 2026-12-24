@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import '../i18n';
 import { imageFaces, tagArtSvg, tagImageSize } from './tagImage';
 
-const tag = (size) => ({ code: 'RV-000000008', shortCode: 'W55Q55G', shortUrl: 'is.gd/8tzff', size, status: 'inactive' });
+const tag = (size) => ({ code: 'RV-000000008', shortCode: 'W55Q55G', shortUrl: 'x.gd/8tzffw', size, status: 'inactive' });
 
 describe('PNG / JPEG with the tag design', () => {
   it('is the tag at its real size at 300 DPI, one image per face', () => {
@@ -18,7 +18,7 @@ describe('PNG / JPEG with the tag design', () => {
     const svg = await tagArtSvg(tag('sticker-square-2.5'), 'front', { design: {}, lostFound: {} });
     const { w, h } = tagImageSize('sticker-square-2.5');
     expect(svg).toMatch(new RegExp(`^<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`));
-    expect(svg).toContain('is.gd/8tzff');
+    expect(svg).toContain('x.gd/8tzffw');
     expect(svg).toMatch(/SCAN ME IF FOUND/i);
     expect(svg).toContain('reunivo');
     expect(svg).toMatch(/<path|<rect/); // the QR modules and the design shapes

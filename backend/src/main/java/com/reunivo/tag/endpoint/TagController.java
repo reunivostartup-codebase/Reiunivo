@@ -74,7 +74,7 @@ public class TagController {
     }
 
     /**
-     * POST /api/tags/short-links (admin) { codes } -> { tags }: makes the short URLs (is.gd/…) still missing for these
+     * POST /api/tags/short-links (admin) { codes } -> { tags }: makes the short URLs (x.gd/…) still missing for these
      * codes right away, before they are printed. At most 20 codes per call; the tags come back with their shortUrl
      * (still null if the shortener failed, e.g. its hourly limit).
      */

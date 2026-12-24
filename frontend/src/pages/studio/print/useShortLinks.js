@@ -4,10 +4,10 @@ import { hasShortLink } from '../../../utils/qr';
 
 const CHUNK = 10; // codes per request (the backend takes at most 20)
 
-// Every printed tag must carry its short URL (is.gd/…), so a finder can type it when the QR is damaged.
+// Every printed tag must carry its short URL (x.gd/…), so a finder can type it when the QR is damaged.
 // For the codes in a print job this makes any missing ones right away, as soon as the job opens, 10 at a time.
 // Returns { missing, busy, done, total, failed, retry }: `missing` are the job's tags still without a short URL;
-// `failed` is true when the shortener refused (e.g. is.gd's limit of 200 new links an hour) or couldn't be reached.
+// `failed` is true when the shortener refused (e.g. x.gd's limit) or couldn't be reached.
 export default function useShortLinks(tags) {
   const { makeShortLinks } = useApp();
   const missing = tags.filter((tag) => !hasShortLink(tag));

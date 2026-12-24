@@ -8,7 +8,7 @@ import java.util.List;
  * A printed QR tag.
  * code:       "RV-" plus 9 digits, the record id, for example RV-000000001
  * shortCode:  7 characters, RV-XXXXXXX. The QR holds <site>/s/XXXXXXX
- * shortUrl:   the free short link printed under the QR, at most 11 characters (e.g. is.gd/k7m2q), leading to
+ * shortUrl:   the free short link printed under the QR, at most 11 characters (e.g. x.gd/k7m2qx), leading to
  *             <site>/s/XXXXXXX; null until ShortLinks has made it
  * size:       product and size key, for example sticker-square-2.5, bagtag-card, keychain-3
  * status:     "inactive" (generated, waiting for an admin to activate it), "unassigned" (activated: anyone can claim it)

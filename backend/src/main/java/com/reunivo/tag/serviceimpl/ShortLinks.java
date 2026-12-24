@@ -1,5 +1,7 @@
 package com.reunivo.tag.serviceimpl;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.reunivo.config.AppProperties;
 import com.reunivo.tag.repository.TagRepository;
 import java.io.IOException;
@@ -25,14 +27,15 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
- * The short link printed under every QR, at most 11 characters, e.g. is.gd/k7m2q. It leads to <site>/s/<short code>.
+ * The short link printed under every QR, at most 11 characters, e.g. x.gd/k7m2qx. It leads to <site>/s/<short code>.
  *
- * Made with the free link shortener is.gd (no account or key): a short domain we don't have to buy. It redirects
- * straight to our page, with no preview page in between. The QR itself keeps holding our own link, so scanning never
- * depends on the shortener; only the text under it does. (Tried and dropped: da.gd, whose links stopped redirecting
- * minutes after being made; v.gd, 10 characters but it always shows browsers a preview page first.)
+ * Made with the free link shortener x.gd (with a free API key, RV_SHORT_LINK_KEY): a short domain we don't have to
+ * buy, and it redirects straight to our page, with no preview page in between. The QR itself keeps holding our own
+ * link, so scanning never depends on the shortener; only the text under it does. Tried and dropped: da.gd (links
+ * stopped redirecting minutes after being made), v.gd (always shows browsers a preview page first) and is.gd (refuses
+ * requests from cloud servers such as ours: 403).
  *
- * Links are made in the background, one at a time with a pause in between (is.gd allows 200 an hour): when
+ * Links are made in the background, one at a time with a pause in between: when
  * the app starts, after an admin generates codes, and when an admin opens the tag list. A tag without a link yet
  * prints its code (RV-K7M2QXP) instead. There is no timer, so the database can still go to sleep when nobody uses the
  * site. If the shortener can't be reached, the run stops and the next trigger tries again.
@@ -49,7 +52,7 @@ public class ShortLinks implements ApplicationRunner {
     public static final int MAX_LENGTH = 11;
     private static final int TRIES_PER_TAG = 8;
     private static final int PAGE = 20;
-    /** Between links made while an admin waits to print: short, is.gd allows bursts within its 200 an hour. */
+    /** Between links made while an admin waits to print: short. */
     private static final long NOW_PAUSE_MILLIS = 300;
 
     private static final Logger LOG = LoggerFactory.getLogger(ShortLinks.class);
@@ -57,7 +60,7 @@ public class ShortLinks implements ApplicationRunner {
 
     /** What the shortener said when asked for one link. */
     public sealed interface Answer {
-        /** The link was made: the address it answered with, e.g. https://is.gd/k7m2q. */
+        /** The link was made: the address it answered with, e.g. https://x.gd/k7m2qx. */
         record Made(String link) implements Answer {
         }
 
@@ -90,7 +93,7 @@ public class ShortLinks implements ApplicationRunner {
 
     @Autowired
     public ShortLinks(TagRepository tags, AppProperties props) {
-        this(tags, props.shortLinks(), new HttpShortener(props.shortLinks().createUrl()));
+        this(tags, props.shortLinks(), new HttpShortener(props.shortLinks().createUrl(), props.shortLinks().apiKey()));
     }
 
     /** For tests: a fake shortener instead of the real service. */
@@ -141,7 +144,7 @@ public class ShortLinks implements ApplicationRunner {
 
     /**
      * Makes the missing links for these tags right away, for an admin about to print them: every printed tag must carry
-     * its short URL. Stops at the first failure (e.g. is.gd's hourly limit). Unknown codes are skipped.
+     * its short URL. Stops at the first failure (e.g. x.gd's limit, or a wrong key). Unknown codes are skipped.
      */
     public void makeNow(List<String> codes) {
         if (!config.isConfigured()) {
@@ -203,7 +206,7 @@ public class ShortLinks implements ApplicationRunner {
         return null;
     }
 
-    /** "https://is.gd/k7m2q" -> "is.gd/k7m2q", or null if that is longer than MAX_LENGTH or isn't for this slug. */
+    /** "https://x.gd/k7m2qx" -> "x.gd/k7m2qx", or null if that is longer than MAX_LENGTH or isn't for this slug. */
     static String printed(String link, String slug) {
         String value = link == null ? "" : link.trim().replaceFirst("^https?://", "").replaceFirst("^www\\.", "");
         boolean ours = value.endsWith("/" + slug) && value.indexOf('/') == value.length() - slug.length() - 1;
@@ -228,22 +231,28 @@ public class ShortLinks implements ApplicationRunner {
     }
 
     /**
-     * The real shortener: GET createUrl with {url} and {slug} filled in. It answers 200 with the new link as plain
-     * text, or a 4xx when the slug is taken (is.gd and v.gd: 406; da.gd: 400). The hourly limit answers 502: Failed.
+     * The real shortener: GET createUrl with {url}, {slug} and {key} filled in. It answers with the new link, as plain
+     * text (is.gd, v.gd) or as JSON { "status": 200, "shorturl": "https://x.gd/…" } (x.gd). A code someone else has
+     * is "taken" (a 4xx, or a JSON status like 409): another code is tried. 401/403 (bad key), 429 (limit) and 5xx
+     * stop for now. The address holds the API key, so it is never logged.
      */
     static final class HttpShortener implements Shortener {
+        private static final ObjectMapper JSON = new ObjectMapper();
         private final String createUrl;
+        private final String apiKey;
         private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
-        HttpShortener(String createUrl) {
+        HttpShortener(String createUrl, String apiKey) {
             this.createUrl = createUrl;
+            this.apiKey = apiKey;
         }
 
         @Override
         public Answer shorten(String longUrl, String slug) {
             String address = createUrl
                     .replace("{url}", URLEncoder.encode(longUrl, StandardCharsets.UTF_8))
-                    .replace("{slug}", URLEncoder.encode(slug, StandardCharsets.UTF_8));
+                    .replace("{slug}", URLEncoder.encode(slug, StandardCharsets.UTF_8))
+                    .replace("{key}", URLEncoder.encode(apiKey, StandardCharsets.UTF_8));
             HttpRequest request = HttpRequest.newBuilder(URI.create(address))
                     .timeout(Duration.ofSeconds(15))
                     .header("User-Agent", "reunivo-short-links")
@@ -251,20 +260,42 @@ public class ShortLinks implements ApplicationRunner {
                     .build();
             try {
                 HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-                int status = response.statusCode();
-                if (status == 200) {
-                    return new Answer.Made(response.body());
-                }
-                if (status == 400 || status == 406 || status == 409) {
-                    return new Answer.Taken();
-                }
-                return new Answer.Failed("HTTP " + status);
+                return answer(response.statusCode(), response.body());
             } catch (IOException | IllegalArgumentException e) {
                 return new Answer.Failed(e.getClass().getSimpleName());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return new Answer.Failed("interrupted");
             }
+        }
+
+        /** Reads the shortener's answer: plain text or JSON (where the JSON "status" counts over the HTTP one). */
+        static Answer answer(int httpStatus, String body) {
+            String text = body == null ? "" : body.trim();
+            int status = httpStatus;
+            String link = text;
+            if (text.startsWith("{")) {
+                try {
+                    JsonNode json = JSON.readTree(text);
+                    status = json.path("status").asInt(httpStatus);
+                    link = json.path("shorturl").asText("");
+                } catch (IOException e) {
+                    return new Answer.Failed("unreadable answer");
+                }
+            }
+            if (status == 200 && !link.isBlank()) {
+                return new Answer.Made(link);
+            }
+            if (status == 401 || status == 403) {
+                return new Answer.Failed("refused (HTTP " + status + "): check RV_SHORT_LINK_KEY");
+            }
+            if (status == 429) {
+                return new Answer.Failed("the shortener's limit was reached (HTTP 429)");
+            }
+            if (status >= 400 && status < 500) {
+                return new Answer.Taken();
+            }
+            return new Answer.Failed("HTTP " + status);
         }
     }
 }

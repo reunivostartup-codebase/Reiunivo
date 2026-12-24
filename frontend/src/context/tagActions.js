@@ -45,7 +45,7 @@ export function createTagActions({ userId, update, setCodes }) {
       return tags;
     },
     // Admin, before printing: makes the short URLs still missing for up to 20 codes. Returns the tags as they are now
-    // (a tag whose shortUrl is still null couldn't get one, e.g. is.gd's hourly limit).
+    // (a tag whose shortUrl is still null couldn't get one, e.g. x.gd's limit).
     async makeShortLinks(list) {
       const { tags } = await makeShortLinksApi(list, userId);
       tags.forEach(replace);
