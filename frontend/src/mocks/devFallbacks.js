@@ -33,6 +33,10 @@ export const OK_ANYWAY = {
     store.tags = store.tags.filter((t) => !list.includes(t.code)); // locally anything selected can go
     return { deleted: list, kept: [] };
   },
+  'post /api/tags/short-links': async ({ request }) => {
+    const { codes } = await bodyOf(request);
+    return { tags: (Array.isArray(codes) ? codes : []).map((c) => anyTag(c)) };
+  },
   'post /api/tags/ready': async ({ request }) => {
     const { codes } = await bodyOf(request);
     return { tags: (Array.isArray(codes) ? codes : []).map((c) => saveTag({ ...anyTag(c), status: 'unassigned' })) };

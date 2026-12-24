@@ -51,6 +51,13 @@ export const adminRoutes = [
     const changed = [...new Set(codes)].map(savedTag).filter(Boolean).map((t) => saveTag(t.status === 'inactive' ? { ...t, status: 'unassigned' } : t));
     return ok({ tags: changed });
   }),
+  // Before printing: the short URLs still missing for up to 20 codes. Mock tags always have one already. 401 | 400. -> { tags }
+  api.post('/api/tags/short-links', async ({ request }) => {
+    if (!userIdOf(request)) return fail('UNAUTHORIZED', 401);
+    const { codes } = await request.json();
+    if (!validCodes(codes, 20)) return fail('INVALID_REQUEST', 400);
+    return ok({ tags: [...new Set(codes)].map(savedTag).filter(Boolean) });
+  }),
   // "Assign to Item": { assign: false } clears, else { assign: true, item, context: 'admin_test' | 'end_user' }.
   // 401 | 404 | 400 empty name | 400 missing context.
   api.post('/api/tags/:code/assign', async ({ params, request }) => {

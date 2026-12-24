@@ -181,6 +181,12 @@ public class TagRepository {
                 (row, n) -> new String[] {row.getString("code"), row.getString("short_code")}, limit);
     }
 
+    /** [short code, short link] of a tag (either may be null), or empty when the tag doesn't exist. */
+    public Optional<String[]> shortLinkState(String code) {
+        return jdbc.query("SELECT short_code, short_url FROM tags WHERE code = ?",
+                (row, n) -> new String[] {row.getString("short_code"), row.getString("short_url")}, code).stream().findFirst();
+    }
+
     /** Stores a tag's short link (only if it has none yet). */
     public void setShortUrl(String code, String shortUrl) {
         jdbc.update("UPDATE tags SET short_url = ? WHERE code = ? AND short_url IS NULL", shortUrl, code);

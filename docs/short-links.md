@@ -10,16 +10,18 @@ set `RV_PUBLIC_URL` on Render to the new address (see docs/changing-the-site-dom
 value turns short links off; laptops and tests never make links (application-local.yml).
 
 All existing codes get their link after the next deploy, newest first, about 180 an hour (v.gd's limit is 200).
-Print / Download warns when selected codes are still waiting, because those would print `RV-K7M2QXP` instead.
 
 ## How it works
 
 - The **QR itself still holds our own link** (`<site>/s/K7M2QXP`). Scanning never touches v.gd.
 - Only the **printed text** uses v.gd. Someone typing `v.gd/k7m2q` sees v.gd's preview page (it shows our
   address), taps through once, and lands on the tag's chat.
-- The backend (`ShortLinks.java`) makes the links in the background, one every 20 seconds (v.gd allows 200 an hour):
-  when it starts, after codes are generated, and when an admin opens the inventory. A batch of 100 codes takes
-  about 35 minutes. Until a tag has its link, `RV-K7M2QXP` is printed. Check the inventory before printing.
+- **Every printed tag carries its short URL; the code is never printed instead.** Opening Print Setup makes the
+  missing links for that job right away (`POST /api/tags/short-links`, 10 codes per request, about 3 a second).
+  Print / Download stays disabled until every code has one; if v.gd refuses (its limit is 200 new links an hour),
+  the page says so and offers "Try again".
+- The backend (`ShortLinks.java`) also makes links in the background, one every 20 seconds: when it starts, after
+  codes are generated, and when an admin opens the inventory, so most codes already have theirs before printing.
 - No timer runs, so the Neon database can still go to sleep.
 
 ## Is v.gd safe and free forever?

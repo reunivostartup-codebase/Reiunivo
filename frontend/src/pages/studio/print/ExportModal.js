@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Modal } from '../../../components/common';
 import { IMAGE_DPI, MAX_INCHES, MIN_INCHES, SIZE_PRESETS, qrImageBytes, sizeTag } from '../../../utils/qrImage';
-import { printedCode } from '../../../utils/qr';
+import { hasShortLink, printedCode } from '../../../utils/qr';
+import ShortLinksNotice from './ShortLinksNotice';
 import { imageFaces, tagImageBytes, tagImageSize } from '../../../utils/tagImage';
 import { downloadBlob, makeZip } from '../../../utils/zip';
 
@@ -18,8 +19,8 @@ const FORMATS = [
 //   short URL), one image per face at the tag's real size (300 DPI), all in one .zip.
 // - PNG / JPEG, "Plain QR": one square QR per code at the chosen size in inches, to build your own file.
 // `tags` are the selected codes (each once; the "copies" setting only applies to the PDF sheets).
-// `design` and `lostFound` are the saved Design Studio and Lost & Found settings.
-export default function ExportModal({ open, onClose, tags, onPdf, design = {}, lostFound = {} }) {
+// `design` and `lostFound` are the saved Design Studio and Lost & Found settings; `links` is useShortLinks' state.
+export default function ExportModal({ open, onClose, tags, onPdf, design = {}, lostFound = {}, links }) {
   const { t } = useTranslation();
   const [format, setFormat] = useState('pdf');
   const [preset, setPreset] = useState(2);
@@ -29,8 +30,8 @@ export default function ExportModal({ open, onClose, tags, onPdf, design = {}, l
   const [progress, setProgress] = useState(null); // { done, total } while building the zip
   const [error, setError] = useState('');
 
-  // Codes whose short URL (v.gd/…) isn't made yet print RV-K7M2QXP under the QR instead (backend ShortLinks).
-  const waiting = tags.filter((tag) => !tag.shortUrl).length;
+  // Every printed tag carries its short URL: nothing is printed or downloaded while some are still missing.
+  const waiting = links ? links.missing.length : tags.filter((tag) => !hasShortLink(tag)).length;
   const fmt = FORMATS.find((f) => f.key === format);
   const inches = preset === 'custom' ? Number(custom) : preset;
   const plain = content === 'qr';
@@ -41,6 +42,7 @@ export default function ExportModal({ open, onClose, tags, onPdf, design = {}, l
 
   const run = async () => {
     setError('');
+    if (waiting > 0) return;
     if (format === 'pdf') { onClose(); onPdf(); return; }
     setProgress({ done: 0, total: fileCount });
     try {
@@ -74,7 +76,7 @@ export default function ExportModal({ open, onClose, tags, onPdf, design = {}, l
   return (
     <Modal open={open} title={t('studio.export.title', { count: tags.length })} onClose={close}>
       <p className="muted small">{t('studio.export.intro')}</p>
-      {waiting > 0 && <p className="notice small" role="status">{t('studio.export.linksWaiting', { count: waiting, total: tags.length, minutes: Math.max(1, Math.ceil(waiting / 3)) })}</p>}
+      <ShortLinksNotice links={links} />
 
       <div className="export-formats" role="radiogroup" aria-label={t('studio.export.formatLabel')}>
         {FORMATS.map((f, i) => (
@@ -139,7 +141,7 @@ export default function ExportModal({ open, onClose, tags, onPdf, design = {}, l
 
       <div className="row-btns">
         <Button variant="ghost" onClick={close} disabled={busy}>{t('studio.export.cancel')}</Button>
-        <Button variant="gold" onClick={run} disabled={busy || !tags.length || (format !== 'pdf' && !sizeOk)}>
+        <Button variant="gold" onClick={run} disabled={busy || !tags.length || waiting > 0 || (format !== 'pdf' && !sizeOk)}>
           {format === 'pdf' ? t('studio.export.pdf.button') : t('studio.export.zipButton', { count: fileCount, ext: fmt.ext.toUpperCase() })}
         </Button>
       </div>

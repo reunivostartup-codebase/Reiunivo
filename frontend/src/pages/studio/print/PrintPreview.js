@@ -15,7 +15,7 @@ function artWarnings(lines, design, lostFound, t) {
 
 // "Print preview": whether everything fits, artwork warnings, and each arranged sheet (front, plus back when duplex).
 // This is also what the browser prints.
-export default function PrintPreview({ job, cfg, showMargin, design, lostFound }) {
+export default function PrintPreview({ job, cfg, showMargin, design, lostFound, links }) {
   const { t } = useTranslation();
   const { layout, page, twoSided, items } = job;
   const sheets = layout?.pages ?? [];
@@ -57,7 +57,7 @@ export default function PrintPreview({ job, cfg, showMargin, design, lostFound }
           ))}
         </div>
       )}
-      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} tags={job.lines.flatMap((l) => l.tags)} onPdf={printPdf} design={design} lostFound={lostFound} />
+      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} tags={job.lines.flatMap((l) => l.tags)} onPdf={printPdf} design={design} lostFound={lostFound} links={links} />
     </section>
   );
 }

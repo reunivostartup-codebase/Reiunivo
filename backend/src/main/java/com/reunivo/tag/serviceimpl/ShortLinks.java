@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -48,6 +49,8 @@ public class ShortLinks implements ApplicationRunner {
     public static final int MAX_LENGTH = 10;
     private static final int TRIES_PER_TAG = 8;
     private static final int PAGE = 20;
+    /** Between links made while an admin waits to print: short, v.gd allows bursts within its 200 an hour. */
+    private static final long NOW_PAUSE_MILLIS = 300;
 
     private static final Logger LOG = LoggerFactory.getLogger(ShortLinks.class);
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -82,6 +85,8 @@ public class ShortLinks implements ApplicationRunner {
         return thread;
     });
     private final AtomicBoolean running = new AtomicBoolean(false);
+    /** One link at a time, whether made in the background or for an admin printing, so a tag never gets two. */
+    private final Object oneAtATime = new Object();
 
     @Autowired
     public ShortLinks(TagRepository tags, AppProperties props) {
@@ -125,19 +130,57 @@ public class ShortLinks implements ApplicationRunner {
                 return made;
             }
             for (String[] tag : page) {
-                String link = linkFor(tag[1]);
-                if (link == null) {
+                if (!makeOne(tag[0], config.pauseMillis())) {
                     return made;
                 }
-                tags.setShortUrl(tag[0], link);
                 made++;
-                pause();
+                pause(config.pauseMillis());
             }
+        }
+    }
+
+    /**
+     * Makes the missing links for these tags right away, for an admin about to print them: every printed tag must carry
+     * its short URL. Stops at the first failure (e.g. v.gd's hourly limit). Unknown codes are skipped.
+     */
+    public void makeNow(List<String> codes) {
+        if (!config.isConfigured()) {
+            return;
+        }
+        for (String code : codes) {
+            Optional<String[]> state = tags.shortLinkState(code);
+            if (state.isEmpty() || state.get()[0] == null || state.get()[1] != null) {
+                continue;
+            }
+            if (!makeOne(code, NOW_PAUSE_MILLIS)) {
+                return;
+            }
+            pause(NOW_PAUSE_MILLIS);
+        }
+    }
+
+    /** Makes and saves one tag's link unless it has one by now. False when the shortener failed. */
+    private boolean makeOne(String code, long pauseOnTaken) {
+        synchronized (oneAtATime) {
+            Optional<String[]> state = tags.shortLinkState(code);
+            if (state.isEmpty() || state.get()[0] == null || state.get()[1] != null) {
+                return true; // gone, or made meanwhile
+            }
+            String link = linkFor(state.get()[0], pauseOnTaken);
+            if (link == null) {
+                return false;
+            }
+            tags.setShortUrl(code, link);
+            return true;
         }
     }
 
     /** A new short link to <site>/s/<shortCode>, as printed (no https://), or null when the shortener failed. */
     String linkFor(String shortCode) {
+        return linkFor(shortCode, config.pauseMillis());
+    }
+
+    private String linkFor(String shortCode, long pauseOnTaken) {
         String longUrl = config.siteUrl().replaceAll("/+$", "") + "/s/" + shortCode;
         for (int i = 0; i < TRIES_PER_TAG; i++) {
             String slug = slug(config.slugLength());
@@ -154,7 +197,7 @@ public class ShortLinks implements ApplicationRunner {
                 LOG.warn("Short links paused, the shortener failed: {}", failed.why());
                 return null;
             }
-            pause(); // taken: another slug
+            pause(pauseOnTaken); // taken: another slug
         }
         LOG.warn("Short links paused: {} slugs in a row were taken; a longer slug-length may be needed.", TRIES_PER_TAG);
         return null;
@@ -175,9 +218,9 @@ public class ShortLinks implements ApplicationRunner {
         return slug.toString();
     }
 
-    private void pause() {
+    private static void pause(long millis) {
         try {
-            Thread.sleep(config.pauseMillis());
+            Thread.sleep(millis);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("interrupted");

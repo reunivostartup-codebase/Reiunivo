@@ -89,6 +89,32 @@ class ShortLinksTest {
     }
 
     @Test
+    void anAdminAboutToPrintGetsTheMissingLinksRightAway() {
+        List<Tag> created = tagService.generate(List.of(new BatchLine("bagtag-card", 2)), null);
+        List<String> codes = created.stream().map(Tag::code).toList();
+        FakeVgd shortener = new FakeVgd();
+        new ShortLinks(tags, ON, shortener).makeNow(codes);
+        for (String code : codes) {
+            assertTrue(tag(code).shortUrl().startsWith("v.gd/"));
+        }
+        int asked = shortener.asked.size();
+        new ShortLinks(tags, ON, shortener).makeNow(codes); // already made: v.gd isn't asked again
+        assertEquals(asked, shortener.asked.size());
+        new ShortLinks(tags, ON, new FakeVgd()).fill(); // leave nothing behind for the other tests
+    }
+
+    @Test
+    void makingLinksNowStopsAtTheFirstFailure() {
+        List<Tag> created = tagService.generate(List.of(new BatchLine("keychain-3", 2)), null);
+        List<String> asked = new ArrayList<>();
+        new ShortLinks(tags, ON, (url, slug) -> { asked.add(url); return new ShortLinks.Answer.Failed("HTTP 502"); })
+                .makeNow(created.stream().map(Tag::code).toList());
+        assertEquals(1, asked.size());
+        assertNull(tag(created.get(0).code()).shortUrl());
+        new ShortLinks(tags, ON, new FakeVgd()).fill();
+    }
+
+    @Test
     void printedFormDropsTheSchemeAndChecksTheSlugAndLength() {
         assertEquals("da.gd/k7m2", ShortLinks.printed("https://da.gd/k7m2\n", "k7m2"));
         assertEquals("v.gd/k7m2q", ShortLinks.printed("https://v.gd/k7m2q", "k7m2q"));

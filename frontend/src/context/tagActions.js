@@ -1,4 +1,4 @@
-import { activateTagApi, addTagEventApi, assignTagApi, deleteTagsApi, generateTagsApi, markReadyApi, setLostApi, updateTagApi } from '../services/apiCalls';
+import { activateTagApi, addTagEventApi, assignTagApi, deleteTagsApi, generateTagsApi, makeShortLinksApi, markReadyApi, setLostApi, updateTagApi } from '../services/apiCalls';
 
 // Everything that changes a tag: calls the API, then updates the in-memory list (from useTagList).
 // Each action throws an ApiError on failure (except addEvent, which saves in the background).
@@ -41,6 +41,13 @@ export function createTagActions({ userId, update, setCodes }) {
     // Admin "Activate": the codes become claimable. Returns the tags as they are now.
     async markReady(list) {
       const { tags } = await markReadyApi(list, userId);
+      tags.forEach(replace);
+      return tags;
+    },
+    // Admin, before printing: makes the short URLs still missing for up to 20 codes. Returns the tags as they are now
+    // (a tag whose shortUrl is still null couldn't get one, e.g. v.gd's hourly limit).
+    async makeShortLinks(list) {
+      const { tags } = await makeShortLinksApi(list, userId);
       tags.forEach(replace);
       return tags;
     },

@@ -93,14 +93,15 @@ export const shortLink = (shortCode) => `${siteUrl()}/s/${shortCode}`;
 export const qrValue = (tag) => (tag.shortCode ? shortLink(tag.shortCode) : finderUrl(tag.code));
 // The 10 characters RV-K7M2QXP: the tag's name in the inventory, previews and messages.
 export const printedCode = (tag) => (tag.shortCode ? `${CODE_PREFIX}${tag.shortCode}` : tag.code);
-// What is printed under the QR, never more than PRINTED_MAX (10) characters, so it stays neat:
-// - the tag's free short link, e.g. v.gd/k7m2q, which anyone can type into a browser when the QR won't scan. The
-//   backend makes it with the v.gd link shortener (backend ShortLinks) and it leads to <site>/s/K7M2QXP;
-// - until that link exists (it is made in the background, a few a minute), the code RV-K7M2QXP, which a finder can
-//   type into the site's "Enter code" box.
-// The QR itself always holds our own link (qrValue), so scanning never depends on the shortener.
+// What is printed under the QR: the tag's short URL, e.g. v.gd/k7m2q (never more than PRINTED_MAX characters), which
+// anyone can type into a browser to reach the tag's chat even when the QR is too damaged to scan. The backend makes it
+// with the free v.gd shortener (backend ShortLinks); it leads to <site>/s/K7M2QXP.
+// A tag never prints its code instead: Print Setup makes any missing short URLs first and won't print without them.
+// Until then previews show LINK_PENDING. The QR itself always holds our own link (qrValue).
 export const PRINTED_MAX = 10;
-export const printedLink = (tag) => (tag.shortUrl && tag.shortUrl.length <= PRINTED_MAX ? tag.shortUrl : printedCode(tag));
+export const LINK_PENDING = 'v.gd/·····';
+export const hasShortLink = (tag) => !!tag?.shortUrl && tag.shortUrl.length <= PRINTED_MAX;
+export const printedLink = (tag) => (hasShortLink(tag) ? tag.shortUrl : LINK_PENDING);
 // The longest printed text, for sizing it: the same room for every tag, whichever of the two it prints.
 export const printedLinkLength = () => PRINTED_MAX;
 

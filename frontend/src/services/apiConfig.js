@@ -9,6 +9,7 @@ export const endpoints = {
   tags: '/api/tags',
   generate: '/api/tags/generate',
   ready: '/api/tags/ready',
+  shortLinks: '/api/tags/short-links',
   deleteTags: '/api/tags/delete',
   short: '/api/s',
   qrShort: '/api/qr',

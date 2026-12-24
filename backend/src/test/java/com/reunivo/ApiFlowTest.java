@@ -289,6 +289,20 @@ class ApiFlowTest {
     }
 
     @Test
+    void onlyAnAdminCanAskForShortLinksBeforePrinting() throws Exception {
+        Map<String, Object> one = Map.of("codes", List.of("RV-000000001"));
+        postJson("/api/tags/short-links", one, null).andExpect(status().isUnauthorized());
+        postJson("/api/tags/short-links", one, newUser().session()).andExpect(status().isForbidden());
+        postJson("/api/tags/short-links", Map.of("codes", List.of()), admin()).andExpect(status().isBadRequest());
+        List<String> many = java.util.stream.IntStream.rangeClosed(1, 21).mapToObj(i -> String.format("RV-%09d", i)).toList();
+        postJson("/api/tags/short-links", Map.of("codes", many), admin()).andExpect(status().isBadRequest());
+        postJson("/api/tags/short-links", Map.of("codes", List.of("RV-999999999")), admin()).andExpect(status().isNotFound());
+        // Short links are off in tests (no v.gd calls): the tag comes back as it is, with its shortUrl field.
+        postJson("/api/tags/short-links", one, admin()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags[0].code").value("RV-000000001")).andExpect(jsonPath("$.tags[0].shortUrl").doesNotExist());
+    }
+
+    @Test
     void onlyAnAdminCanGenerateTagsAndTheyContinueTheSequence() throws Exception {
         postJson("/api/tags/generate", batch("sticker-square-2", 1), null).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         postJson("/api/tags/generate", batch("sticker-square-2", 1), newUser().session()).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));

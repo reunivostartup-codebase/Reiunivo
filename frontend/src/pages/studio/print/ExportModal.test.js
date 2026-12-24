@@ -1,17 +1,27 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import '../../../i18n';
 import ExportModal from './ExportModal';
 
 const tag = (n, shortUrl) => ({ code: `RV-00000000${n}`, shortCode: `K7M2QX${n}`, shortUrl, size: 'sticker-square-2', status: 'inactive' });
+const links = (missing, more) => ({ missing, busy: false, done: 0, total: missing.length, failed: false, retry: vi.fn(), ...more });
 
 describe('Print / Download', () => {
-  it('warns when some codes would print RV-… because their short URL isn\'t made yet', () => {
-    render(<ExportModal open tags={[tag(2, 'v.gd/k7m2q'), tag(3, null), tag(4, null)]} onClose={() => {}} onPdf={() => {}} />);
-    expect(screen.getByRole('status')).toHaveTextContent(/2 of these 3 codes don't have their short URL/);
+  it('won\'t print or download while some codes have no short URL, and offers to try again', () => {
+    const waiting = [tag(3, null), tag(4, null)];
+    const state = links(waiting, { failed: true });
+    render(<ExportModal open tags={[tag(2, 'v.gd/k7m2q'), ...waiting]} onClose={() => {}} onPdf={() => {}} links={state} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(/2 codes don't have their short URL yet, so they can't be printed/);
+    expect(screen.getByRole('button', { name: /open print/i })).toBeDisabled();
+    screen.getByRole('button', { name: /try again/i }).click();
+    expect(state.retry).toHaveBeenCalled();
   });
-  it('says nothing when every code has its short URL', () => {
-    render(<ExportModal open tags={[tag(2, 'v.gd/k7m2q')]} onClose={() => {}} onPdf={() => {}} />);
-    expect(screen.queryByText(/don't have their short URL|doesn't have its short URL/)).not.toBeInTheDocument();
+  it('shows progress while the short URLs are being made', () => {
+    render(<ExportModal open tags={[tag(3, null)]} onClose={() => {}} onPdf={() => {}} links={links([tag(3, null)], { busy: true })} />);
+    expect(screen.getByRole('status')).toHaveTextContent(/making the short urls/i);
+  });
+  it('prints when every code has its short URL', () => {
+    render(<ExportModal open tags={[tag(2, 'v.gd/k7m2q')]} onClose={() => {}} onPdf={() => {}} links={links([])} />);
+    expect(screen.getByRole('button', { name: /open print/i })).toBeEnabled();
   });
 });

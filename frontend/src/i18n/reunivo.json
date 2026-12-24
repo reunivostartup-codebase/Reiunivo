@@ -950,11 +950,17 @@
       "useOnTag": "Use this layout on the bag tag back",
       "usedOnTag": "This layout is now the bag tag back in Design Studio."
     },
+    "shortLinks": {
+      "making": "Making the short URLs printed under each QR… {{done}} of {{total}}",
+      "failed_one": "1 code doesn't have its short URL yet, so it can't be printed: every tag must carry the URL a finder can type when the QR is damaged. The link service (v.gd, 200 new links an hour) didn't answer. Try again in a few minutes.",
+      "failed_other": "{{count}} codes don't have their short URL yet, so they can't be printed: every tag must carry the URL a finder can type when the QR is damaged. The link service (v.gd, 200 new links an hour) didn't answer. Try again in a few minutes.",
+      "waiting_one": "1 code is waiting for its short URL. Printing opens once it's ready.",
+      "waiting_other": "{{count}} codes are waiting for their short URL. Printing opens once they're ready.",
+      "retry": "Try again"
+    },
     "export": {
       "title_one": "Print or download {{count}} QR",
       "title_other": "Print or download {{count}} QRs",
-      "linksWaiting_one": "1 of these {{total}} codes doesn't have its short URL (v.gd/…) yet, so its code RV-… would be printed under the QR instead. Short URLs are made about 3 a minute: reopen QR Inventory in about {{minutes}} min and print then.",
-      "linksWaiting_other": "{{count}} of these {{total}} codes don't have their short URL (v.gd/…) yet, so their code RV-… would be printed under the QR instead. Short URLs are made about 3 a minute: reopen QR Inventory in about {{minutes}} min and print then.",
       "intro": "Choose how you want the selected QR codes. PDF gives ready-to-cut sheets with your design; PNG and JPEG give one image per tag with your full design (or just the plain QR), in a .zip.",
       "formatLabel": "File type",
       "pdf": {

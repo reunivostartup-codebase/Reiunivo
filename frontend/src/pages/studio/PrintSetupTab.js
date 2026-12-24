@@ -9,6 +9,8 @@ import PrintOptions from './print/PrintOptions';
 import PrintPreview from './print/PrintPreview';
 import SheetSettings from './print/SheetSettings';
 import usePrintJob from './print/usePrintJob';
+import useShortLinks from './print/useShortLinks';
+import ShortLinksNotice from './print/ShortLinksNotice';
 
 // Mixed print jobs: lines per product size, sheet settings, Auto Arrange, and a front/back preview with cut lines.
 // `codes` are the codes sent here from QR Inventory; setCodes changes that list.
@@ -23,6 +25,7 @@ export default function PrintSetupTab({ codes, setCodes, go }) {
   const [showMargin, setShowMargin] = useState(true);
   useEffect(() => setCfg(savedPrint), [savedPrint]);
   const job = usePrintJob(codes, cfg);
+  const links = useShortLinks(job.lines.flatMap((l) => l.tags)); // makes any missing short URLs right away
 
   const change = (patch) => setCfg({ ...cfg, ...patch });
   const persist = async () => {
@@ -53,13 +56,14 @@ export default function PrintSetupTab({ codes, setCodes, go }) {
       </div>
 
       <JobBar job={job} sheet={cfg.sheet} onChangeSelection={() => go('inventory')} />
+      <div className="no-print"><ShortLinksNotice links={links} /></div>
 
       <div className="print-grid">
         <div className="stack no-print">
           <JobLines job={job} onRemove={(line) => setCodes(codes.filter((c) => !line.tags.some((tag) => tag.code === c)))} />
           <SheetSettings cfg={cfg} onChange={change} />
         </div>
-        <PrintPreview job={job} cfg={cfg} showMargin={showMargin} design={design} lostFound={lostFound} />
+        <PrintPreview job={job} cfg={cfg} showMargin={showMargin} design={design} lostFound={lostFound} links={links} />
         <PrintOptions job={job} cfg={cfg} onChange={change} showMargin={showMargin} onShowMargin={setShowMargin} />
       </div>
     </div>
