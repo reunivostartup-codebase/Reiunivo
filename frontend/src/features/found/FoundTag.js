@@ -12,6 +12,7 @@ import useReportFound from './useReportFound';
 import useViewportHeight from './useViewportHeight';
 import { loadThread, saveThread } from './savedThread';
 import FoundUnavailable from './FoundUnavailable';
+import ItemReturned from './ItemReturned';
 import ItemArt, { visualOf } from './ItemArt';
 import ScanIntro from './ScanIntro';
 import ScanHeader from './ScanHeader';
@@ -51,6 +52,7 @@ function FinderChatPage({ tag, visual: apiVisual, canCall }) {
 
   const [intro, setIntro] = useState(true);
   const endIntro = useCallback(() => setIntro(false), []);
+  const [returned, setReturned] = useState(false);
   const [name, setName] = useState(() => loadThread(tag.code)?.name ?? '');
   const [sheet, setSheet] = useState(null); // 'call' | 'name' | null
   const closeSheet = useCallback(() => setSheet(null), []);
@@ -71,6 +73,8 @@ function FinderChatPage({ tag, visual: apiVisual, canCall }) {
     const at = messages[0]?.at ?? openedAt; // greetings come before the real conversation
     return [...starters.slice(0, shown).map((text, i) => ({ id: `starter-${i}`, from: 'owner', auto: true, text, at })), ...messages];
   }, [starters, shown, messages, openedAt]);
+
+  if (returned) return <ItemReturned />;
 
   return (
     <div className="scan" aria-busy={intro}>
@@ -95,6 +99,11 @@ function FinderChatPage({ tag, visual: apiVisual, canCall }) {
       <QuickMessages onSend={sendText} />
       <MessageComposer className="scan-composer" onSend={sendText} placeholder={t('finder.scan.placeholder')} sendContent={<SendIcon />} />
       <p className="scan-privacy"><strong>🔒 {t('finder.scan.privateTitle')}</strong><span>{t('finder.scan.privateText')}</span></p>
+      {report.status === 'sent' && (
+        <button type="button" className="scan-markreturned" onClick={() => setReturned(true)}>
+          {t('finder.scan.markReturned')}
+        </button>
+      )}
 
       {intro && <ScanIntro title={lf.thankTitle} itemName={tag.item.name} visual={visual} onDone={endIntro} />}
 

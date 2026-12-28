@@ -347,6 +347,10 @@
       "sentText": "Chat with them right here. You never need to share your number.",
       "chatTitle": "Your chat with the owner",
       "backHome": "Back to Reunivo",
+      "returnedTitle": "Item Returned!",
+      "returnedText": "The owner has confirmed that they received their item. Thank you for being kind!",
+      "reportAnother": "Report Another Item",
+      "goHome": "Go to Reunivo",
       "inactiveTitle": "This tag isn't active yet",
       "inactiveText": "It hasn't been switched on by Reunivo. Please hand the item in at the nearest reception or help desk."
     },
@@ -409,6 +413,7 @@
         "sent": "Owner notified"
       },
       "foundHelp": "Notify owner with your current location.",
+      "markReturned": "Mark item as returned",
       "sending": "Notifying…",
       "lost": "The owner is looking for this. They reported it lost on {{date}}.",
       "ownerNote": "Note from the owner",

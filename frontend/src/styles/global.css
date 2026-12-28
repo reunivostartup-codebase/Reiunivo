@@ -1019,6 +1019,24 @@ label.chip:has(input:focus-visible) { outline: 3px solid var(--turquoise); outli
 .scan-composer .btn { width: 48px; height: 48px; padding: 0; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--scan-purple); color: #fff; border: 0; }
 .scan-privacy { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: .72rem; color: #6B5F7C; padding: 2px 4px; }
 .scan-privacy strong { color: var(--scan-purple); font-size: .8rem; }
+.scan-markreturned { justify-self: center; margin: 2px 0 4px; padding: 4px 8px; border: 0; background: none; color: var(--scan-purple); font-size: .78rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* Step 4 complete: a calm green confirmation once the handover is done */
+.scan-returned-body { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 24px 16px 8px; }
+.scan-returned-check { position: relative; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--scan-green); box-shadow: 0 10px 28px rgb(31 157 85 / .28); animation: returned-pop .5s cubic-bezier(.2, 1.2, .4, 1) both; }
+.scan-returned-body h1 { font-size: clamp(1.6rem, 6vw, 2rem); }
+.scan-returned-body p { max-width: 360px; color: #6B5F7C; }
+.scan-returned-actions { display: grid; gap: 8px; width: 100%; max-width: 300px; margin-top: 6px; }
+.scan-returned-spark { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #F6C945; animation: returned-spark 1.6s ease-in-out .3s infinite; }
+.scan-returned-spark--1 { top: -10px; left: 6px; animation-delay: .1s; }
+.scan-returned-spark--2 { top: 4px; right: -12px; background: var(--scan-purple); animation-delay: .4s; }
+.scan-returned-spark--3 { bottom: -8px; left: 50%; background: #6FD48A; animation-delay: .7s; }
+@keyframes returned-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes returned-spark { 0%, 100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .scan-returned-check { animation: none; }
+  .scan-returned-spark { animation: none; opacity: .7; }
+}
 
 /* The 2–3 s thank-you intro, over the already-loading chat */
 .scan-intro { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; cursor: pointer;
