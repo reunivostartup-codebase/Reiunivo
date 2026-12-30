@@ -6,6 +6,7 @@ import StudioHeader from '../../components/studio/StudioHeader';
 import useSettings from '../../hooks/useSettings';
 import { parseSize } from '../../constants/products';
 import { printedCode } from '../../utils/qr';
+import { assignedText } from './inventory/tags';
 import ActionBar from './inventory/ActionBar';
 import AssignModal from './inventory/AssignModal';
 import BatchBanner from './inventory/BatchBanner';
@@ -18,9 +19,11 @@ import StatCards from './inventory/StatCards';
 import useInventoryActions from './inventory/useInventoryActions';
 
 // Whether a tag passes the status and product filters and contains the search text.
-function matches(tag, { q, status, product }) {
+function matches(tag, { q, status, product, assigned }) {
   if (status !== 'all' && tag.status !== status) return false;
   if (product !== 'all' && parseSize(tag.size).product !== product) return false;
+  if (assigned === 'assigned' && !assignedText(tag)) return false;
+  if (assigned === 'unassigned' && assignedText(tag)) return false;
   const text = `${tag.code} ${printedCode(tag)} ${tag.shortUrl ?? ''} ${tag.item?.name ?? ''} ${tag.assignment?.item ?? ''} ${tag.batch ?? ''}`.toLowerCase();
   return text.includes(q.trim().toLowerCase());
 }
@@ -32,7 +35,7 @@ export default function InventoryTab({ go, lastBatch, clearBatch, selected, setS
   const { codes } = useApp();
   const { value: design } = useSettings('design');
   const { value: lostFound } = useSettings('lostfound');
-  const [filters, setFilters] = useState({ q: '', status: 'all', product: 'all' });
+  const [filters, setFilters] = useState({ q: '', status: 'all', product: 'all', assigned: 'all' });
   const [previewing, setPreviewing] = useState(null); // codes being previewed
   const [assigning, setAssigning] = useState(null); // the tag in the Assign dialog
   const [deleting, setDeleting] = useState(null); // tags the admin asked to delete, waiting for confirmation
@@ -50,7 +53,6 @@ export default function InventoryTab({ go, lastBatch, clearBatch, selected, setS
   // Handlers for one tag, shared by the table rows and the selected-code panel.
   const one = {
     preview: (tag) => setPreviewing([tag.code]),
-    activate: (tag) => actions.activate([tag]),
     print: (tag) => onPrint([tag.code]),
     assign: setAssigning,
     remove: (tag) => setDeleting([tag]),
@@ -59,7 +61,6 @@ export default function InventoryTab({ go, lastBatch, clearBatch, selected, setS
   };
   const many = {
     preview: () => setPreviewing(selected),
-    activate: () => actions.activate(picked),
     print: () => onPrint(selected),
     assign: () => setAssigning(picked[0]),
     remove: () => setDeleting(picked),
@@ -75,7 +76,7 @@ export default function InventoryTab({ go, lastBatch, clearBatch, selected, setS
         <Button variant="gold" onClick={() => go('products')}>{t('studio.inventory.generateBatch')}</Button>
       </StudioHeader>
 
-      {lastBatch && <BatchBanner batch={lastBatch} codes={codes} onActivate={actions.activate} onPrint={onPrint} onDismiss={clearBatch} />}
+      {lastBatch && <BatchBanner batch={lastBatch} codes={codes} onPrint={onPrint} onDismiss={clearBatch} />}
 
       <StatCards count={count} />
 

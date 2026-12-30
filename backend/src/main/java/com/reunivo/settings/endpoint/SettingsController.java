@@ -14,7 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Print Studio settings, stored as JSON: "lostfound" (what finders see), "design" (artwork layout), "print" (sheet setup).
+ * Print Studio settings, stored as JSON: "lostfound" (what finders see), "design" (artwork layout), "print" (sheet
+ * setup), "printJobs" (Print History/drafts).
  * Anyone may read them, because the finder page needs "lostfound" and none of them is private. Only admins change them.
  */
 @RestController

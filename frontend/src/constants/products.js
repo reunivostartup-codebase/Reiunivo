@@ -45,18 +45,36 @@ export const CARD = { w: 53.98, h: 85.6, radius: 3.18, slot: { w: 12.7, h: 3.2, 
 export const MIN_QR_MM = 12;
 export const MIN_TEXT_MM = 1.6;
 
-// The size key for a product choice, e.g. ('sticker', 2.5, 'square') -> "sticker-square-2.5".
-export const sizeKey = (product, size, shape) =>
-  product === 'sticker' ? `sticker-${shape}-${size}` : product === 'bagtag' ? 'bagtag-card' : `keychain-${size}`;
+// Bounds for a custom product size (mm): below this a QR won't scan, above this it won't fit supported print sheets.
+export const MIN_CUSTOM_MM = 20;
+export const MAX_CUSTOM_MM = 400;
 
-// "sticker-square-2.5" -> { product, shape, size }. Old tags only have "small" / "large".
+// A custom size is { w, h } in whole millimetres, entered by the admin with an optional aspect-ratio lock.
+// It's encoded in the size key as e.g. "sticker-square-custom-40x40" so it flows through the same
+// sizeKey/parseSize/faceGeometry pipeline as the fixed cm sizes (the backend checks the same pattern in TagService.SIZE).
+export const isCustomSize = (size) => typeof size === 'object' && size !== null;
+
+// The size key for a product choice, e.g. ('sticker', 2.5, 'square') -> "sticker-square-2.5",
+// or ('sticker', { w: 40, h: 40 }, 'square') -> "sticker-square-custom-40x40".
+export const sizeKey = (product, size, shape) => {
+  if (product === 'bagtag') return 'bagtag-card';
+  const tail = isCustomSize(size) ? `custom-${Math.round(size.w)}x${Math.round(size.h)}` : `${size}`;
+  return product === 'sticker' ? `sticker-${shape}-${tail}` : `keychain-${tail}`;
+};
+
+// "sticker-square-2.5" -> { product, shape, size }. "sticker-square-custom-40x40" -> { ..., size: { w, h } }.
+// Old tags only have "small" / "large".
 export function parseSize(key = '') {
   if (key === 'small') return parseSize('sticker-square-2');
   if (key === 'large') return parseSize('sticker-square-3');
-  const [product, a, b] = key.split('-');
-  if (product === 'sticker') return { product, shape: a, size: Number(b) };
+  const [product, a, b, c] = key.split('-');
+  const custom = (tok, dims) => {
+    const m = /^(\d+)x(\d+)$/.exec(dims);
+    return m ? { w: Number(m[1]), h: Number(m[2]) } : tok;
+  };
+  if (product === 'sticker') return { product, shape: a, size: b === 'custom' ? custom(b, c) : Number(b) };
   if (product === 'bagtag') return { product, shape: 'card', size: 'card' };
-  if (product === 'keychain') return { product, shape: 'disc', size: Number(a) };
+  if (product === 'keychain') return { product, shape: 'disc', size: a === 'custom' ? custom(a, b) : Number(a) };
   return parseSize('sticker-square-2');
 }
 
@@ -70,6 +88,7 @@ export const qrFaceOf = (key) => (facesOf(key).includes('back') ? 'back' : 'fron
 export function sizeLabel(key) {
   const { product, shape, size } = parseSize(key);
   if (product === 'bagtag') return i18n.t('studio.sizes.bagtag');
+  if (isCustomSize(size)) return i18n.t('studio.sizes.custom', { w: size.w, h: size.h });
   if (product === 'keychain') return i18n.t('studio.sizes.keychain', { size });
   return i18n.t('studio.sizes.sticker', { shape: PRODUCTS.sticker.shapes[shape], size });
 }
@@ -78,6 +97,7 @@ export function sizeLabel(key) {
 export const shortSizeLabel = (key) => {
   const { product, shape, size } = parseSize(key);
   if (product === 'bagtag') return i18n.t('studio.sizes.shortBagtag');
+  if (isCustomSize(size)) return i18n.t('studio.sizes.shortCustom', { w: size.w, h: size.h });
   if (product === 'keychain') return i18n.t('studio.sizes.shortKeychain', { size });
   return i18n.t(shape === 'circle' ? 'studio.sizes.shortRound' : 'studio.sizes.shortSquare', { size });
 };
@@ -87,6 +107,12 @@ export const shortSizeLabel = (key) => {
 export function faceGeometry(key) {
   const { product, shape, size } = parseSize(key);
   if (product === 'bagtag') return { product, shape: 'card', w: CARD.w, h: CARD.h, radius: CARD.radius, slot: CARD.slot };
+  // A custom size is the admin's own width/height (mm) for the cut outline; the QR grid scales to fit it.
+  if (isCustomSize(size)) {
+    const shapeOut = product === 'keychain' ? 'circle' : shape === 'circle' ? 'circle' : 'rounded';
+    const qr = Math.min(size.w, size.h) / (shapeOut === 'circle' ? 1.75 : 1.6);
+    return { product, shape: shapeOut, w: size.w, h: size.h, radius: shapeOut === 'rounded' ? size.w * 0.14 : undefined, qr };
+  }
   if (product === 'keychain') {
     const d = size * 10;
     return { product, shape: 'circle', w: d, h: d };
@@ -110,8 +136,17 @@ export const REQUIRED_ELEMENTS = {
 
 // Display names of the artwork elements.
 export const ELEMENT_LABELS = textsFor('studio.elements', ['qr', 'url', 'brand', 'scan', 'alert', 'graphic', 'deco']);
-// The instruction printed down both sides of the QR face ("SCAN ME IF FOUND").
+// The instruction printed down both sides of the QR face ("SCAN ME IF FOUND"), unless the admin overrides it
+// (saved on the "scan" element's `text`).
 export const scanText = () => i18n.t('studio.scanText');
+
+// Font choices for the "If Found Please Scan" text (label -> CSS font-family).
+export const SCAN_FONTS = {
+  system: 'system-ui, sans-serif',
+  rounded: "'Bricolage Grotesque', system-ui, sans-serif",
+  mono: "'Courier New', ui-monospace, monospace",
+  serif: 'Georgia, serif',
+};
 
 // Phase 1 item categories. The names are data (saved on items), not display texts, so they stay here. "Other" is #20, the brief left that slot blank. Helmets comes from the QR landing-page spec (v1.2).
 export const ITEM_CATEGORIES = {

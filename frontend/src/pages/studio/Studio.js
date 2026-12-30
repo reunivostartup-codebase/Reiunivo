@@ -15,7 +15,7 @@ import TeamTab from './team/TeamTab';
 
 // The studio's sections. Each key is the ?tab= value, the studio.tabs text and the icon name.
 // Team is the super admin's own section.
-const TABS = ['guide', 'products', 'lostfound', 'design', 'print', 'inventory'];
+const TABS = ['guide', 'design', 'lostfound', 'products', 'inventory', 'print'];
 const tabsFor = (user) => (user.superAdmin ? [...TABS, 'team'] : TABS);
 
 // Whether this browser has finished or skipped the setup guide.

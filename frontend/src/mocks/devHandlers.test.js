@@ -15,7 +15,7 @@ describe('devHandlers (local mock worker)', () => {
     await expect(activateTagApi('RV-000000001', { name: 'Keys' }, 'u1')).resolves.toHaveProperty('tag.status', 'active'); // already linked
     await expect(getTagApi('RV-000000001')).resolves.toHaveProperty('tag.status', 'unassigned'); // linked, but offered as free locally
     await expect(updateTagApi('RV-000000009', {}, 'someone-else')).resolves.toHaveProperty('tag.item.name', 'Item');
-    await expect(generateTagsApi([{ size: 'huge', qty: -3 }])).resolves.toMatchObject({ tags: [{ size: 'sticker-square-2', status: 'inactive' }] });
+    await expect(generateTagsApi([{ size: 'huge', qty: -3 }])).resolves.toMatchObject({ tags: [{ size: 'sticker-square-2', status: 'unassigned' }] });
     await expect(markReadyApi(['bad'])).resolves.toHaveProperty('tags');
     await expect(saveSettingsApi('nope', null)).resolves.toEqual({ value: null });
     await expect(sendChatApi('RV-000000001', { from: 'nobody', text: '' })).resolves.toHaveProperty('message.id');

@@ -26,7 +26,7 @@ export default function usePrintJob(codes, cfg) {
     return [...map.entries()].map(([size, list]) => ({ size, tags: list }));
   }, [tags]);
 
-  const sheet = SHEETS[cfg.sheet] ?? SHEETS.A4;
+  const sheet = cfg.sheet === 'Custom' ? { w: cfg.customW || 210, h: cfg.customH || 297 } : (SHEETS[cfg.sheet] ?? SHEETS.A4);
   const page = cfg.orientation === 'landscape' ? { w: sheet.h, h: sheet.w } : { w: sheet.w, h: sheet.h };
 
   const items = useMemo(() => lines.flatMap((l) => {

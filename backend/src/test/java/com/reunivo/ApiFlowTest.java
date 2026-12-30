@@ -316,7 +316,7 @@ class ApiFlowTest {
         long first = Long.parseLong(tags.get(0).get("code").asText().substring(3));
         assertEquals(first + 1, Long.parseLong(tags.get(1).get("code").asText().substring(3)));
         assertEquals(first + 2, Long.parseLong(tags.get(2).get("code").asText().substring(3)));
-        assertEquals("inactive", tags.get(0).get("status").asText()); // waits for an admin to activate it
+        assertEquals("unassigned", tags.get(0).get("status").asText()); // ready/claimable immediately, no Activate step
         assertEquals("keychain-3", tags.get(0).get("size").asText());
         assertEquals("bagtag-card", tags.get(2).get("size").asText());
         assertTrue(tags.get(0).get("code").asText().matches("RV-\\d{9}"));
@@ -324,27 +324,20 @@ class ApiFlowTest {
     }
 
     @Test
-    void aNewCodeCanBeClaimedOnlyAfterAnAdminActivatesIt() throws Exception {
+    void aNewCodeCanBeClaimedRightAway() throws Exception {
         Account owner = newUser();
         JsonNode made = body(postJson("/api/tags/generate", batch("keychain-2", 2), admin())).get("tags");
         String code = made.get(0).get("code").asText();
         String other = made.get(1).get("code").asText();
         Map<String, Object> item = Map.of("name", "Keys", "category", "Keys");
 
-        getJson("/api/found/" + code, null).andExpect(jsonPath("$.tag.status").value("inactive"));
-        postJson("/api/tags/activate", Map.of("code", code, "item", item), owner.session())
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TAG_INACTIVE"));
-
-        // only admins activate, and only the codes they selected
-        postJson("/api/tags/ready", Map.of("codes", List.of(code)), owner.session()).andExpect(status().isForbidden());
-        postJson("/api/tags/ready", Map.of("codes", List.of("nope")), admin()).andExpect(status().isBadRequest());
-        postJson("/api/tags/ready", Map.of("codes", List.of(code)), admin()).andExpect(status().isOk())
-                .andExpect(jsonPath("$.tags[0].status").value("unassigned"));
-        getJson("/api/tags/" + other, admin()).andExpect(jsonPath("$.tag.status").value("inactive"));
+        // No admin Activate step: a freshly generated code is already "unassigned" (ready) and claimable.
+        getJson("/api/found/" + code, null).andExpect(jsonPath("$.tag.status").value("unassigned"));
+        getJson("/api/tags/" + other, admin()).andExpect(jsonPath("$.tag.status").value("unassigned"));
 
         postJson("/api/tags/activate", Map.of("code", code, "item", item), owner.session())
                 .andExpect(status().isOk()).andExpect(jsonPath("$.tag.ownerId").value(owner.id()));
-        // activating a code that is already in use changes nothing
+        // "/ready" still exists (for any tag left inactive from before this change) but changes nothing once active.
         postJson("/api/tags/ready", Map.of("codes", List.of(code)), admin()).andExpect(jsonPath("$.tags[0].status").value("active"));
     }
 

@@ -27,10 +27,8 @@ export default function SelectedPanel({ tag, design, lostFound, act }) {
       </dl>
       <div className="panel-actions">
         <button type="button" className="act act--lavender" onClick={() => act.preview(tag)}><Icon name="eye" size={18} /> {t('studio.inventory.preview')}</button>
-        <button type="button" className="act act--turquoise" onClick={() => act.activate(tag)} disabled={tag.status !== 'inactive'}
-          title={tag.status !== 'inactive' ? t('studio.inventory.alreadyActiveHint') : undefined}><Icon name="power" size={18} /> {t('studio.inventory.activate')}</button>
         <button type="button" className="act act--lavender" onClick={() => act.print(tag)}><Icon name="print" size={18} /> {t('studio.inventory.print')}</button>
-        <button type="button" className="act act--coral" onClick={() => act.assign(tag)}><Icon name="tag" size={18} /> {t('studio.inventory.assign')}</button>
+        <button type="button" className="act act--coral" onClick={() => act.assign(tag)}><Icon name="tag" size={18} /> {assignedText(tag) ? t('studio.inventory.updateAssignment') : t('studio.inventory.assign')}</button>
         <button type="button" className="act act--danger" onClick={() => act.remove(tag)} disabled={!deletable}
           title={deletable ? undefined : t('studio.inventory.linkedNoDelete')}><Icon name="trash" size={18} /> {t('studio.inventory.delete')}</button>
       </div>

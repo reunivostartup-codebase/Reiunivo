@@ -406,7 +406,7 @@ describe('activate a tag (/scanQR)', () => {
   // Scan alerts are mandatory; this phone already has them on (see push/alerts.test.js for the other states).
   beforeEach(() => { phone.state = 'on'; });
 
-  it('rejects unknown and already-linked codes, then activates a new one', async () => {
+  it('rejects unknown and already-linked codes, then activates a freshly generated one right away', async () => {
     const { ui } = renderApp('/scanQR', { user: PRIYA });
     const code = await screen.findByLabelText('Tag code');
 
@@ -422,13 +422,7 @@ describe('activate a tag (/scanQR)', () => {
 
     const { tags: [fresh] } = await generateTagsApi([{ size: 'keychain-2', qty: 1 }], 'a1');
     await ui.clear(code);
-    await ui.type(code, fresh.code); // generated, but not activated by an admin yet
-    await ui.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(await popup()).toHaveTextContent(/hasn't been activated/i);
-    await closePopup(ui);
-
-    await ui.clear(code);
-    await ui.type(code, 'RV 000000005'); // letters and spaces are dropped
+    await ui.type(code, fresh.code.replace('-', ' ')); // generated and ready right away; spaces are dropped
     await ui.click(screen.getByRole('button', { name: 'Continue' }));
     await ui.type(await screen.findByLabelText('What is it?'), 'Office laptop');
     await ui.selectOptions(screen.getByLabelText('Category'), 'Laptops');
@@ -703,7 +697,7 @@ describe('QR Print Studio (/generateQR)', () => {
     expect(router.state.location.search).toBe('?tab=products');
   });
 
-  it('generates a mixed batch: every code starts Inactive, has its own 10-character short URL, and can be activated at once', async () => {
+  it('generates a mixed batch: every code is Ready immediately, each with its own 10-character short URL', async () => {
     const { ui } = studio('products');
     const keychain = await screen.findByRole('region', { name: 'Circular Keychain' });
     await ui.click(within(keychain).getByRole('radio', { name: '3 cm' }));
@@ -720,30 +714,23 @@ describe('QR Print Studio (/generateQR)', () => {
     expect(screen.getByText(/3 QR codes generated · Batch B-/)).toBeInTheDocument(); // a clear confirmation
     expect(screen.getByRole('toolbar')).toHaveTextContent(/3 selected/);
     const table = screen.getByRole('table');
-    expect(within(table).getAllByText('Inactive')).toHaveLength(3); // nobody can claim them yet
-    await ui.click(screen.getByRole('button', { name: /activate all 3/i }));
-    expect(await screen.findByText('3 codes activated.', { selector: 'p' })).toBeInTheDocument();
-    expect(within(table).queryByText('Inactive')).not.toBeInTheDocument();
+    expect(within(table).queryByText('Inactive')).not.toBeInTheDocument(); // claimable right away, no Activate step
     const shortUrls = within(table).getAllByRole('button', { name: /^copy link for RV-/i });
     expect(shortUrls).toHaveLength(tagData.tags.length + 3);
     shortUrls.forEach((b) => expect(b.textContent).toMatch(/^RV-[2-9A-HJKMNP-Z]{7}$/));
   });
 
-  it('activates only the selected codes, assigns one with No / Yes and a context, and previews them', async () => {
+  it('is Ready as soon as it is generated, assigns one with No / Yes and a context, and previews them', async () => {
     const { tags } = await generateTagsApi([{ size: 'sticker-circle-2.5', qty: 2 }], 'a1');
     const { ui } = studio('inventory');
     await screen.findByRole('table');
+    expect(within(rowOf(tags[0].code)).getByText('Ready')).toBeInTheDocument(); // no Activate step
+    expect(within(rowOf(tags[1].code)).getByText('Ready')).toBeInTheDocument();
     await ui.click(within(rowOf(tags[0].code)).getByRole('checkbox'));
     await ui.click(within(rowOf(tags[1].code)).getByRole('checkbox'));
     expect(screen.getByRole('button', { name: /^assign to item/i })).toBeDisabled(); // one code protects one item
 
-    expect(within(rowOf(tags[0].code)).getByText('Inactive')).toBeInTheDocument();
     await ui.click(within(rowOf(tags[1].code)).getByRole('checkbox'));
-    await ui.click(screen.getByRole('button', { name: 'Activate (1)' })); // only the selected code
-    expect(await screen.findByText('1 code activated.', { selector: 'p' })).toBeInTheDocument();
-    expect(within(rowOf(tags[0].code)).getByText('Ready')).toBeInTheDocument();
-    expect(within(rowOf(tags[1].code)).getByText('Inactive')).toBeInTheDocument(); // not silently activated
-
     await ui.click(screen.getByRole('button', { name: /^assign to item/i }));
     const dialog = screen.getByRole('dialog', { name: /assign rv-/i });
     expect(within(dialog).getByRole('radio', { name: 'No' })).toBeChecked();
@@ -773,8 +760,11 @@ describe('QR Print Studio (/generateQR)', () => {
     expect(screen.getByText((_, el) => el?.textContent === '5 items in this job')).toBeInTheDocument();
     await ui.click(screen.getByRole('button', { name: /auto arrange selected items/i }));
     expect(await screen.findByText(/all 5 items fit on one sheet/i)).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Sheet 1 · front' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Sheet 1 · back' })).toBeInTheDocument(); // keychains are double-sided
+    await ui.click(screen.getByRole('button', { name: /open print preview/i }));
+    const dialog = screen.getByRole('dialog', { name: 'Print Preview' });
+    expect(within(dialog).getByRole('img', { name: 'Sheet 1 · front' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('img', { name: 'Sheet 1 · back' })).toBeInTheDocument(); // keychains are double-sided
+    await ui.click(within(dialog).getByRole('button', { name: /close preview/i }));
 
     const copies = screen.getByLabelText(/copies of each keychain/i);
     await ui.clear(copies);

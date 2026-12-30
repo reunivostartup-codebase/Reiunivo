@@ -124,6 +124,10 @@ export function resolveElements(key, face, saved = {}) {
     out[id] = o ? { ...el, x: o.x * w, y: o.y * h, s: o.s ? o.s * w : el.s, on: o.on ?? el.on } : { ...el };
     if (o?.style && DECO_STYLES.includes(o.style)) out[id].style = o.style;
     if (Number.isInteger(o?.turn)) out[id].turn = ((o.turn % 4) + 4) % 4;
+    if (Array.isArray(o?.colors)) out[id].colors = o.colors;
+    if (o?.text) out[id].text = o.text;
+    if (o?.color) out[id].color = o.color;
+    if (o?.fontFamily) out[id].fontFamily = o.fontFamily;
     if (required.includes(id)) out[id].on = true;
   }
   return out;
@@ -134,6 +138,8 @@ export function toSaved(key, elements) {
   const { w, h } = faceGeometry(key);
   return Object.fromEntries(Object.entries(elements).map(([id, e]) => [id, {
     x: e.x / w, y: e.y / h, s: e.s / w, on: e.on, ...(e.style && { style: e.style }), ...(e.turn != null && { turn: e.turn }),
+    ...(e.colors && { colors: e.colors }), ...(e.text && { text: e.text }), ...(e.color && { color: e.color }),
+    ...(e.fontFamily && { fontFamily: e.fontFamily }),
   }]));
 }
 

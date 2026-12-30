@@ -16,7 +16,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class SettingsServiceImpl implements SettingsService {
 
-    private static final Set<String> NAMES = Set.of("lostfound", "design", "print");
+    // "printJobs": { drafts: [...] } — saved/printed Print Setup jobs (Print History), per the admin panel V2 brief.
+    private static final Set<String> NAMES = Set.of("lostfound", "design", "print", "printJobs");
     private static final int MAX_CHARS = 600_000; // room for one small uploaded graphic
 
     private final SettingsRepository settings;

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getSettingsApi, saveSettingsApi } from '../services/apiCalls';
-import { DESIGN_DEFAULTS, LOSTFOUND_DEFAULTS, PRINT_DEFAULTS } from '../constants/studioDefaults';
+import { DESIGN_DEFAULTS, LOSTFOUND_DEFAULTS, PRINT_DEFAULTS, PRINT_JOBS_DEFAULTS } from '../constants/studioDefaults';
 
-const DEFAULTS = { lostfound: LOSTFOUND_DEFAULTS, design: DESIGN_DEFAULTS, print: PRINT_DEFAULTS };
+const DEFAULTS = { lostfound: LOSTFOUND_DEFAULTS, design: DESIGN_DEFAULTS, print: PRINT_DEFAULTS, printJobs: PRINT_JOBS_DEFAULTS };
 
 // Studio settings from the API, merged over the defaults. Until they load (or if loading fails) the defaults are used,
 // so a finder page never waits on them. save() is admin only and throws an ApiError on failure.

@@ -41,7 +41,8 @@ public class TagServiceImpl implements TagService {
     private static final Set<String> OLD_CATEGORIES = Set.of("Wallet", "Bag", "Phone", "Laptop", "Luggage", "Pet");
     /** Product and size keys. Must match frontend/src/constants/products.js. */
     private static final Pattern SIZE = Pattern.compile(
-            "^(sticker-(square|circle)-(1|1\\.5|2|2\\.5|3|3\\.5|4)|bagtag-card|keychain-(1|1\\.5|2|2\\.5|3|3\\.5|4))$");
+            "^(sticker-(square|circle)-(1|1\\.5|2|2\\.5|3|3\\.5|4|custom-\\d{2,3}x\\d{2,3})"
+            + "|bagtag-card|keychain-(1|1\\.5|2|2\\.5|3|3\\.5|4|custom-\\d{2,3}x\\d{2,3}))$");
     private static final int NAME_MAX = 60;
     private static final int NOTE_MAX = 500;
     private static final int PLACE_MAX = 120;
@@ -213,7 +214,8 @@ public class TagServiceImpl implements TagService {
         int next = 0;
         for (BatchLine line : lines) {
             for (int i = 0; i < line.qty(); i++) {
-                Tag tag = new Tag(codes.get(next++), shortCodes.next(), null, line.size(), Tag.INACTIVE, null, batch, null, null, null, List.of(), null);
+                // Every generated code is ready/claimable immediately; there is no separate admin "Activate" step.
+                Tag tag = new Tag(codes.get(next++), shortCodes.next(), null, line.size(), Tag.UNASSIGNED, null, batch, null, null, null, List.of(), null);
                 tags.insert(tag);
                 created.add(tag);
             }

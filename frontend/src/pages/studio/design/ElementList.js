@@ -10,10 +10,12 @@ export default function ElementList({ elements, required, selected, onSelect, on
     <section className="card stack" aria-label={t('studio.design.elementsLabel')}>
       <div><h2 className="h3">{t('studio.design.elementsTitle')}</h2><p className="muted small">{t('studio.design.elementsHint')}</p></div>
       <ul className="element-list">
-        {Object.keys(elements).map((id) => (
-          <li key={id} className={selected === id ? 'on' : ''}>
+        {Object.keys(elements).map((id) => {
+          const on = id === 'deco' ? [0, 1, 2, 3].every((i) => selected.includes(`deco:${i}`)) : selected.includes(id);
+          return (
+          <li key={id} className={on ? 'on' : ''}>
             <span className="el-icon" aria-hidden="true">{ELEMENT_ICONS[id]}</span>
-            <button type="button" className="el-name" onClick={() => onSelect(id)} disabled={!elements[id].on} aria-pressed={selected === id}>
+            <button type="button" className="el-name" onClick={(e) => onSelect(id, e.shiftKey || e.metaKey || e.ctrlKey)} disabled={!elements[id].on} aria-pressed={on}>
               {ELEMENT_LABELS[id]}
             </button>
             {required.includes(id)
@@ -25,7 +27,8 @@ export default function ElementList({ elements, required, selected, onSelect, on
                 </label>
               )}
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );

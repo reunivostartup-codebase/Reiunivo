@@ -101,7 +101,8 @@ export const printedCode = (tag) => (tag.shortCode ? `${CODE_PREFIX}${tag.shortC
 export const PRINTED_MAX = 11;
 export const LINK_PENDING = 'x.gd/······';
 export const hasShortLink = (tag) => !!tag?.shortUrl && tag.shortUrl.length <= PRINTED_MAX;
-export const printedLink = (tag) => (hasShortLink(tag) ? tag.shortUrl : LINK_PENDING);
+// Always lower-case: the short URL must resolve the same way whether it's clicked, typed or pasted.
+export const printedLink = (tag) => (hasShortLink(tag) ? tag.shortUrl.toLowerCase() : LINK_PENDING);
 // The longest printed text, for sizing it: the same room for every tag, whichever of the two it prints.
 export const printedLinkLength = () => PRINTED_MAX;
 

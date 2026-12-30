@@ -25,7 +25,8 @@ export const OK_ANYWAY = {
     const sizes = asked.flatMap((l) => Array(Math.max(1, Math.trunc(Number(l?.qty)) || 1)).fill(SIZE_RE.test(l?.size) ? l.size : 'sticker-square-2')).slice(0, 500);
     if (!sizes.length) sizes.push('sticker-square-2');
     const batch = batchId();
-    return { tags: nextCodes(store.tags, sizes.length).map((code, i) => saveTag(newTag(code, { shortCode: uniqueShort(), size: sizes[i], status: 'inactive', batch }))) };
+    // Every generated code is ready/claimable immediately (status "unassigned"); there is no admin Activate step.
+    return { tags: nextCodes(store.tags, sizes.length).map((code, i) => saveTag(newTag(code, { shortCode: uniqueShort(), size: sizes[i], status: 'unassigned', batch, createdAt: new Date().toISOString() }))) };
   },
   'post /api/tags/delete': async ({ request }) => {
     const { codes } = await bodyOf(request);
