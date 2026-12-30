@@ -52,6 +52,7 @@ export default function LostFoundTab({ go }) {
   const { value: design, save: saveDesign } = useSettings('design');
   const [lf, setLf] = useState(saved);
   const [imageError, setImageError] = useState('');
+  const [imageName, setImageName] = useState(''); // shown instead of the native input's own text, which we clear below
   useEffect(() => setLf(saved), [saved]);
 
   const set = (key) => (e) => setLf((cur) => ({ ...cur, [key]: e.target.value }));
@@ -64,10 +65,12 @@ export default function LostFoundTab({ go }) {
 
   const upload = (e) => {
     const file = e.target.files?.[0];
+    // Cleared so choosing the same file again still fires onChange; the chosen name is shown via imageName instead.
     e.target.value = '';
     if (!file) return;
-    if (!IMAGE_TYPES.test(file.type)) return setImageError(t('studio.lostfound.badType'));
-    if (file.size > MAX_IMAGE_BYTES) return setImageError(t('studio.lostfound.tooBig'));
+    if (!IMAGE_TYPES.test(file.type)) { setImageName(''); return setImageError(t('studio.lostfound.badType')); }
+    if (file.size > MAX_IMAGE_BYTES) { setImageName(''); return setImageError(t('studio.lostfound.tooBig')); }
+    setImageName(file.name);
     const reader = new FileReader();
     reader.onload = () => { setImageError(''); setLf((cur) => ({ ...cur, graphicImage: String(reader.result) })); };
     reader.readAsDataURL(file);
@@ -121,7 +124,8 @@ export default function LostFoundTab({ go }) {
               </div>
               <Field label={t('studio.lostfound.upload')} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={upload}
                 error={imageError} hint={t('studio.lostfound.uploadHint')} />
-              {lf.graphicImage && <Button variant="ghost" onClick={() => setLf((cur) => ({ ...cur, graphicImage: '' }))}>{t('studio.lostfound.removeImage')}</Button>}
+              {(imageName || lf.graphicImage) && <p className="muted small" role="status">{t('studio.lostfound.fileChosen', { name: imageName || t('studio.lostfound.uploadedImage') })}</p>}
+              {lf.graphicImage && <Button variant="ghost" onClick={() => { setLf((cur) => ({ ...cur, graphicImage: '' })); setImageName(''); }}>{t('studio.lostfound.removeImage')}</Button>}
             </section>
           </div>
 

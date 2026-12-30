@@ -988,6 +988,8 @@
       "badType": "Use a PNG, JPG, WebP or SVG image.",
       "tooBig": "Use an image under 200 KB.",
       "removeImage": "Remove uploaded image",
+      "fileChosen": "Chosen: {{name}}",
+      "uploadedImage": "uploaded image",
       "thanksTitle": "Thank-you screen",
       "thanksHint": "A warm message to appreciate the finder's help. People who turn off motion see it without animation.",
       "thankTitle": "Thank-you heading",
