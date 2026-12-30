@@ -153,16 +153,6 @@ export default function LostFoundTab({ go }) {
               </div>
             </div>
           </section>
-
-          <section className="card stack lf-card" aria-labelledby="lf-4">
-            <h2 className="h3 lf-head" id="lf-4"><span className="num">4</span> {t('studio.lostfound.spacingTitle')}</h2>
-            <p className="muted small">{t('studio.lostfound.spacingHint')}</p>
-            <NumberSlider label={t('studio.lostfound.qrSize')} min={15} max={45} step={0.5} value={lf.qrSize} onChange={setNum('qrSize')} />
-            <NumberSlider label={t('studio.lostfound.gapQrMessage')} min={0} max={15} step={0.5} value={lf.gapQrMessage} onChange={setNum('gapQrMessage')} />
-            <NumberSlider label={t('studio.lostfound.messageSize')} min={1.6} max={5} step={0.1} value={lf.messageSize} onChange={setNum('messageSize')} />
-            <NumberSlider label={t('studio.lostfound.gapMessageGraphic')} min={0} max={15} step={0.5} value={lf.gapMessageGraphic} onChange={setNum('gapMessageGraphic')} />
-            <NumberSlider label={t('studio.lostfound.graphicSize')} min={4} max={25} step={0.5} value={lf.graphicSize} onChange={setNum('graphicSize')} />
-          </section>
         </div>
 
         <div className="stack lf-previews">
